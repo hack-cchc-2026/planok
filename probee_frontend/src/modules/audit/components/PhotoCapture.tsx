@@ -14,6 +14,8 @@ interface PhotoCaptureProps {
   error: string | null;
   onAddFiles: (files: File[]) => void;
   onRemove: (photoId: string) => void;
+  /** Sin galería solo se puede usar la cámara: así la ubicación corresponde al momento de la foto. */
+  allowGallery?: boolean;
 }
 
 export function PhotoCapture({
@@ -22,6 +24,7 @@ export function PhotoCapture({
   error,
   onAddFiles,
   onRemove,
+  allowGallery = true,
 }: PhotoCaptureProps) {
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -62,7 +65,7 @@ export function PhotoCapture({
         data-testid="gallery-input"
         onChange={handleChange}
       />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className={allowGallery ? "grid grid-cols-1 gap-3 sm:grid-cols-2" : "grid grid-cols-1 gap-3"}>
         <Button
           variant="primary"
           disabled={isFull || isPreparing}
@@ -71,14 +74,16 @@ export function PhotoCapture({
           <Camera className="h-5 w-5" aria-hidden />
           Tomar foto
         </Button>
-        <Button
-          variant="secondary"
-          disabled={isFull || isPreparing}
-          onClick={() => galleryInputRef.current?.click()}
-        >
-          <Images className="h-5 w-5" aria-hidden />
-          Elegir de la galería
-        </Button>
+        {allowGallery && (
+          <Button
+            variant="secondary"
+            disabled={isFull || isPreparing}
+            onClick={() => galleryInputRef.current?.click()}
+          >
+            <Images className="h-5 w-5" aria-hidden />
+            Elegir de la galería
+          </Button>
+        )}
       </div>
       {isPreparing && (
         <p role="status" className="flex items-center gap-2 text-base text-content-muted md:text-sm">
