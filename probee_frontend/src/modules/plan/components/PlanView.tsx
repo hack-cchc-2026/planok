@@ -20,6 +20,7 @@ import { PlanMapView } from "./PlanMapView";
 import { PlanSidebar } from "./plan-sidebar/PlanSidebar";
 import { PlanToolbar } from "./plan-toolbar/PlanToolbar";
 import { WorkItemDetailModal } from "./work-item-detail";
+import { WorkItemTable } from "./work-item-table";
 
 export function PlanView() {
   const { data, error, errorStatus, isLoading, reload } = usePlanData();
@@ -131,7 +132,9 @@ export function PlanView() {
     );
   }
 
-  if (!data || !tree || data.overview.zones.length === 0) {
+  const hasWorkItemsWithoutPlan = Boolean(data && data.overview.zones.length === 0 && data.overview.workItems.length > 0);
+
+  if (!data || !tree || (data.overview.zones.length === 0 && !hasWorkItemsWithoutPlan)) {
     return (
       <>
         {!controls.isSidebarHidden && projectNodes.length > 0 && (
@@ -160,47 +163,60 @@ export function PlanView() {
       )}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 px-4 pt-4 md:px-6">
-        <PlanToolbar
-          zones={overview.zones}
-          query={controls.query}
-          zoneId={controls.zoneId}
-          status={controls.status}
-          sort={controls.sort}
-          view={controls.view}
-          isSidebarHidden={controls.isSidebarHidden}
-          onQueryChange={controls.setQuery}
-          onZoneChange={controls.setZoneId}
-          onStatusChange={controls.setStatus}
-          onSortChange={controls.setSort}
-          onViewChange={controls.setView}
-          onShowSidebar={() => controls.setIsSidebarHidden(false)}
-          onOpenTree={() => setIsTreeOpen(true)}
-        />
-
-        {controls.view === "kanban"
+        {hasWorkItemsWithoutPlan
           ? (
-              <KanbanBoard
+              <WorkItemTable
                 workItems={sortedWorkItems}
                 statuses={dashboard.statuses}
                 statusNotes={dashboard.statusNotes}
-                zones={overview.zones}
-                latestEvidences={latestEvidences}
-                visibleStatus={controls.status}
-                today={overview.today}
                 onOpen={setSelectedWorkItemId}
               />
             )
           : (
-              <PlanMapView
-                overview={overview}
-                statuses={dashboard.statuses}
-                statusNotes={dashboard.statusNotes}
-                visibleWorkItemIds={visibleWorkItemIds}
-                selectedZoneId={controls.zoneId}
-                selectedWorkItemId={selectedWorkItemId}
-                onSelectZone={handleMapZoneClick}
-                onSelectWorkItem={setSelectedWorkItemId}
-              />
+              <>
+                <PlanToolbar
+                  zones={overview.zones}
+                  query={controls.query}
+                  zoneId={controls.zoneId}
+                  status={controls.status}
+                  sort={controls.sort}
+                  view={controls.view}
+                  isSidebarHidden={controls.isSidebarHidden}
+                  onQueryChange={controls.setQuery}
+                  onZoneChange={controls.setZoneId}
+                  onStatusChange={controls.setStatus}
+                  onSortChange={controls.setSort}
+                  onViewChange={controls.setView}
+                  onShowSidebar={() => controls.setIsSidebarHidden(false)}
+                  onOpenTree={() => setIsTreeOpen(true)}
+                />
+
+                {controls.view === "kanban"
+                  ? (
+                      <KanbanBoard
+                        workItems={sortedWorkItems}
+                        statuses={dashboard.statuses}
+                        statusNotes={dashboard.statusNotes}
+                        zones={overview.zones}
+                        latestEvidences={latestEvidences}
+                        visibleStatus={controls.status}
+                        today={overview.today}
+                        onOpen={setSelectedWorkItemId}
+                      />
+                    )
+                  : (
+                      <PlanMapView
+                        overview={overview}
+                        statuses={dashboard.statuses}
+                        statusNotes={dashboard.statusNotes}
+                        visibleWorkItemIds={visibleWorkItemIds}
+                        selectedZoneId={controls.zoneId}
+                        selectedWorkItemId={selectedWorkItemId}
+                        onSelectZone={handleMapZoneClick}
+                        onSelectWorkItem={setSelectedWorkItemId}
+                      />
+                    )}
+              </>
             )}
       </div>
 
