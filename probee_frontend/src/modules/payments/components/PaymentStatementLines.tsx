@@ -50,9 +50,10 @@ export function PaymentStatementLines({ statement, canEditDeclared }: PaymentSta
       </div>
 
       <div className="flex flex-wrap items-end gap-3 print:hidden">
-        <label className="flex flex-col gap-1 text-sm text-content-muted">
-          Piso
+        <div className="flex flex-col gap-1">
+          <label htmlFor="payment-filter-level" className="text-sm text-content-muted">Piso</label>
           <select
+            id="payment-filter-level"
             value={filters.level}
             onChange={(event) => setFilters((current) => ({ ...current, level: event.target.value }))}
             className={cn(SELECT, "min-w-40")}
@@ -61,10 +62,11 @@ export function PaymentStatementLines({ statement, canEditDeclared }: PaymentSta
             <option value={GLOBAL_LEVEL_FILTER}>Todo el proyecto</option>
             {levels.map((level) => <option key={level} value={String(level)}>{formatLevel(level)}</option>)}
           </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm text-content-muted">
-          Capítulo
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="payment-filter-chapter" className="text-sm text-content-muted">Capítulo</label>
           <select
+            id="payment-filter-chapter"
             value={filters.chapter}
             onChange={(event) => setFilters((current) => ({ ...current, chapter: event.target.value }))}
             className={cn(SELECT, "min-w-56 max-w-full")}
@@ -72,7 +74,7 @@ export function PaymentStatementLines({ statement, canEditDeclared }: PaymentSta
             <option value={ALL_FILTER}>Todos</option>
             {chapters.map((chapter) => <option key={chapter} value={chapter}>{chapter}</option>)}
           </select>
-        </label>
+        </div>
         <p className="ml-auto text-sm text-content-muted" aria-live="polite">
           {`${visibleLines.length} de ${statement.lines.length} partidas`}
         </p>

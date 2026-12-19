@@ -51,11 +51,11 @@ export function PaymentStatementTotals({ statement }: PaymentStatementTotalsProp
             {rows.map((row) => (
               <tr key={row.label} className={row.isStrong ? "border-t border-line/15 font-semibold" : undefined}>
                 <td className="py-1 pr-3 text-content">{row.label}</td>
-                <td className="tabular py-1 text-right text-content-strong">
+                <td className="tabular whitespace-nowrap py-1 text-right text-content-strong">
                   {money(row.isNegative ? negative(row.amount) : row.amount)}
                 </td>
                 {showsClp && (
-                  <td className="tabular py-1 pl-3 text-right text-content-muted">
+                  <td className="tabular whitespace-nowrap py-1 pl-3 text-right text-content-muted">
                     {formatClp(row.isNegative ? negative(totalsClp[row.clpKey]) : totalsClp[row.clpKey])}
                   </td>
                 )}
@@ -63,9 +63,9 @@ export function PaymentStatementTotals({ statement }: PaymentStatementTotalsProp
             ))}
             <tr className="border-t-2 border-line/25 text-base font-semibold print:text-xs">
               <td className="py-1.5 pr-3 text-content-strong">{`Total a pagar (${currencyLabel(currency)})`}</td>
-              <td className="tabular py-1.5 text-right text-content-strong">{money(totals.totalToPay)}</td>
+              <td className="tabular whitespace-nowrap py-1.5 text-right text-content-strong">{money(totals.totalToPay)}</td>
               {showsClp && (
-                <td className="tabular py-1.5 pl-3 text-right text-content-strong">{formatClp(totalsClp.totalToPay)}</td>
+                <td className="tabular whitespace-nowrap py-1.5 pl-3 text-right text-content-strong">{formatClp(totalsClp.totalToPay)}</td>
               )}
             </tr>
           </tbody>
