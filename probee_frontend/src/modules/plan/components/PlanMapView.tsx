@@ -43,15 +43,15 @@ export function PlanMapView({
   };
 
   return (
-    <div className="flex min-w-0 shrink-0 flex-col pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6">
-      <Card className="min-w-0">
+    <div className="flex min-w-0 shrink-0 flex-col pb-[calc(6rem+env(safe-area-inset-bottom))] md:min-h-0 md:flex-1 md:shrink md:pb-6">
+      <Card className="flex min-w-0 flex-col md:min-h-0 md:flex-1">
         <CardHeader
           title="Planta general"
           description={`${overview.workItems.length} partidas en ${overview.zones.length} recintos`}
           action={<PlanDimensionToggle dimension={dimension} onChange={setDimension} />}
         />
 
-        <div className="min-w-0 p-3 pt-2 md:p-4 md:pt-2">
+        <div className="flex min-w-0 flex-col p-3 pt-2 md:min-h-0 md:flex-1 md:p-4 md:pt-2">
           {dimension === "flat"
             ? <FloorPlanCanvas {...canvasProps} />
             : <FloorPlanCanvas3D {...canvasProps} />}

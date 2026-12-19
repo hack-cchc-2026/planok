@@ -79,7 +79,7 @@ export function ConversationsSidebar({
                         className={cn(
                           "flex min-h-[44px] w-full items-center rounded-xl px-3 text-left text-base outline-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:text-sm",
                           isSelected
-                            ? "bg-brand-500 font-semibold text-white shadow-button-brand"
+                            ? "bg-accent/15 font-semibold text-accent shadow-[inset_0_1px_0_0_rgb(var(--line)/0.08)]"
                             : "font-medium text-content-strong hover:bg-hover/[0.06]",
                         )}
                       >

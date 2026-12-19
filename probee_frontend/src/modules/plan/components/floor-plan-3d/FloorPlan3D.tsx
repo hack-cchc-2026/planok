@@ -116,7 +116,7 @@ export function FloorPlan3D({
   }
 
   return (
-    <div className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line/[0.1] bg-[#f8fafc]">
+    <div className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line/[0.1] bg-[#f8fafc] md:min-h-0 md:flex-1">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/[0.08] bg-surface px-3 py-2.5">
         <FloorPlanLegend />
 
@@ -133,7 +133,7 @@ export function FloorPlan3D({
         </div>
       </div>
 
-      <div className="relative h-[440px] w-full min-w-0 md:h-[clamp(460px,calc(100vh-360px),820px)]">
+      <div className="relative h-[440px] w-full min-w-0 md:h-auto md:min-h-[420px] md:flex-1">
         <Canvas
           shadows
           dpr={[1, 2]}

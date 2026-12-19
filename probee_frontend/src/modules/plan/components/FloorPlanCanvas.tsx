@@ -89,7 +89,7 @@ export function FloorPlanCanvas({
         "flex w-full min-w-0 flex-col overflow-hidden bg-[#f8fafc]",
         isExpanded
           ? "fixed inset-0 z-40 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]"
-          : "rounded-2xl border border-line/[0.1]",
+          : "rounded-2xl border border-line/[0.1] md:min-h-0 md:flex-1",
       )}
     >
       <TransformWrapper
@@ -134,7 +134,7 @@ export function FloorPlanCanvas({
                 "blueprint-grid w-full min-w-0",
                 isExpanded
                   ? "min-h-0 flex-1"
-                  : "h-[clamp(300px,52dvh,520px)] md:h-[clamp(460px,calc(100vh-360px),820px)]",
+                  : "h-[clamp(300px,52dvh,520px)] md:h-auto md:min-h-[420px] md:flex-1",
               )}
             >
               <TransformComponent
