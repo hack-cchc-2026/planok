@@ -19,14 +19,14 @@ def build_instant(day: int, hour: int = 12) -> datetime:
 
 def build_work_item(
     work_item_id: str = "P01",
-    weight: int = 10,
+    weight: int = 1000,
     planned_date: date = date(2026, 12, 10),
 ) -> WorkItemSchema:
     return WorkItemSchema(
         id=work_item_id,
         zone_id="z-1",
         name=f"Work item {work_item_id}",
-        weight_pct=weight,
+        weight_bp=weight,
         planned_date=planned_date,
         criteria=["One", "Two"],
     )

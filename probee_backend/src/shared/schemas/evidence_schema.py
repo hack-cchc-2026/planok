@@ -4,6 +4,7 @@ from src.shared.enums.evidence_status_enum import EvidenceStatus
 from src.shared.enums.flag_enum import Flag
 from src.shared.enums.result_enum import Result
 from src.shared.schemas.api_schema import ApiSchema
+from src.shared.schemas.evidence_media_schema import EvidenceMediaSchema
 from src.shared.schemas.photo_schema import PhotoSchema
 
 
@@ -12,6 +13,7 @@ class EvidenceSchema(ApiSchema):
     work_item_id: str
     auditor: str
     photos: list[PhotoSchema]
+    media: list[EvidenceMediaSchema] = []
 
     result: Result
     criteria_met: list[str]

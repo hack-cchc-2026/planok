@@ -1,6 +1,6 @@
 {
   "projectName": "Auditorio (obra simulada)",
-  "simulatedToday": "2026-12-18",
+  "today": "2026-12-18",
   "generatedBy": "Mandante de ejemplo",
   "plannedProgress": 59,
   "actualProgress": 27,
@@ -106,18 +106,25 @@
       "name": "Platea",
       "plannedPct": 100,
       "actualPct": 26,
-      "lateCount": 2,
+      "lateCount": 3,
       "tone": "rojo"
     }
   ],
   "statusCounts": {
     "cumplida": 3,
     "observada": 0,
-    "en_revision": 4,
-    "atrasada": 3,
+    "en_revision": 3,
+    "atrasada": 4,
     "pendiente": 5
   },
   "lateWorkItems": [
+    {
+      "workItemId": "P03",
+      "zoneId": "z-stalls",
+      "name": "Butacas de las filas A a F",
+      "plannedDate": "2026-12-15",
+      "daysLate": 3
+    },
     {
       "workItemId": "P04",
       "zoneId": "z-stalls",
@@ -140,6 +147,9 @@
       "daysLate": 1
     }
   ],
+  "statusNotes": {
+    "P03": ["en_revision"]
+  },
   "findings": [
     {
       "kind": "observada",

@@ -1,7 +1,9 @@
 export {
   buildPlanTree,
+  buildProjectForest,
   filterPlanTree,
   MAIN_PLAN_NODE_ID,
+  SELECTED_PROJECT_NODE_ID,
   type PlanTreeNode,
 } from "./build-plan-tree";
 export {

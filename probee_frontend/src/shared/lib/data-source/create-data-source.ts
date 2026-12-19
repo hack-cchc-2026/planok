@@ -8,9 +8,10 @@ export function createDataSource(
   kind: DataSourceKind,
   getToken: () => string | null,
   onUnauthorized: () => void,
+  getProjectId: () => string | null = () => null,
 ): DataSource {
   if (kind === "memory")
     return new MemoryDataSource();
 
-  return new HttpDataSource(getToken, onUnauthorized);
+  return new HttpDataSource(getToken, onUnauthorized, getProjectId);
 }

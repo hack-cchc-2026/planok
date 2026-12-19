@@ -6,7 +6,7 @@ import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, type ElementRef } from "react";
 
 import { Button } from "@/shared/ui";
-import type { WorkItem, WorkItemStatus, Zone } from "@/types";
+import type { WorkItem, WorkItemStatus, WorkItemStatusNote, Zone } from "@/types";
 
 import {
   calculateZoneTone,
@@ -33,6 +33,7 @@ interface FloorPlan3DProps {
   zones: Zone[];
   workItems: WorkItem[];
   statuses: Record<string, WorkItemStatus>;
+  statusNotes: Record<string, WorkItemStatusNote[]>;
   selectedZoneId: string | null;
   selectedWorkItemId: string | null;
   visibleWorkItemIds: ReadonlySet<string> | null;
@@ -44,6 +45,7 @@ export function FloorPlan3D({
   zones,
   workItems,
   statuses,
+  statusNotes,
   selectedZoneId,
   selectedWorkItemId,
   visibleWorkItemIds,
@@ -189,6 +191,7 @@ export function FloorPlan3D({
                 workItemId={workItem.id}
                 name={workItem.name}
                 status={statuses[workItem.id] ?? "pendiente"}
+                statusNotes={statusNotes[workItem.id]}
                 isSelected={workItem.id === selectedWorkItemId}
                 isDimmed={visibleWorkItemIds !== null && !visibleWorkItemIds.has(workItem.id)}
                 onSelect={onSelectWorkItem}

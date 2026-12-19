@@ -5,6 +5,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.core.base_model import BaseModel
+from src.modules.evidence.models.evidence_media_model import EvidenceMedia
 from src.modules.evidence.models.evidence_photo_model import EvidencePhoto
 
 
@@ -12,8 +13,8 @@ class Evidence(BaseModel):
     __tablename__ = "evidences"
     __table_args__ = (
         ForeignKeyConstraint(
-            ["tenant_id", "work_item_id"],
-            ["work_items.tenant_id", "work_items.id"],
+            ["tenant_id", "project_id", "work_item_id"],
+            ["work_items.tenant_id", "work_items.project_id", "work_items.id"],
             name="fk_evidences_work_item",
             ondelete="CASCADE",
         ),
@@ -23,6 +24,7 @@ class Evidence(BaseModel):
         ForeignKey("tenants.id", ondelete="CASCADE"),
         primary_key=True,
     )
+    project_id: Mapped[str] = mapped_column(String(50), primary_key=True)
     id: Mapped[str] = mapped_column(String(50), primary_key=True)
     work_item_id: Mapped[str] = mapped_column(String(50), index=True)
     auditor: Mapped[str] = mapped_column(String(80))
@@ -38,6 +40,11 @@ class Evidence(BaseModel):
 
     photos: Mapped[list[EvidencePhoto]] = relationship(
         order_by=EvidencePhoto.position,
+        lazy="selectin",
+        cascade="all, delete-orphan",
+    )
+    media: Mapped[list[EvidenceMedia]] = relationship(
+        order_by=EvidenceMedia.position,
         lazy="selectin",
         cascade="all, delete-orphan",
     )

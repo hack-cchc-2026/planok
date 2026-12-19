@@ -1,23 +1,25 @@
 import { WORK_ITEM_STATUS_LABELS } from "@/shared/lib/constants";
-import type { Evidence, WorkItem, WorkItemStatus } from "@/types";
+import type { Evidence, WorkItem, WorkItemStatus, WorkItemStatusNote } from "@/types";
 
 import { KanbanCard } from "./KanbanCard";
 
 interface KanbanColumnProps {
   status: WorkItemStatus;
   workItems: WorkItem[];
+  statusNotes: Record<string, WorkItemStatusNote[]>;
   zoneNames: ReadonlyMap<string, string>;
   latestEvidences: Record<string, Evidence>;
-  simulatedToday: string;
+  today: string;
   onOpen: (workItemId: string) => void;
 }
 
 export function KanbanColumn({
   status,
   workItems,
+  statusNotes,
   zoneNames,
   latestEvidences,
-  simulatedToday,
+  today,
   onOpen,
 }: KanbanColumnProps) {
   const label = WORK_ITEM_STATUS_LABELS[status];
@@ -43,9 +45,10 @@ export function KanbanColumn({
                 key={workItem.id}
                 workItem={workItem}
                 status={status}
-                zoneName={zoneNames.get(workItem.zoneId) ?? ""}
+                statusNotes={statusNotes[workItem.id]}
+                zoneName={(workItem.zoneId && zoneNames.get(workItem.zoneId)) || ""}
                 evidence={latestEvidences[workItem.id]}
-                simulatedToday={simulatedToday}
+                today={today}
                 onOpen={onOpen}
               />
             ))}

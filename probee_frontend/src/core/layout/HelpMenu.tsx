@@ -9,7 +9,7 @@ const STATUS_HELP: Array<{ status: WorkItemStatus; description: string }> = [
   { status: "cumplida", description: "Tiene evidencia verificada que cumple." },
   { status: "en_revision", description: "Hay evidencia esperando revisión." },
   { status: "observada", description: "La evidencia cumple solo parte de los criterios." },
-  { status: "atrasada", description: "Pasó su fecha del plan y no hay evidencia." },
+  { status: "atrasada", description: "Pasó su fecha del plan y no está cumplida. Puede estar además en revisión u observada." },
   { status: "pendiente", description: "Aún no vence su fecha del plan." },
 ];
 

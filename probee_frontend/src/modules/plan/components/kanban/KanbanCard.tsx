@@ -4,28 +4,30 @@ import { FLAG_LABELS } from "@/shared/lib/constants";
 import { formatShortDate } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { StatusChip } from "@/shared/ui";
-import type { Evidence, WorkItem, WorkItemStatus } from "@/types";
+import type { Evidence, WorkItem, WorkItemStatus, WorkItemStatusNote } from "@/types";
 
 import { describeDueDate } from "../../lib";
 
 interface KanbanCardProps {
   workItem: WorkItem;
   status: WorkItemStatus;
+  statusNotes?: readonly WorkItemStatusNote[];
   zoneName: string;
   evidence: Evidence | undefined;
-  simulatedToday: string;
+  today: string;
   onOpen: (workItemId: string) => void;
 }
 
 export function KanbanCard({
   workItem,
   status,
+  statusNotes,
   zoneName,
   evidence,
-  simulatedToday,
+  today,
   onOpen,
 }: KanbanCardProps) {
-  const due = describeDueDate(workItem.plannedDate, simulatedToday);
+  const due = describeDueDate(workItem.plannedDate, today);
   const isOverdue = due.isOverdue && status !== "cumplida";
   const firstFlag = evidence?.flags[0];
 
@@ -41,7 +43,7 @@ export function KanbanCard({
           {workItem.id}
         </h3>
 
-        <StatusChip status={status} />
+        <StatusChip status={status} notes={statusNotes} />
       </div>
 
       <p className="line-clamp-2 text-sm text-content-muted">{workItem.name}</p>

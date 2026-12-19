@@ -81,7 +81,9 @@ El servidor calcula las banderas al guardar y no confía en lo que envía el cli
 
 Se **calcula siempre, nunca se guarda**, y se evalúa en este orden:
 
-`cumplida` → `observada` → `en_revision` → `atrasada` → `pendiente`
+`cumplida` → `atrasada` → `observada` → `en_revision` → `pendiente`
+
+Una partida vencida que no está cumplida queda `atrasada` aunque tenga evidencia pendiente u observada. Esa información va como etiqueta secundaria (`statusNotes`: `en_revision`, `observada`) y la interfaz la muestra como «Atrasada · en revisión».
 
 - **Avance real** = suma de los pesos de las partidas cumplidas.
 - **Avance planificado** = suma de los pesos de las partidas con fecha de plan igual o anterior a hoy.
@@ -217,7 +219,7 @@ Prefijo `/api/v1`. Los roles viajan en los headers `X-Role` y `X-Name`.
 | `GET` | `/projects/current` | Listo | Proyecto, recintos y partidas. |
 | `GET` | `/evidences?status=&workItemId=` | Listo | Evidencias con filtros. |
 | `GET` | `/dashboard` | Listo | Avance real y plan, desviación, curva y atrasadas. |
-| `POST` | `/seed/reset` | Listo | Restablece la semilla. Responde 404 salvo con `ENABLE_DEMO_RESET=true`. |
+| `POST` | `/seed/reset` | Listo | Restablece la semilla. Responde 404 salvo con `ENABLE_DEMO_RESET=true`; con el flag activo exige el permiso `plan:approve` y queda en el registro de actividad. |
 | `POST` | `/evidences` | Pendiente | Registra una evidencia (multipart, 1 a 3 fotos). |
 | `PATCH` | `/evidences/{id}` | Pendiente | Confirma o rechaza (solo Revisor). |
 | `GET` | `/report` | Listo | Datos del informe imprimible: avance, curva, recintos, atrasadas, hallazgos y evidencia de respaldo (Mandante y Revisor). |
@@ -275,7 +277,8 @@ La versión desplegada está en [18-207-124-240.sslip.io](https://18-207-124-240
 - **Backoffice de plataforma** (`probee_backoffice/`): organizaciones, módulos, usuarios y permisos, administradores de plataforma (entidad aparte), modelo e instrucciones del asistente, conexión MCP y registro de actividad. Se publica solo en `127.0.0.1`; en el servidor se entra por túnel SSH (`ssh -L 3020:127.0.0.1:3020`). El primer administrador sale de `PLATFORM_ADMIN_EMAIL` y `PLATFORM_ADMIN_PASSWORD`.
 - **Asistente por organización:** opera el sistema con los permisos de cada persona y pide confirmación antes de cambiar datos. Acepta fotos, PDF, DWG y DXF. Cada organización elige el modelo en el backoffice: el predeterminado de la plataforma (Bedrock con rol de IAM), Bedrock con clave, Anthropic, OpenAI o compatible, o Gemini. Las claves se guardan cifradas con una llave derivada de `JWT_SECRET`.
 - **MCP por organización** en `<PUBLIC_BASE_URL>/mcp/<slug>`, con OAuth 2.1 por usuario (registro dinámico, PKCE y tokens rotativos): no hay claves que copiar. Las instrucciones por agente están en la app, en «Agentes MCP». `PUBLIC_BASE_URL` es la URL pública del frontend, que reenvía `/mcp`, `/oauth` y `/.well-known` al backend.
-- **Registro de actividad por usuario** de todo lo que se hace en la web, con el asistente y por MCP.
+- **Escritura por MCP y por el asistente:** las herramientas que cambian datos son subir fotos, videos (MP4, MOV, WEBM) y audios (M4A, MP3, WAV, OGG), registrar evidencia con fotos y, opcionalmente, videos o audios, adjuntarlos después a una evidencia pendiente, corregir evidencia pendiente (resultado, criterios y comentario; no fotos ni banderas), confirmar o rechazar, subir documentos, cambiar el nombre o el estado de un usuario y reemplazar permisos. Cada una exige el permiso del módulo correspondiente (por ejemplo, `evidence:write` o `review:approve`), el permiso `mcp:write` (o `assistant:write`) y, por MCP, el alcance `probee:write` en el token. Todo se limita a la organización del token y nunca se pueden otorgar permisos que quien llama no tiene. Desde ChatGPT, `upload_media` recibe el adjunto como archivo (`openai/fileParams`): ChatGPT entrega un enlace temporal y el servidor lo descarga, solo por https y desde IP públicas. Otros agentes pueden enviarlo en base64. Los límites son 10 MB por foto, 40 MB por video, 15 MB por audio y 5 videos o audios por evidencia. Los videos y audios se muestran en la pantalla de revisión. **Georreferenciación:** al subir un archivo, el servidor lee su ubicación GPS y fecha de captura (EXIF en fotos; `©xyz` e ISO 6709 en MP4, MOV y M4A). Por MCP y por el asistente, la ubicación y la hora salen **solo** de esos metadatos: las herramientas no aceptan coordenadas escritas, para que ni el agente ni la persona las puedan falsear. Si el archivo no trae GPS, la evidencia queda con la bandera `sin_ubicacion` y lo decide quien revisa. El portal web sigue usando el GPS del teléfono al tomar la foto. Las coordenadas (0, 0) se ignoran. Las banderas de la evidencia siguen comparando la ubicación con la obra y la fecha con el registro. Los datos de un archivo se pueden editar, por eso no se tratan como prueba. `upload_media` informa si el archivo trae GPS. La geocerca es el círculo alrededor de la obra (en la demo, 150 m): fuera de ella la evidencia queda con `fuera_de_zona`. Solo quien registró la evidencia, o quien puede revisar, puede adjuntarle archivos mientras está pendiente. No existe una herramienta para crear usuarios ni cambiar contraseñas.
+- **Registro de actividad por usuario** de todo lo que se hace en la web, con el asistente y por MCP. Cada respuesta del asistente deja además el consumo de tokens y un costo estimado: cantidad (Q) por precio de lista por millón de tokens (P), por separado para entrada y salida. Las tarifas están en `probee_backend/src/shared/constants/llm_pricing_constants.py` (a diciembre de 2026) y son una estimación: sin descuentos por caché ni impuestos, y los modelos sin tarifa solo muestran la cantidad. El consumo de un agente MCP externo no se mide, porque lo paga quien lo opera.
 
 ## Despliegue
 
@@ -285,6 +288,30 @@ Los dos repositorios se instalan en una instancia EC2 y cada uno se levanta con 
 - En producción solo Caddy publica puertos (80 y 443) y apunta únicamente al frontend. Backend y base de datos no se exponen.
 - Las fotos van a un bucket S3 real con rol de IAM de la instancia, sin llaves en el `.env`.
 - El subdominio vive en Route 53 con un registro A hacia una IP elástica.
+
+### Cómo desplegar a la demo
+Servidor: EC2 Ubuntu en `18.207.124.240`, usuario `ubuntu`, llave `~/.ssh/dde-probee-stg.pem` (la llave no está en el repo; hay que pedirla al equipo). Se despliega siempre desde `main`, ya mergeado y subido.
+
+```bash
+git checkout main && git pull
+scripts/deploy.sh                       # usa los valores de arriba
+DEPLOY_PEM=/otra/ruta.pem scripts/deploy.sh   # si la llave está en otra ruta
+```
+
+El script despliega el commit actual (`HEAD`, sin cambios sin commitear) y hace lo siguiente:
+
+1. Respalda en el servidor los tres `.env` y la base de datos (`pg_dump`) en `~/backups/<fecha-hora>/`.
+2. Copia el código exportado de git a `~/probee/` con `rsync --delete`. No toca los `.env`, `storage/` ni `logs/` del servidor, que no están en git.
+3. Reconstruye y levanta `probee_backend`, `probee_frontend` y `probee_backoffice` con `docker compose --env-file .env -f docker/docker-compose.yml up -d --build`. El backend aplica las migraciones de Alembic al arrancar.
+4. Espera a que los contenedores queden `healthy` y falla si alguno no lo está.
+
+Notas:
+- En el servidor no hay repositorio git: `~/probee/` es solo una copia del código.
+- Los `.env` de producción viven solo en el servidor. Si se agrega una variable nueva, hay que añadirla ahí a mano antes de desplegar.
+- Los tres compose comparten el nombre de proyecto `probee`, por eso Compose avisa de «orphan containers». Es normal: nunca uses `--remove-orphans`, porque borraría los otros servicios.
+- Para volver atrás: despliega el commit anterior (`git checkout <commit> && scripts/deploy.sh`). Si hubo una migración, restaura además `db.dump` con `pg_restore` desde el respaldo.
+- El backoffice solo escucha en `127.0.0.1`: se entra con `ssh -i ~/.ssh/dde-probee-stg.pem -L 3020:127.0.0.1:3020 ubuntu@18.207.124.240`.
+- Verificación rápida: `https://18-207-124-240.sslip.io` debe responder 200 y `docker ps` en el servidor debe mostrar todo `healthy`.
 
 ## Accesibilidad y diseño
 

@@ -8,6 +8,8 @@ import { Avatar, Badge } from "@/shared/ui";
 import type { ActivityEntry, ModuleKey } from "@/types";
 
 import { CHANNEL_COLORS, CHANNEL_LABELS, MODULE_LABELS, STATUS_LABELS, STATUS_TONES } from "../lib/activity-labels";
+import { getUsage } from "../lib/activity-usage";
+import { UsageDetail } from "./ActivityUsage";
 
 const CHANNEL_ICONS: Record<ActivityEntry["channel"], LucideIcon> = {
   web: Monitor,
@@ -31,7 +33,8 @@ export function ActivityEntryRow({ entry, showPerson }: ActivityEntryRowProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const detailsId = useId();
   const ChannelIcon = CHANNEL_ICONS[entry.channel];
-  const details = Object.entries(entry.details);
+  const usage = getUsage(entry.details);
+  const details = Object.entries(entry.details).filter(([key]) => key !== "usage");
   const moduleLabel = entry.module ? MODULE_LABELS[entry.module as ModuleKey] ?? entry.module : null;
 
   return (
@@ -81,6 +84,7 @@ export function ActivityEntryRow({ entry, showPerson }: ActivityEntryRowProps) {
             {timeFormatter.format(new Date(entry.createdAt))}
           </time>
         </div>
+        {usage && <UsageDetail usage={usage} />}
         {isExpanded && (
           <dl id={detailsId} className="grid gap-x-4 gap-y-1.5 rounded-xl bg-canvas p-3 text-sm sm:grid-cols-[auto_1fr]">
             {details.map(([key, value]) => (

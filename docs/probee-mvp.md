@@ -53,14 +53,16 @@ Todo identificador de código, tabla, columna, módulo, ruta y clave JSON va en 
 | Español (documento original) | Código |
 |---|---|
 | Proyecto, Zona, Partida, Evidencia, Foto | `Project`, `Zone`, `WorkItem`, `Evidence`, `Photo` |
-| fechaPlan, pesoPct, criterios, hoySimulado | `plannedDate`, `weightPct`, `criteria`, `simulatedToday` |
+| fechaPlan, peso, criterios, fecha de corte, fecha de trabajo | `plannedDate`, `weightBp` (puntos base, 10.000 = 100 %), `criteria`, `cutoffDate`, `today` |
+| estado del proyecto | `status`: `borrador`, `activo`, `archivado` |
 | geocerca, plano | `geofence` (`radiusM`), `floorPlan` (`left`, `top`, `width`, `height`) |
 | resultado, estado, banderas, criteriosOk, comentario | `result`, `status`, `flags`, `criteriaMet`, `comment` |
 | capturadaEn, registradaEn, revisadaPor, revisadaEn, motivoRechazo | `capturedAt`, `registeredAt`, `reviewedBy`, `reviewedAt`, `rejectionReason` |
 | fotos, fotoHash | `photos`, `hash` y `perceptualHash` |
 | Panel (`/api/panel`) | `GET /dashboard` (`actualProgress`, `plannedProgress`, `deviationPoints`, `deviationDays`, `curve`, `lateWorkItems`, `statuses`) |
-| `/proyecto`, `/evidencias` | `GET /projects/current`, `GET /evidences?status=&workItemId=` |
-| `PATCH /evidencias/:id` | `PATCH /evidences/{id}` (probee-revision) |
+| Proyectos | `GET /projects`, `POST /projects`, `GET /projects/{projectId}`, `PATCH /projects/{projectId}` |
+| `/proyecto`, `/evidencias` | `GET /projects/{projectId}`, `GET /projects/{projectId}/evidences?status=&workItemId=` (alias obsoletos: `GET /projects/current`, `GET /evidences`) |
+| `PATCH /evidencias/:id` | `PATCH /projects/{projectId}/evidences/{id}` (probee-revision; alias obsoleto `PATCH /evidences/{id}`) |
 | rol `auditor`, `revisor`, `mandante` | `Role.AUDITOR`, `Role.REVIEWER`, `Role.CLIENT`; headers `X-Role` y `X-Name` |
 | error `{ error, campo }` | `{ error, field }` con mensaje en español |
 
@@ -84,14 +86,14 @@ Evidencia {
 }
 ```
 
-Proyecto: `id`, `nombre`, `hoySimulado` (por defecto 2026-12-18), geocerca (`lat`, `lon`, `radioM` por defecto 150). Zona: `id`, `nombre`, rectángulo en el SVG. Partida: `id`, `zonaId`, `nombre`, `pesoPct` (suman 100), `fechaPlan`, `criterios[2..3]`.
+Proyecto: `id`, `nombre`, `estado` (borrador, activo o archivado), `fechaCorte` (opcional; la semilla usa 2026-12-18), geocerca (`lat`, `lon`, `radioM` por defecto 150), `creadoEn`, `creadoPor`. Una organización tiene varios proyectos; recintos, partidas, evidencias y fotos llevan `project_id` en su llave. Zona: `id`, `nombre`, rectángulo en el SVG. Partida: `id`, `zonaId`, `nombre`, `pesoBp` en puntos base (suman 10.000), `fechaPlan`, `criterios[2..3]`.
 
 El estado de una partida no se guarda: se calcula (RN-2).
 
 ## Reglas de negocio
 
 - **RN-1.** Evidencia vigente: la última `verificada` por fecha de captura.
-- **RN-2.** Estado de partida, en orden: `cumplida` (vigente con Cumple), `observada` (vigente con Observado), `en_revision` (existe una `pendiente`), `atrasada` (fecha del plan anterior a hoy), `pendiente` (fecha del plan hoy o posterior). Una vigente `no_ejecutado` no es cumplida ni observada: la partida cae a atrasada o pendiente según la fecha.
+- **RN-2.** Estado de partida, en orden: `cumplida` (vigente con Cumple), `atrasada` (fecha del plan anterior a hoy, aunque tenga evidencia pendiente u observada), `observada` (vigente con Observado), `en_revision` (existe una `pendiente`), `pendiente` (fecha del plan hoy o posterior). Una vigente `no_ejecutado` no es cumplida ni observada: la partida cae a atrasada o pendiente según la fecha. Etiquetas secundarias (`statusNotes`): `en_revision` si existe una `pendiente` y `observada` si la vigente es Observado; se omiten en las cumplidas y cuando repiten el estado.
 - **RN-3.** Avance real: suma de pesos de partidas `cumplida`. Avance del plan a una fecha: suma de pesos de partidas con fecha del plan igual o anterior.
 - **RN-4.** Desviación en puntos = real menos plan (negativo es atraso).
 - **RN-5.** Desviación en días: para cada partida con fecha del plan igual o anterior a hoy, desvío = fecha de verificación menos fecha del plan si está `cumplida`, u hoy menos fecha del plan si no. D = Σ(pᵢ·dᵢ) / Σpᵢ. Con la semilla, D = 70 / 59 = 1,2 días.
@@ -102,7 +104,7 @@ El estado de una partida no se guarda: se calcula (RN-2).
 
 Decisiones sobre fechas y reloj:
 - `foto_antigua` compara solo relojes reales: `capturadaEn` contra la hora real del servidor al guardar (`registradaEn`).
-- La fecha de verificación usada en RN-5 y en la curva es `hoySimulado`, no la fecha real, para que T5 y el panel se comporten igual cualquier día.
+- La fecha de trabajo de un proyecto es su fecha de corte; si no tiene, es hoy en America/Santiago (`resolve_project_today`). Se usa en el panel, la revisión, el informe y el asistente. Con la fecha de corte de la semilla, T5 y el panel se comportan igual cualquier día.
 - Las funciones de reglas reciben el "ahora" como parámetro y no leen el reloj.
 
 Semáforo por recinto (RF-1, completado): rojo si alguna partida está atrasada; si no, amarillo si alguna está observada o en revisión; si no, verde si hay al menos una cumplida; en los demás casos, gris.
@@ -117,7 +119,7 @@ Los de la sección 5 del documento original, sin cambios. Con hoy 2026-12-18: pl
 
 ### Backend
 - [x] T1: panel con la semilla da plan 59%, real 27%, desviación de −32 puntos y 1,2 días.
-- [x] T2: estados de la semilla. Cumplidas P01, P05, P13. En revisión P03, P07, P08, P09. Atrasadas P04, P06, P11. Pendientes P02, P10, P12, P14, P15.
+- [x] T2: estados de la semilla. Cumplidas P01, P05, P13. En revisión P07, P08, P09. Atrasadas P03 (con etiqueta en revisión), P04, P06, P11. Pendientes P02, P10, P12, P14, P15.
 - [x] T3: banderas de la semilla. E5 `fuera_de_zona`, E6 `foto_repetida`, E7 `foto_antigua`; E1 a E4 sin banderas.
 - [x] T9: Haversine entre dos puntos a 100 m difiere en 1 m o menos.
 - [ ] T5 (servidor): confirmar una evidencia Cumple de P04 sube el real de 27% a 34% y P04 deja de estar atrasada.
@@ -126,7 +128,7 @@ Los de la sección 5 del documento original, sin cambios. Con hoy 2026-12-18: pl
 - [ ] T8: ubicación nula se guarda con `sin_ubicacion` y el flujo continúa.
 - [ ] El servidor recalcula el hash y las banderas, sin confiar en el cliente.
 - [ ] Un rol sin permiso recibe 403 (Mandante no puede crear, confirmar ni rechazar; solo el Revisor confirma o rechaza).
-- [x] `POST /seed/reset` responde 404 salvo con `ENABLE_DEMO_RESET=true`.
+- [x] `POST /seed/reset` responde 404 salvo con `ENABLE_DEMO_RESET=true`; con el flag activo exige `plan:approve` (403 sin él) y queda en el registro de actividad.
 - [x] Variables de entorno sin secretos en el código.
 
 ### Frontend
@@ -179,7 +181,7 @@ Se suma `probee-informe` (informe imprimible) y, si sobra tiempo y en este orden
 - 2026-12-18 — El plano usa `left`, `top`, `width`, `height` y viewBox 100×88, con nombres de recinto de 4,6 unidades (16 px en 360 px de ancho).
 - 2026-12-18 — En `probee-base` el navegador habla con route handlers de Next (`/api/*`) que reenvían al backend; no hay CORS en el navegador. `NEXT_PUBLIC_DATA_SOURCE` elige `http` o `memory`.
 - 2026-12-18 — El botón Auditar de RF-2 se agrega en `probee-auditar`, cuando exista la pantalla.
-- 2026-12-18 — Para RN-5 la fecha de verificación es `reviewedAt` (fecha UTC). Al confirmar (probee-revision) `reviewedAt` se guardará con la fecha de `simulatedToday` y la hora real.
+- 2026-12-18 — Para RN-5 la fecha de verificación es `reviewedAt` (fecha UTC). Al confirmar (probee-revision) `reviewedAt` se guardará con la fecha de `simulatedToday` y la hora real. (Desde el 19 dic, la fecha de trabajo del proyecto.)
 
 - 2026-12-18 — Rediseño visual: sistema de tokens y componentes de `pia-jira-frontend` (Inter, tokens semánticos, navy y azul de marca), espacio de trabajo claro para uso en terreno y sidebar oscura colapsable. Librerías: `lucide-react`, `recharts`, `class-variance-authority`, `react-zoom-pan-pinch`, `@fontsource-variable/inter`.
 - 2026-12-18 — El plano es una planta arquitectónica dibujada en SVG (muros, butacas en arco, escenario, puertas, cotas, rótulo), con pines por partida y zoom táctil. El plano usa viewBox 1000×712 y los recintos de la semilla se ajustaron a esas coordenadas.
@@ -205,6 +207,28 @@ Se suma `probee-informe` (informe imprimible) y, si sobra tiempo y en este orden
 - 2026-12-19 — Asistente por organización con Amazon Bedrock (Converse, `us.anthropic.claude-sonnet-4-6` configurable) y el rol de IAM. Usa las mismas herramientas y permisos que la web, pide confirmación antes de cambiar datos y nunca calcula resultados por su cuenta. Las instrucciones extra de cada organización se configuran en el backoffice.
 - 2026-12-19 — Servidor MCP por organización en `/mcp/<slug>` (Streamable HTTP, respuestas JSON) con OAuth 2.1 por usuario: registro dinámico, PKCE S256, tokens ligados a la URL de la organización y tokens de renovación rotativos con detección de reúso.
 - 2026-12-19 — Registro de actividad por usuario para la web, el asistente y MCP, incluidos ingresos e intentos sin permiso.
+- 2026-12-19 — El atraso gana a en revisión y observada: P03 pasa a atrasada y entra en la lista de atrasadas. En revisión y observada quedan como etiquetas secundarias (`statusNotes`).
+- 2026-12-19 — Varios proyectos por organización (migración 007, después de la 006 de ubicación de videos y audios). `projects` gana `status`, `created_at` y `created_by`; `simulated_today` pasa a `cutoff_date` opcional. Recintos, partidas, evidencias, fotos y videos o audios de evidencia usan llaves `(tenant_id, project_id, id)` con llaves foráneas compuestas; los archivos guardados llevan `project_id` opcional. El correlativo de evidencias es por proyecto y la foto repetida se busca dentro del proyecto.
+- 2026-12-19 — Los pesos se guardan en puntos base enteros (`weight_bp`, suman 10.000) y las reglas suman enteros; el avance sale en porcentaje con decimales. La web muestra el peso con dos decimales.
+- 2026-12-19 — Rutas por proyecto: `/projects/{projectId}` y sus `evidences`, `dashboard` y `report`. Las rutas anteriores (`/projects/current`, `/evidences`, `/dashboard`, `/report`) quedan como alias del primer proyecto activo por fecha de creación y se marcan obsoletas en OpenAPI. Un `projectId` ajeno o inexistente responde 404. Crear un proyecto exige `plan:write` y lo deja en borrador; activarlo exige además `plan:approve`.
+- 2026-12-19 — El reinicio, la semilla y "cargar datos de ejemplo" del backoffice reemplazan solo el proyecto auditorio; los demás proyectos no se tocan. El asistente y MCP tienen `list_projects` y sus herramientas aceptan `projectId` opcional (por defecto el primer activo, y lo dicen).
+- 2026-12-19 — La web elige el proyecto desde la barra superior y lo guarda en la sesión; sin proyectos muestra un estado vacío. El modo demo (memoria) sigue con un solo proyecto.
+- 2026-12-19 — Quien tiene `plan:write` crea proyectos desde la web: "+ Nuevo proyecto" al final del selector de la barra superior, en la pantalla Proyectos, en el panel de proyectos del plano y en el estado vacío. El diálogo pide nombre y, opcionales, dirección y fechas de inicio y término; el proyecto nace en borrador y queda elegido. El selector muestra el estado de cada proyecto (Borrador, Activo, Archivado) y el árbol del plano lo dice bajo el nombre ("Proyecto · Activo"); el elegido muestra su planta y recintos, y tocar otro lo elige.
+- 2026-12-19 — Pantalla Proyectos (menú, bajo Plano): una tarjeta por proyecto con estado, avance real y planificado, partidas y fecha de corte, o el aviso de que aún no tiene planos ni partidas. "Abrir" lo elige y va al plano; "Editar" (nombre, dirección, fechas y fecha de corte) exige `plan:write`; "Activar" y "Archivar" exigen `plan:approve`. Cualquier cambio de estado por `PATCH /projects/{id}` exige `plan:approve` (antes solo activar). `GET /projects` trae para cada proyecto su fecha de trabajo, avance real y planificado (mismas reglas del panel) y cantidad de partidas. La migración 008 agrega `address`, `start_date` y `end_date` (opcionales; el término no puede ser anterior al inicio).
+- 2026-12-19 — Un proyecto archivado queda fijo: registrar evidencias (web, asistente o MCP) o adjuntarles videos o audios responde 409 con un mensaje claro. Se puede volver a activar.
+- 2026-12-19 — Importación de un proyecto en borrador desde su ficha, presupuesto y Carta Gantt (bloque 2). La migración 009 agrega los datos del contrato al proyecto (moneda, valor UF, retención, IVA, gastos generales, utilidades, mandante, constructora y modalidad), las tablas `budget_chapters`, `budget_items` y `project_documents`, y a las partidas `edt_code`, `chapter`, `level` (piso), `planned_start`, `declared_pct`, `kind` (`pago` o `control`) y `source`; `zone_id` pasa a opcional. `stored_files.content_type` crece a 100 caracteres por el tipo de Excel.
+- 2026-12-19 — El presupuesto y la Gantt en Excel se leen con código (openpyxl, valores calculados), sin modelo. El presupuesto se ubica por sus encabezados (Ítem, Descripción, Unidad, Cantidad, P.U., Total); cantidad por precio que no da el total y capítulos que no suman el costo directo son advertencias, no errores. La Gantt se lee de la hoja Programa: piso desde el nombre ("piso 5", "nivel -2", "subterráneo"), capítulo desde el primer nivel de la EDT y fecha de corte desde la cabecera.
+- 2026-12-19 — Peso de cada partida: el costo directo de su capítulo repartido entre sus actividades según su duración, en puntos base con mayor resto (suman exactamente 10.000). Los hitos y las actividades cuyo capítulo no está en el presupuesto son de control, con peso 0. Una actividad por piso es una partida para todo el piso; sin piso es del proyecto completo. Sin presupuesto, los pesos salen solo de la duración, con advertencia.
+- 2026-12-19 — La ficha en PDF la lee el asistente de la organización y responde JSON validado. Si el asistente está apagado o falla, el paso se salta con una advertencia y los datos se completan a mano. Lo leído se guarda en el resumen del archivo para no volver a pedirlo.
+- 2026-12-19 — Flujo con `plan:write`: `POST /projects/{id}/imports` (sube y reconoce cada archivo), `GET /projects/{id}/imports/proposal` (propuesta con el origen de cada dato y advertencias; usa el último archivo de cada tipo) y `POST /projects/{id}/imports/apply` (reemplaza partidas y presupuesto del borrador; rechaza pesos que no suman 100 % y proyectos con evidencias). Activar sigue exigiendo `plan:approve`. `GET /projects/{id}/documents` y `GET /documents?projectId=` filtran los documentos por proyecto.
+- 2026-12-19 — Web: "Cargar documentos" en la tarjeta de un proyecto en borrador abre un asistente en cuatro pasos (documentos, proyecto y contrato, partidas, advertencias) y al final ofrece activarlo. Los montos solo se ven en el paso del presupuesto; las partidas muestran pesos en porcentaje (el módulo `budget` llega después). En el plano, un proyecto sin recintos muestra sus partidas en tabla, filtrable por piso y capítulo.
+- 2026-12-19 — Con los archivos del Edificio Mirador Los Aromos: 113 partidas (108 de pago y 5 de control), pesos 100 %, corte 15-12-2027 y avance planificado 28,36 % a esa fecha (la curva S del documento, que prorratea por días, marca entre 24,8 % y 34,5 % de fin de noviembre a fin de diciembre).
+- 2026-12-19 — Láminas del plano (bloque 3). La migración 010 agrega `plan_sheets` (nombre, código, pisos que cubre, imagen, archivo de origen y página, encuadre del DXF y recintos propuestos), `sheet_layers` (capas de especialidad: eléctrica, sanitaria, estructura u otra) y `zones.sheet_id`. Los recintos sin lámina siguen siendo el dibujo propio del auditorio.
+- 2026-12-19 — Una lámina se sube como DXF (preferido), PDF (se elige la página) o imagen, y el servidor la convierte en PNG de 2.400 px por el lado largo: PDF con pypdfium2 (pymupdf queda fuera por ser AGPL), DXF con ezdxf y Pillow (DejaVu en la imagen de Docker para tildes y eñes). El archivo original queda en los documentos del proyecto como plano o especialidad.
+- 2026-12-19 — Recintos propuestos sin modelo desde el DXF: cada texto de recinto ("DEPTO X01 · 3D2B · 76,0 m²", "PASILLO", "E01", "B01") toma su celda de la grilla de ejes y se extiende a las vecinas mientras ningún muro cierre ese lado; sin grilla, la polilínea cerrada más chica que lo contiene. Las notas largas y el marco de la lámina no cuentan. Con los DXF del Mirador: 10 recintos en ARQ-01 y 48 en ARQ-02 (34 estacionamientos, 13 bodegas y el núcleo). La persona los revisa antes de guardarlos.
+- 2026-12-19 — Una capa DXF se dibuja con el encuadre de su lámina y en el color de su especialidad, sin las capas de arquitectura (`A-…`) ni el rótulo, para que calce encima; en la web se superpone con "multiplicar". Una capa PDF o imagen debe tener el mismo encuadre que la planta.
+- 2026-12-19 — Rutas con `plan:read` para leer y `plan:write` para cambiar (un proyecto archivado responde 409): `GET/POST /projects/{id}/sheets`, `PATCH/DELETE /projects/{id}/sheets/{sheetId}`, `POST /projects/{id}/sheets/{sheetId}/layers`, `DELETE …/layers/{layerId}`, `PUT /projects/{id}/sheets/{sheetId}/zones` (reemplaza todos los recintos; quitar uno con partidas o borrar una lámina con ellas responde 409) y `PATCH /projects/{id}/work-items/{workItemId}/zone`.
+- 2026-12-19 — Web: con láminas, Plano muestra pestañas por lámina, selector de piso, capas que se prenden y apagan, zoom y la lista de partidas del piso. Entran las partidas de todo el piso (como las trae la Gantt) y las de los recintos de la lámina; un recinto se pinta según las partidas que tiene en ese piso, y uno sin piso se ve en todos. "Editar recintos" permite arrastrar rectángulos, nombrarlos, usar los propuestos y guardarlos juntos. "Agregar lámina" (también en el estado vacío y sobre la tabla de partidas) pide archivo, nombre, código y pisos ("2-14", "-2, -1") con una guía en pantalla. En el detalle de una partida, quien tiene `plan:write` elige su recinto.
 
 ## Pendientes
 - Nombre del subdominio y de la zona en Route 53 (valor de `PUBLIC_DOMAIN`).

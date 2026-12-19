@@ -23,12 +23,15 @@ from src.modules.project.repositories.list_work_items_repository import (
 )
 from src.shared.enums.evidence_status_enum import EvidenceStatus
 from src.shared.enums.work_item_status_enum import WorkItemStatus
+from src.shared.enums.work_item_status_note_enum import WorkItemStatusNote
 from src.core.guards.tests.role_headers_support import principal_for
 from src.shared.constants.tenant_constants import DEMO_TENANT_ID
+from src.shared.schemas.dashboard_schema import DashboardSchema
 from src.shared.schemas.evidence_schema import EvidenceSchema
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
 
 REVIEWER = principal_for("revisor", "Dani")
+SEED_PROJECT_ID = "auditorium"
 PENDING_COMPLIES_EVIDENCE_ID = "E5"
 PENDING_COMPLIES_WORK_ITEM_ID = "P07"
 PENDING_OBSERVED_EVIDENCE_ID = "E4"
@@ -49,6 +52,7 @@ async def review(
         )
 
         return await review_evidence_service.execute(
+            SEED_PROJECT_ID,
             evidence_id,
             REVIEWER,
             ReviewEvidenceSchema(status=status, rejection_reason=rejection_reason),
@@ -57,21 +61,25 @@ async def review(
 
 async def read_evidence(session_factory: async_sessionmaker[AsyncSession], evidence_id: str) -> EvidenceSchema:
     async with session_factory() as session:
-        evidence_model = await FindEvidenceByIdRepository(session).execute(DEMO_TENANT_ID, evidence_id)
+        evidence_model = await FindEvidenceByIdRepository(session).execute(DEMO_TENANT_ID, SEED_PROJECT_ID, evidence_id)
 
         return EvidenceSchema.model_validate(evidence_model)
 
 
-async def read_statuses(session_factory: async_sessionmaker[AsyncSession]) -> dict[str, WorkItemStatus]:
+async def read_dashboard(session_factory: async_sessionmaker[AsyncSession]) -> DashboardSchema:
     async with session_factory() as session:
         get_dashboard_service = GetDashboardService(
             FindProjectRepository(session),
             ListWorkItemsRepository(session),
             ListEvidencesRepository(session),
         )
-        dashboard = await get_dashboard_service.execute(DEMO_TENANT_ID)
+        return await get_dashboard_service.execute(DEMO_TENANT_ID, SEED_PROJECT_ID)
 
-        return dashboard.statuses
+
+async def read_statuses(session_factory: async_sessionmaker[AsyncSession]) -> dict[str, WorkItemStatus]:
+    dashboard = await read_dashboard(session_factory)
+
+    return dashboard.statuses
 
 
 class TestReviewEvidenceIntegration:
@@ -100,12 +108,17 @@ class TestReviewEvidenceIntegration:
         ) == (WorkItemStatus.IN_REVIEW, WorkItemStatus.COMPLETED)
 
     @pytest.mark.integration
-    async def test_verifying_an_observed_evidence_marks_the_work_item_observed(self, seeded_session_factory):
+    async def test_verifying_an_observed_evidence_keeps_the_overdue_work_item_late_and_observed(
+        self, seeded_session_factory
+    ):
         await review(seeded_session_factory, PENDING_OBSERVED_EVIDENCE_ID, EvidenceStatus.VERIFIED)
 
-        statuses = await read_statuses(seeded_session_factory)
+        dashboard = await read_dashboard(seeded_session_factory)
 
-        assert statuses[PENDING_OBSERVED_WORK_ITEM_ID] == WorkItemStatus.OBSERVED
+        assert (
+            dashboard.statuses[PENDING_OBSERVED_WORK_ITEM_ID],
+            dashboard.status_notes[PENDING_OBSERVED_WORK_ITEM_ID],
+        ) == (WorkItemStatus.LATE, [WorkItemStatusNote.OBSERVED])
 
     @pytest.mark.integration
     async def test_reopening_returns_the_work_item_to_review_and_clears_the_review(self, seeded_session_factory):

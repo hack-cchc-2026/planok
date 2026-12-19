@@ -1,11 +1,19 @@
 from datetime import date
 
+from src.shared.enums.project_status_enum import ProjectStatus
 from src.shared.schemas.api_schema import ApiSchema
 from src.shared.schemas.geofence_schema import GeofenceSchema
+from src.shared.schemas.project_contract_schema import ProjectContractSchema
 
 
 class ProjectSchema(ApiSchema):
     id: str
     name: str
-    simulated_today: date
+    status: ProjectStatus = ProjectStatus.ACTIVE
+    # Sin fecha de corte, el proyecto trabaja con la fecha de hoy en Chile (resolve_project_today).
+    cutoff_date: date | None = None
+    address: str | None = None
+    start_date: date | None = None
+    end_date: date | None = None
     geofence: GeofenceSchema
+    contract: ProjectContractSchema = ProjectContractSchema()

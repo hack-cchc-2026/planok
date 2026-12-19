@@ -1,0 +1,215 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ProjectSelectionProvider, type ProjectSelectionContextValue } from "@/shared/lib/project-selection";
+import type { ImportProposal, ImportWorkItem, ProjectCard } from "@/types";
+
+import { ProjectImportView } from "./ProjectImportView";
+
+const push = vi.fn();
+const uploadProjectDocuments = vi.fn();
+const getImportProposal = vi.fn();
+const applyImport = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+  useSearchParams: () => new URLSearchParams("project=mirador"),
+}));
+vi.mock("@/shared/lib/data-source", () => ({
+  useDataSource: () => ({ uploadProjectDocuments, getImportProposal, applyImport }),
+}));
+
+const MIRADOR: ProjectCard = {
+  id: "mirador",
+  name: "Edificio Mirador Los Aromos",
+  status: "borrador",
+  cutoffDate: null,
+  today: "2026-12-19",
+  workItemCount: 0,
+  actualProgress: 0,
+  plannedProgress: 0,
+};
+
+function workItem(id: string, overrides: Partial<ImportWorkItem> = {}): ImportWorkItem {
+  return {
+    id,
+    name: `Actividad ${id}`,
+    edtCode: id,
+    chapter: "OBRA GRUESA",
+    level: null,
+    plannedStart: "2027-03-01",
+    plannedDate: "2027-03-19",
+    weightBp: 5000,
+    kind: "pago",
+    declaredPct: 100,
+    plannedPct: 100,
+    source: "Gantt",
+    ...overrides,
+  };
+}
+
+const PROPOSAL: ImportProposal = {
+  project: {
+    name: null,
+    address: "Av. Irarrázaval 4100, Ñuñoa",
+    startDate: "2027-03-01",
+    endDate: "2028-09-26",
+    cutoffDate: "2027-12-15",
+    ownerName: "Inmobiliaria Aromos SpA",
+    contractorName: "Constructora Cordillera Ltda.",
+    contractMode: "Suma alzada",
+    retentionPct: 5,
+    currency: "UF",
+    ufValue: 41000,
+    vatPct: 19,
+    overheadPct: 13,
+    profitPct: 7,
+    contractAmount: null,
+  },
+  sources: { cutoffDate: "02_Carta_Gantt.xlsx · hoja Programa" },
+  budget: {
+    sheetName: "Presupuesto",
+    directCost: 194886.81,
+    itemCount: 63,
+    chapters: [{ code: "3", name: "OBRA GRUESA", directCost: 47393.8, paymentItemCount: 2, source: "Presupuesto" }],
+  },
+  workItems: [
+    workItem("3.11", { level: 1 }),
+    workItem("3.12", { level: 2 }),
+    workItem("9.4", { chapter: null, kind: "control", weightBp: 0 }),
+  ],
+  warnings: [{ origin: "gantt", message: "El capítulo 9 de la Gantt no está en el presupuesto." }],
+  documents: [],
+  weightSumBp: 10_000,
+  paymentItemCount: 2,
+  controlItemCount: 1,
+};
+
+function renderView(overrides: Partial<ProjectSelectionContextValue> = {}) {
+  const value: ProjectSelectionContextValue = {
+    projects: [MIRADOR],
+    selectedProject: null,
+    hasLoaded: true,
+    isLoading: false,
+    error: null,
+    reload: vi.fn(),
+    selectProject: vi.fn(),
+    createProject: vi.fn(),
+    updateProject: vi.fn().mockResolvedValue({ ...MIRADOR, status: "activo" }),
+    canCreateProject: true,
+    canChangeProjectStatus: true,
+    openCreateProject: vi.fn(),
+    ...overrides,
+  };
+  render(
+    <ProjectSelectionProvider value={value}>
+      <ProjectImportView />
+    </ProjectSelectionProvider>,
+  );
+
+  return value;
+}
+
+async function goToWorkItems() {
+  fireEvent.click(screen.getByRole("button", { name: "Continuar con los ya cargados" }));
+  await screen.findByRole("heading", { name: "2. Revisa el proyecto y el contrato" });
+  fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
+}
+
+describe("ProjectImportView", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getImportProposal.mockResolvedValue(PROPOSAL);
+    uploadProjectDocuments.mockResolvedValue([]);
+    applyImport.mockResolvedValue({ ...MIRADOR });
+  });
+
+  it("uploads the chosen files with their type and then reads the proposal", async () => {
+    renderView();
+    const budget = new File(["x"], "01_Presupuesto.xlsx");
+
+    fireEvent.change(screen.getByLabelText("Presupuesto"), { target: { files: [budget] } });
+    fireEvent.click(screen.getByRole("button", { name: "Subir y leer documentos" }));
+
+    await screen.findByRole("heading", { name: "2. Revisa el proyecto y el contrato" });
+    expect(uploadProjectDocuments).toHaveBeenCalledWith("mirador", [{ file: budget, docType: "presupuesto" }]);
+    expect(getImportProposal).toHaveBeenCalledWith("mirador");
+  });
+
+  it("shows project data with its source, the project name when the sheet has none, and budget amounts", async () => {
+    renderView();
+
+    fireEvent.click(screen.getByRole("button", { name: "Continuar con los ya cargados" }));
+
+    expect(await screen.findByLabelText("Nombre")).toHaveProperty("value", "Edificio Mirador Los Aromos");
+    expect(screen.getByLabelText("Fecha de corte")).toHaveProperty("value", "2027-12-15");
+    expect(screen.getByText("Origen: 02_Carta_Gantt.xlsx · hoja Programa")).toBeTruthy();
+    expect(screen.getByText("194.886,81")).toBeTruthy();
+  });
+
+  it("shows work items with weights in percent and no amounts", async () => {
+    renderView();
+    await goToWorkItems();
+
+    expect(screen.getByLabelText("Peso de Actividad 3.11")).toHaveProperty("value", "50");
+    expect(screen.queryByText("194.886,81")).toBeNull();
+    expect(screen.getByText("100,00 %")).toBeTruthy();
+  });
+
+  it("filters work items by floor", async () => {
+    renderView();
+    await goToWorkItems();
+
+    fireEvent.change(screen.getByLabelText("Piso"), { target: { value: "2" } });
+
+    expect(screen.queryByLabelText("Nombre de 3.11")).toBeNull();
+    expect(screen.getByLabelText("Nombre de 3.12")).toBeTruthy();
+  });
+
+  it("does not save while weights do not sum 100 %", async () => {
+    renderView();
+    await goToWorkItems();
+
+    fireEvent.change(screen.getByLabelText("Peso de Actividad 3.11"), { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
+
+    const problems = screen.getByRole("list", { name: "Problemas que impiden guardar" });
+    expect(within(problems).getByText(/suman 90,00 %/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Guardar en el borrador/ })).toHaveProperty("disabled", true);
+  });
+
+  it("saves the reviewed proposal and activates the project", async () => {
+    const selection = renderView();
+    await goToWorkItems();
+
+    fireEvent.change(screen.getByLabelText("Nombre de 3.12"), { target: { value: "Obra gruesa piso 2" } });
+    fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
+    expect(screen.getByText("El capítulo 9 de la Gantt no está en el presupuesto.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Guardar en el borrador/ }));
+
+    await screen.findByText("Se guardaron 3 partidas en el borrador.");
+    const request = applyImport.mock.calls[0]?.[1];
+    expect(request?.project.name).toBe("Edificio Mirador Los Aromos");
+    expect(request?.workItems[1].name).toBe("Obra gruesa piso 2");
+
+    fireEvent.click(screen.getByRole("button", { name: "Activar proyecto" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+    expect(selection.updateProject).toHaveBeenCalledWith("mirador", { status: "activo" });
+  });
+
+  it("does not offer activation without plan:approve", async () => {
+    renderView({ canChangeProjectStatus: false });
+    await goToWorkItems();
+    fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Guardar en el borrador/ }));
+
+    await screen.findByText(/Quien aprueba el plan/);
+    expect(screen.queryByRole("button", { name: "Activar proyecto" })).toBeNull();
+  });
+
+  it("does not load documents into an active project", () => {
+    renderView({ projects: [{ ...MIRADOR, status: "activo" }] });
+
+    expect(screen.getByText("No se pueden cargar documentos")).toBeTruthy();
+  });
+});

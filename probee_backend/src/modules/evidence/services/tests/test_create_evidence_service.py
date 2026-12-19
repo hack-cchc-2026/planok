@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from src.core.exceptions.bad_request_exception import BadRequestException
+from src.core.exceptions.conflict_exception import ConflictException
 from src.core.exceptions.service_unavailable_exception import ServiceUnavailableException
 from src.modules.evidence.services.create_evidence_service import CreateEvidenceService
 from src.shared.enums.evidence_status_enum import EvidenceStatus
@@ -23,6 +24,7 @@ from src.shared.schemas.evidence_upload_schema import EvidenceUploadSchema
 
 ACTOR = principal_for("auditor", "Nico")
 CRITERIA = ["Fijas", "Sin daño"]
+PROJECT_ID = "auditorium"
 
 
 def build_work_item_model() -> SimpleNamespace:
@@ -30,17 +32,30 @@ def build_work_item_model() -> SimpleNamespace:
         id="P04",
         zone_id="z-stalls",
         name="Luminarias de platea",
-        weight_pct=7,
+        weight_bp=700,
         planned_date=datetime(2026, 12, 16).date(),
         criteria=CRITERIA,
     )
 
 
-def build_project_model() -> SimpleNamespace:
+def build_project_model(status: str = "activo") -> SimpleNamespace:
     return SimpleNamespace(
         id="auditorium",
         name="Auditorio",
-        simulated_today=datetime(2026, 12, 18).date(),
+        status=status,
+        cutoff_date=datetime(2026, 12, 18).date(),
+        address=None,
+        start_date=None,
+        end_date=None,
+        owner_name=None,
+        contractor_name=None,
+        contract_mode=None,
+        retention_pct=None,
+        currency=None,
+        uf_value=None,
+        vat_pct=None,
+        overhead_pct=None,
+        profit_pct=None,
         geofence_lat=CENTER_LAT,
         geofence_lon=CENTER_LON,
         geofence_radius_m=150.0,
@@ -62,12 +77,13 @@ def build_service(
     work_item: SimpleNamespace | None = None,
     existing_photos: list[SimpleNamespace] | None = None,
     storage_error: Exception | None = None,
+    project_status: str = "activo",
 ):
     find_work_item_by_id_repository = AsyncMock()
     find_work_item_by_id_repository.execute.return_value = work_item or build_work_item_model()
 
     find_project_repository = AsyncMock()
-    find_project_repository.execute.return_value = build_project_model()
+    find_project_repository.execute.return_value = build_project_model(project_status)
 
     list_photos_repository = AsyncMock()
     list_photos_repository.execute.return_value = existing_photos or []
@@ -101,11 +117,22 @@ def build_upload(photos, criteria_met=None, result=Result.COMPLIES, comment="  T
 
 class TestCreateEvidenceService:
     @pytest.mark.unit
+    async def test_an_archived_project_does_not_take_new_evidences(self):
+        service, create_repository, save_service = build_service(project_status="archivado")
+
+        with pytest.raises(ConflictException) as error:
+            await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(build_noise_image_bytes(21))]))
+
+        assert "archivado" in error.value.message
+        save_service.execute.assert_not_awaited()
+        create_repository.execute.assert_not_awaited()
+
+    @pytest.mark.unit
     async def test_creates_a_pending_evidence_without_flags(self):
         service, create_repository, save_service = build_service()
         content = build_noise_image_bytes(21)
 
-        evidence = await service.execute(ACTOR, build_upload([build_uploaded_photo(content)]))
+        evidence = await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(content)]))
 
         assert evidence.status == EvidenceStatus.PENDING
         assert evidence.flags == []
@@ -113,7 +140,7 @@ class TestCreateEvidenceService:
         assert evidence.comment == "Todo bien"
         assert evidence.photos[0].hash == compute_sha256(content)
         save_service.execute.assert_awaited_once()
-        create_repository.execute.assert_awaited_once_with(ACTOR.tenant_id, evidence)
+        create_repository.execute.assert_awaited_once_with(ACTOR.tenant_id, PROJECT_ID, evidence)
 
     @pytest.mark.unit
     async def test_t7_the_same_photo_in_another_work_item_is_repeated(self):
@@ -121,7 +148,7 @@ class TestCreateEvidenceService:
         earlier = datetime.now(timezone.utc) - timedelta(hours=2)
         service, _, _ = build_service(existing_photos=[build_existing_photo_model(content, earlier)])
 
-        evidence = await service.execute(ACTOR, build_upload([build_uploaded_photo(content)]))
+        evidence = await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(content)]))
 
         assert evidence.flags == [Flag.REPEATED_PHOTO]
 
@@ -132,7 +159,7 @@ class TestCreateEvidenceService:
         service, _, _ = build_service(existing_photos=[build_existing_photo_model(original, earlier)])
         copy_with_other_bytes = build_noise_image_bytes(23, image_format="PNG", size=64)
 
-        evidence = await service.execute(ACTOR, build_upload([build_uploaded_photo(copy_with_other_bytes)]))
+        evidence = await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(copy_with_other_bytes)]))
 
         assert evidence.photos[0].hash != compute_sha256(original)
         assert evidence.flags == [Flag.REPEATED_PHOTO]
@@ -143,6 +170,7 @@ class TestCreateEvidenceService:
 
         evidence = await service.execute(
             ACTOR,
+            PROJECT_ID,
             build_upload([build_uploaded_photo(build_noise_image_bytes(24), lat=None, lon=None)]),
         )
 
@@ -154,7 +182,7 @@ class TestCreateEvidenceService:
         service, _, _ = build_service()
         photo = build_uploaded_photo(build_noise_image_bytes(25), lat=CENTER_LAT + 0.018)
 
-        evidence = await service.execute(ACTOR, build_upload([photo]))
+        evidence = await service.execute(ACTOR, PROJECT_ID, build_upload([photo]))
 
         assert evidence.flags == [Flag.OUT_OF_ZONE]
 
@@ -164,7 +192,7 @@ class TestCreateEvidenceService:
         captured_at = datetime.now(timezone.utc) - timedelta(days=6)
         photo = build_uploaded_photo(build_noise_image_bytes(26), captured_at=captured_at)
 
-        evidence = await service.execute(ACTOR, build_upload([photo]))
+        evidence = await service.execute(ACTOR, PROJECT_ID, build_upload([photo]))
 
         assert evidence.flags == [Flag.STALE_PHOTO]
 
@@ -175,6 +203,7 @@ class TestCreateEvidenceService:
 
         evidence = await service.execute(
             ACTOR,
+            PROJECT_ID,
             build_upload([build_uploaded_photo(content) for content in contents]),
         )
 
@@ -188,7 +217,7 @@ class TestCreateEvidenceService:
         photos = [build_uploaded_photo(build_noise_image_bytes(40 + index)) for index in range(photo_count)]
 
         with pytest.raises(BadRequestException) as error:
-            await service.execute(ACTOR, build_upload(photos))
+            await service.execute(ACTOR, PROJECT_ID, build_upload(photos))
 
         assert error.value.field == "photos"
         create_repository.execute.assert_not_awaited()
@@ -199,7 +228,7 @@ class TestCreateEvidenceService:
         service.find_work_item_by_id_repository.execute.return_value = None
 
         with pytest.raises(BadRequestException) as error:
-            await service.execute(ACTOR, build_upload([build_uploaded_photo(build_noise_image_bytes(50))]))
+            await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(build_noise_image_bytes(50))]))
 
         assert error.value.field == "workItemId"
         create_repository.execute.assert_not_awaited()
@@ -211,6 +240,7 @@ class TestCreateEvidenceService:
         with pytest.raises(BadRequestException) as error:
             await service.execute(
                 ACTOR,
+                PROJECT_ID,
                 build_upload([build_uploaded_photo(build_noise_image_bytes(51))], criteria_met=["Inventado"]),
             )
 
@@ -225,7 +255,7 @@ class TestCreateEvidenceService:
         ]
 
         with pytest.raises(BadRequestException):
-            await service.execute(ACTOR, build_upload(photos))
+            await service.execute(ACTOR, PROJECT_ID, build_upload(photos))
 
         save_service.execute.assert_not_awaited()
         create_repository.execute.assert_not_awaited()
@@ -235,6 +265,6 @@ class TestCreateEvidenceService:
         service, create_repository, _ = build_service(storage_error=RuntimeError("boom"))
 
         with pytest.raises(ServiceUnavailableException):
-            await service.execute(ACTOR, build_upload([build_uploaded_photo(build_noise_image_bytes(54))]))
+            await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(build_noise_image_bytes(54))]))
 
         create_repository.execute.assert_not_awaited()

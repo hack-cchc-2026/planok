@@ -36,7 +36,7 @@ async def build_report(session_factory: async_sessionmaker[AsyncSession]):
             list_work_items_repository,
             list_evidences_repository,
         )
-        return await get_report_service.execute(DEMO_TENANT_ID, "Marta")
+        return await get_report_service.execute(DEMO_TENANT_ID, "auditorium", "Marta")
 
 
 class TestGetReportIntegration:
@@ -56,6 +56,7 @@ class TestGetReportIntegration:
         report = await build_report(seeded_session_factory)
 
         assert [(item.work_item_id, item.days_late) for item in report.late_work_items] == [
+            ("P03", 3),
             ("P04", 2),
             ("P06", 1),
             ("P11", 1),

@@ -4,8 +4,8 @@ import { calculateZoneProgress } from "./calculate-zone-progress";
 
 const ZONE: Zone = { id: "z", name: "Platea", floorPlan: { left: 0, top: 0, width: 1, height: 1 } };
 
-function buildWorkItem(id: string, weightPct: number, plannedDate: string): WorkItem {
-  return { id, zoneId: "z", name: id, weightPct, plannedDate, criteria: [] };
+function buildWorkItem(id: string, weightBp: number, plannedDate: string): WorkItem {
+  return { id, zoneId: "z", name: id, weightBp, plannedDate, criteria: [] };
 }
 
 describe("calculateZoneProgress", () => {

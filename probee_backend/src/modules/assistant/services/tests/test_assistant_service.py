@@ -8,6 +8,9 @@ from src.core.clients.llm_client import LlmUnavailableError
 from src.modules.assistant.models.assistant_conversation_model import AssistantConversation
 from src.modules.assistant.services import assistant_service as module
 from src.modules.assistant.services.assistant_service import AssistantService, build_system_prompt
+from src.shared.enums.project_status_enum import ProjectStatus
+from src.shared.helpers.project.tests.project_support import build_project_model
+from src.shared.schemas.assistant_schemas import AssistantProjectSchema
 from src.modules.agent_tools.services.execute_tool_service import ToolResult
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 
@@ -59,10 +62,10 @@ def patch_dependencies():
     with (
         patch.object(module, "record_activity", AsyncMock()),
         patch.object(module, "FindTenantRepository") as tenants,
-        patch.object(module, "FindProjectRepository") as projects,
+        patch.object(module, "ListProjectsRepository") as projects,
     ):
-        tenants.return_value.execute = AsyncMock(return_value=SimpleNamespace(assistant_instructions="Habla de usted."))
-        projects.return_value.execute = AsyncMock(return_value=SimpleNamespace(simulated_today=date(2026, 12, 18)))
+        tenants.return_value.execute = AsyncMock(return_value=SimpleNamespace(assistant_instructions="Habla de usted.", llm_provider="platform", llm_model=""))
+        projects.return_value.execute = AsyncMock(return_value=[build_project_model()])
         yield
 
 
@@ -109,10 +112,42 @@ class TestAssistantService:
 
 class TestSystemPrompt:
     @pytest.mark.unit
-    def test_includes_permissions_date_and_tenant_instructions(self):
-        prompt = build_system_prompt(principal({"plan": ["read"]}), "2026-12-18", "Habla de usted.")
+    def test_includes_permissions_projects_and_tenant_instructions(self):
+        projects = [
+            AssistantProjectSchema(
+                id="auditorium",
+                name="Auditorio",
+                status=ProjectStatus.ACTIVE,
+                cutoff_date=date(2026, 12, 18),
+                today=date(2026, 12, 18),
+                is_default=True,
+            ),
+            AssistantProjectSchema(id="p2", name="Bodega", status=ProjectStatus.DRAFT, today=date(2026, 12, 19)),
+        ]
+
+        prompt = build_system_prompt(principal({"plan": ["read"]}), projects, "Habla de usted.")
 
         assert "plan: read" in prompt
-        assert "2026-12-18" in prompt
+        assert "«Auditorio» (projectId auditorium): activo, fecha de corte 2026-12-18" in prompt
+        assert "se usa si no indicas projectId" in prompt
+        assert "«Bodega» (projectId p2): borrador, sin fecha de corte, fecha de trabajo 2026-12-19" in prompt
         assert "Habla de usted." in prompt
         assert "confirmación explícita" in prompt
+
+
+class TestVisibleProjects:
+    @pytest.mark.unit
+    async def test_lists_the_projects_with_their_working_date(self):
+        service = build_service(FakeLlm([]))
+
+        projects = await service._visible_projects(principal({"plan": ["read"]}), NOW)
+
+        assert [(project.id, project.today, project.is_default) for project in projects] == [
+            ("auditorium", date(2026, 12, 18), True)
+        ]
+
+    @pytest.mark.unit
+    async def test_without_a_project_permission_there_are_no_projects(self):
+        service = build_service(FakeLlm([]))
+
+        assert await service._visible_projects(principal({"assistant": ["read"]}), NOW) == []

@@ -11,11 +11,13 @@ import { Button, EmptyState, ErrorState, PageSkeleton } from "@/shared/ui";
 import type { ActivityEntry, TenantUserSummary } from "@/types";
 
 import { filterActivity, type ActivityStatusFilter } from "../lib/filter-activity";
+import { sumUsage } from "../lib/activity-usage";
 import { groupActivityByDay } from "../lib/group-activity-by-day";
 import { summarizeActivity } from "../lib/summarize-activity";
 import { ActivityEntryRow } from "./ActivityEntryRow";
 import { ActivitySummaryCards } from "./ActivitySummaryCards";
 import { ActivityToolbar } from "./ActivityToolbar";
+import { UsageSummary } from "./ActivityUsage";
 
 const PAGE_SIZE = 50;
 
@@ -67,6 +69,7 @@ export function ActivityView() {
   const visibleEntries = useMemo(() => filterActivity(entries, query, status), [entries, query, status]);
   const groups = useMemo(() => groupActivityByDay(visibleEntries, new Date()), [visibleEntries]);
   const summary = useMemo(() => summarizeActivity(entries), [entries]);
+  const usageTotals = useMemo(() => sumUsage(entries), [entries]);
 
   async function loadMore() {
     const lastEntry = entries[entries.length - 1];
@@ -113,6 +116,7 @@ export function ActivityView() {
         onStatusChange={setStatus}
       />
       <ActivitySummaryCards summary={summary} canSeeEveryone={canSeeEveryone} />
+      {usageTotals && <UsageSummary totals={usageTotals} />}
       {entries.length === 0 && (
         <EmptyState icon={History} title="Sin actividad" message="Cuando haya acciones registradas, aparecerán aquí." />
       )}

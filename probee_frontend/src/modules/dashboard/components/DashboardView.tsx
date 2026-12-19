@@ -28,7 +28,7 @@ export function DashboardView() {
       data.overview.zones,
       data.overview.workItems,
       data.dashboard.statuses,
-      data.overview.project.simulatedToday,
+      data.overview.today,
     );
   }, [data]);
 
@@ -71,7 +71,7 @@ export function DashboardView() {
       </div>
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
-          <ProgressCurveChart curve={dashboard.curve} today={overview.project.simulatedToday} />
+          <ProgressCurveChart curve={dashboard.curve} today={overview.today} />
         </div>
         <StatusDonutCard statuses={dashboard.statuses} />
       </div>
@@ -80,6 +80,7 @@ export function DashboardView() {
         <FindingsCard findings={findings} />
         <LateWorkItemsCard
           lateWorkItems={lateWorkItems}
+          statusNotes={dashboard.statusNotes}
           zones={overview.zones}
           selectedZoneId={selectedZoneId}
           onZoneChange={setSelectedZoneId}

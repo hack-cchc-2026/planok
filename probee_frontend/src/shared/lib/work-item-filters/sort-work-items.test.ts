@@ -3,9 +3,9 @@ import type { WorkItem } from "@/types";
 import { sortWorkItems } from "./sort-work-items";
 
 const WORK_ITEMS: WorkItem[] = [
-  { id: "P02", zoneId: "z", name: "Beta", weightPct: 5, plannedDate: "2026-12-16", criteria: [] },
-  { id: "P01", zoneId: "z", name: "Alfa", weightPct: 12, plannedDate: "2026-12-10", criteria: [] },
-  { id: "P03", zoneId: "z", name: "Ñandú", weightPct: 5, plannedDate: "2026-12-16", criteria: [] },
+  { id: "P02", zoneId: "z", name: "Beta", weightBp: 500, plannedDate: "2026-12-16", criteria: [] },
+  { id: "P01", zoneId: "z", name: "Alfa", weightBp: 1200, plannedDate: "2026-12-10", criteria: [] },
+  { id: "P03", zoneId: "z", name: "Ñandú", weightBp: 500, plannedDate: "2026-12-16", criteria: [] },
 ];
 
 function ids(items: WorkItem[]): string[] {

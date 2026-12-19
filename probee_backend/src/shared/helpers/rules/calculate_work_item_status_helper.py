@@ -18,6 +18,9 @@ def calculate_work_item_status(
     if current_evidence is not None and current_evidence.result == Result.COMPLIES:
         return WorkItemStatus.COMPLETED
 
+    if work_item.planned_date < today:
+        return WorkItemStatus.LATE
+
     if current_evidence is not None and current_evidence.result == Result.OBSERVED:
         return WorkItemStatus.OBSERVED
 
@@ -27,8 +30,5 @@ def calculate_work_item_status(
 
     if has_pending_evidence:
         return WorkItemStatus.IN_REVIEW
-
-    if work_item.planned_date < today:
-        return WorkItemStatus.LATE
 
     return WorkItemStatus.PENDING

@@ -6,6 +6,8 @@ import type { PlatformApi } from "@/shared/lib/api";
 import { useAsyncData } from "@/shared/lib/hooks";
 import { Badge, Button, Card, EmptyState, ErrorState } from "@/shared/ui";
 import type { ActivityEntry, TenantUser } from "@/types/platform";
+import { getUsage, sumUsage } from "../lib/activity-usage";
+import { UsageDetail, UsageSummary } from "./ActivityUsage";
 
 const CHANNELS = { web: "Web", assistant: "Asistente", mcp: "Agente MCP" } as const;
 const STATUSES = {
@@ -32,6 +34,7 @@ export function TenantActivityCard({ api, tenantId, users }: TenantActivityCardP
   }, [api, tenantId, userId, channel]);
   const { data, error, reload } = useAsyncData(load);
   const entries = [...(data ?? []), ...extra];
+  const usageTotals = sumUsage(entries);
 
   async function loadMore() {
     const last = entries[entries.length - 1];
@@ -66,11 +69,14 @@ export function TenantActivityCard({ api, tenantId, users }: TenantActivityCardP
           </select>
         </label>
       </div>
+      {usageTotals && <UsageSummary totals={usageTotals} />}
       {error && <ErrorState message={error} onRetry={reload} />}
       {data && entries.length === 0 && <EmptyState icon={History} title="Sin actividad" message="No hay acciones con estos filtros." />}
       {entries.length > 0 && (
         <ul className="divide-y divide-line/[0.06]">
-          {entries.map((entry) => (
+          {entries.map((entry) => {
+            const usage = getUsage(entry.details);
+            return (
             <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-content-strong">{entry.summary}</p>
@@ -78,8 +84,10 @@ export function TenantActivityCard({ api, tenantId, users }: TenantActivityCardP
               </div>
               <Badge tone="brand">{CHANNELS[entry.channel]}</Badge>
               <Badge tone={STATUSES[entry.status].tone}>{STATUSES[entry.status].label}</Badge>
+              {usage && <UsageDetail usage={usage} />}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
       {data && data.length === 50 && <div><Button variant="secondary" size="sm" onClick={() => void loadMore()}>Ver más</Button></div>}

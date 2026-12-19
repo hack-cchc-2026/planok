@@ -2,15 +2,15 @@
 
 import { Camera, CalendarDays, ClipboardList, MapPinned, Weight } from "lucide-react";
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
-import { formatShortDate } from "@/shared/lib/format";
+import { formatShortDate, formatWeight } from "@/shared/lib/format";
 import { hasPermission } from "@/shared/lib/permissions";
 import { useSession } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { Button, EmptyState, Modal, StatusChip } from "@/shared/ui";
 import { CriteriaList } from "@/shared/ui/evidence";
-import type { Evidence, Geofence, WorkItem, WorkItemStatus, Zone } from "@/types";
+import type { Evidence, Geofence, WorkItem, WorkItemStatus, WorkItemStatusNote, Zone } from "@/types";
 
 import { describeDueDate } from "../../lib";
 import { EvidenceCard } from "./EvidenceCard";
@@ -19,11 +19,20 @@ interface WorkItemDetailContentProps {
   isOpen: boolean;
   workItem: WorkItem;
   status: WorkItemStatus;
+  statusNotes?: readonly WorkItemStatusNote[];
   zone: Zone | undefined;
   evidences: Evidence[];
   geofence: Geofence;
-  simulatedToday: string;
+  today: string;
+  /** Con estas opciones (quien puede editar el plano) el recinto se elige aquí mismo. */
+  zoneOptions?: readonly ZoneOption[];
+  onChangeZone?: (zoneId: string | null) => Promise<void>;
   onClose: () => void;
+}
+
+export interface ZoneOption {
+  id: string;
+  label: string;
 }
 
 interface WorkItemDetailModalProps extends Omit<WorkItemDetailContentProps, "isOpen" | "workItem"> {
@@ -34,15 +43,36 @@ function WorkItemDetailContent({
   isOpen,
   workItem,
   status,
+  statusNotes,
   zone,
   evidences,
   geofence,
-  simulatedToday,
+  today,
+  zoneOptions,
+  onChangeZone,
   onClose,
 }: WorkItemDetailContentProps) {
   const { user } = useSession();
+  const [isSavingZone, setIsSavingZone] = useState(false);
+  const [zoneError, setZoneError] = useState<string | null>(null);
 
-  const due = describeDueDate(workItem.plannedDate, simulatedToday);
+  async function handleZoneChange(zoneId: string) {
+    if (!onChangeZone)
+      return;
+
+    setIsSavingZone(true);
+    setZoneError(null);
+
+    try {
+      await onChangeZone(zoneId || null);
+    } catch (caught) {
+      setZoneError(caught instanceof Error ? caught.message : "No se pudo cambiar el recinto.");
+    } finally {
+      setIsSavingZone(false);
+    }
+  }
+
+  const due = describeDueDate(workItem.plannedDate, today);
   const isOverdue = due.isOverdue && status !== "cumplida";
   const sortedEvidences = [...evidences].sort((first, second) =>
     second.registeredAt.localeCompare(first.registeredAt),
@@ -54,7 +84,7 @@ function WorkItemDetailContent({
       isOpen={isOpen}
       title={workItem.name}
       description={`${workItem.id} · ${zone?.name ?? "Sin recinto"}`}
-      headerExtra={<StatusChip status={status} className="mt-1 w-fit" />}
+      headerExtra={<StatusChip status={status} notes={statusNotes} className="mt-1 w-fit" />}
       onClose={onClose}
       footer={(
         <div className="flex items-center justify-end gap-3">
@@ -90,7 +120,7 @@ function WorkItemDetailContent({
               <Weight className="h-4 w-4" aria-hidden />
               Peso en el avance
             </dt>
-            <dd className="tabular text-sm font-semibold text-content-strong">{`${workItem.weightPct} %`}</dd>
+            <dd className="tabular text-sm font-semibold text-content-strong">{formatWeight(workItem.weightBp)}</dd>
           </div>
 
           <div className="flex flex-col gap-1 rounded-xl bg-canvas p-3">
@@ -98,7 +128,25 @@ function WorkItemDetailContent({
               <MapPinned className="h-4 w-4" aria-hidden />
               Recinto
             </dt>
-            <dd className="text-sm font-semibold text-content-strong">{zone?.name ?? "—"}</dd>
+            {zoneOptions && onChangeZone
+              ? (
+                  <dd className="flex flex-col gap-1">
+                    <select
+                      aria-label="Recinto de la partida"
+                      value={workItem.zoneId ?? ""}
+                      disabled={isSavingZone}
+                      onChange={(event) => void handleZoneChange(event.target.value)}
+                      className="h-9 w-full rounded-lg border border-line/15 bg-surface px-2 text-sm font-semibold text-content-strong"
+                    >
+                      <option value="">Sin recinto</option>
+                      {zoneOptions.map((option) => (
+                        <option key={option.id} value={option.id}>{option.label}</option>
+                      ))}
+                    </select>
+                    {zoneError && <span role="alert" className="text-xs font-semibold text-red-700">{zoneError}</span>}
+                  </dd>
+                )
+              : <dd className="text-sm font-semibold text-content-strong">{zone?.name ?? "—"}</dd>}
           </div>
         </dl>
 

@@ -22,13 +22,15 @@ export function DataSourceProvider({ kind, children }: DataSourceProviderProps) 
   const { session, signOut } = useSession();
   const tokenRef = useRef<string | null>(session?.accessToken ?? null);
   const signOutRef = useRef(signOut);
+  const projectId = session?.projectId ?? null;
 
   tokenRef.current = session?.accessToken ?? null;
   signOutRef.current = signOut;
 
+  // Una fuente nueva por proyecto: las pantallas que dependen de ella vuelven a cargar al cambiar de proyecto.
   const dataSource = useMemo(
-    () => createDataSource(kind, () => tokenRef.current, () => signOutRef.current()),
-    [kind],
+    () => createDataSource(kind, () => tokenRef.current, () => signOutRef.current(), () => projectId),
+    [kind, projectId],
   );
 
   return (

@@ -25,20 +25,57 @@ class TestCalculateWorkItemStatus:
         assert status == WorkItemStatus.COMPLETED
 
     @pytest.mark.unit
-    def test_verified_observed_is_observed(self):
+    def test_verified_observed_is_observed_while_on_time(self):
         evidence = build_evidence(result=Result.OBSERVED)
+        work_item = build_work_item(planned_date=TODAY)
 
-        status = calculate_work_item_status(build_work_item(), [evidence], TODAY)
+        status = calculate_work_item_status(work_item, [evidence], TODAY)
 
         assert status == WorkItemStatus.OBSERVED
 
     @pytest.mark.unit
-    def test_pending_evidence_is_in_review_even_when_overdue(self):
+    def test_verified_observed_is_late_when_overdue(self):
+        evidence = build_evidence(result=Result.OBSERVED)
+
+        status = calculate_work_item_status(build_work_item(), [evidence], TODAY)
+
+        assert status == WorkItemStatus.LATE
+
+    @pytest.mark.unit
+    def test_pending_evidence_is_in_review_while_on_time(self):
+        evidence = build_evidence(status=EvidenceStatus.PENDING)
+        work_item = build_work_item(planned_date=TODAY)
+
+        status = calculate_work_item_status(work_item, [evidence], TODAY)
+
+        assert status == WorkItemStatus.IN_REVIEW
+
+    @pytest.mark.unit
+    def test_pending_evidence_is_late_when_overdue(self):
         evidence = build_evidence(status=EvidenceStatus.PENDING)
 
         status = calculate_work_item_status(build_work_item(), [evidence], TODAY)
 
-        assert status == WorkItemStatus.IN_REVIEW
+        assert status == WorkItemStatus.LATE
+
+    @pytest.mark.unit
+    def test_observed_wins_over_a_newer_pending_evidence_while_on_time(self):
+        observed = build_evidence("E1", result=Result.OBSERVED)
+        pending = build_evidence("E2", status=EvidenceStatus.PENDING)
+        work_item = build_work_item(planned_date=TODAY)
+
+        status = calculate_work_item_status(work_item, [observed, pending], TODAY)
+
+        assert status == WorkItemStatus.OBSERVED
+
+    @pytest.mark.unit
+    def test_completed_wins_over_lateness(self):
+        evidence = build_evidence(result=Result.COMPLIES)
+        work_item = build_work_item(planned_date=date(2026, 12, 1))
+
+        status = calculate_work_item_status(work_item, [evidence], TODAY)
+
+        assert status == WorkItemStatus.COMPLETED
 
     @pytest.mark.unit
     def test_completed_wins_over_a_newer_pending_evidence(self):

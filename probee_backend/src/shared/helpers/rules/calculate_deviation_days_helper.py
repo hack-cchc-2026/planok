@@ -28,8 +28,8 @@ def calculate_deviation_days(
 
         deviation = (verification_date - work_item.planned_date).days
 
-        weighted_deviation += work_item.weight_pct * deviation
-        total_weight += work_item.weight_pct
+        weighted_deviation += work_item.weight_bp * deviation
+        total_weight += work_item.weight_bp
 
     if total_weight == 0:
         return 0.0

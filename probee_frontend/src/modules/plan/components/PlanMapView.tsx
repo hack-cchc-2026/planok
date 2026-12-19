@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { Card, CardHeader } from "@/shared/ui";
-import type { ProjectOverview, WorkItemStatus } from "@/types";
+import type { ProjectOverview, WorkItemStatus, WorkItemStatusNote } from "@/types";
 
 import type { PlanDimension } from "../lib";
 import { FloorPlanCanvas } from "./FloorPlanCanvas";
@@ -13,6 +13,7 @@ import { PlanDimensionToggle } from "./plan-toolbar/PlanDimensionToggle";
 interface PlanMapViewProps {
   overview: ProjectOverview;
   statuses: Record<string, WorkItemStatus>;
+  statusNotes: Record<string, WorkItemStatusNote[]>;
   visibleWorkItemIds: ReadonlySet<string> | null;
   selectedZoneId: string | null;
   selectedWorkItemId: string | null;
@@ -23,6 +24,7 @@ interface PlanMapViewProps {
 export function PlanMapView({
   overview,
   statuses,
+  statusNotes,
   visibleWorkItemIds,
   selectedZoneId,
   selectedWorkItemId,
@@ -35,6 +37,7 @@ export function PlanMapView({
     zones: overview.zones,
     workItems: overview.workItems,
     statuses,
+    statusNotes,
     selectedZoneId,
     selectedWorkItemId,
     visibleWorkItemIds,

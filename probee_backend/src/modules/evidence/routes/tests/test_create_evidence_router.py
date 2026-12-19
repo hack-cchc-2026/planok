@@ -75,12 +75,12 @@ class TestCreateEvidenceRouter:
         service_class.return_value.execute = AsyncMock(return_value=build_evidence())
 
         with patch(SERVICE_PATH, service_class):
-            response = build_client().post("/evidences", data=build_form(), files=FILES, headers=AUDITOR)
+            response = build_client().post("/projects/auditorium/evidences", data=build_form(), files=FILES, headers=AUDITOR)
 
         assert response.status_code == 201
         assert response.json()["status"] == "pendiente"
-        actor, upload = service_class.return_value.execute.await_args.args
-        assert actor.name == "Nico"
+        actor, project_id, upload = service_class.return_value.execute.await_args.args
+        assert (actor.name, project_id) == ("Nico", "auditorium")
         assert upload.photos[0].content == b"bytes"
         assert upload.photos[0].meta.hash == "aa"
 
@@ -98,27 +98,27 @@ class TestCreateEvidenceRouter:
 
     @pytest.mark.unit
     def test_without_role_headers_it_is_unauthorized(self):
-        response = build_client().post("/evidences", data=build_form(), files=FILES)
+        response = build_client().post("/projects/auditorium/evidences", data=build_form(), files=FILES)
 
         assert response.status_code == 401
 
     @pytest.mark.unit
     def test_missing_photos_is_a_bad_request_naming_the_field(self):
-        response = build_client().post("/evidences", data=build_form(), headers=AUDITOR)
+        response = build_client().post("/projects/auditorium/evidences", data=build_form(), headers=AUDITOR)
 
         assert response.status_code == 400
         assert response.json()["field"] == "photos"
 
     @pytest.mark.unit
     def test_an_unknown_result_is_a_bad_request(self):
-        response = build_client().post("/evidences", data=build_form(result="quizas"), files=FILES, headers=AUDITOR)
+        response = build_client().post("/projects/auditorium/evidences", data=build_form(result="quizas"), files=FILES, headers=AUDITOR)
 
         assert response.status_code == 400
         assert response.json()["field"] == "result"
 
     @pytest.mark.unit
     def test_a_long_comment_is_a_bad_request(self):
-        response = build_client().post("/evidences", data=build_form(comment="x" * 201), files=FILES, headers=AUDITOR)
+        response = build_client().post("/projects/auditorium/evidences", data=build_form(comment="x" * 201), files=FILES, headers=AUDITOR)
 
         assert response.status_code == 400
         assert response.json()["field"] == "comment"
@@ -127,14 +127,14 @@ class TestCreateEvidenceRouter:
     def test_metadata_must_match_the_number_of_photos(self):
         two_files = [*FILES, ("photos", ("b.jpg", b"more", "image/jpeg"))]
 
-        response = build_client().post("/evidences", data=build_form(), files=two_files, headers=AUDITOR)
+        response = build_client().post("/projects/auditorium/evidences", data=build_form(), files=two_files, headers=AUDITOR)
 
         assert response.status_code == 400
         assert response.json()["field"] == "photosMeta"
 
     @pytest.mark.unit
     def test_invalid_metadata_is_a_bad_request(self):
-        response = build_client().post("/evidences", data=build_form(photosMeta="no"), files=FILES, headers=AUDITOR)
+        response = build_client().post("/projects/auditorium/evidences", data=build_form(photosMeta="no"), files=FILES, headers=AUDITOR)
 
         assert response.status_code == 400
         assert response.json()["field"] == "photosMeta"

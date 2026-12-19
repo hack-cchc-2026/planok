@@ -27,6 +27,7 @@ from src.shared.constants.oauth_constants import (
     MCP_TOKEN_TYPE,
     SCOPE_READ,
     SCOPE_WRITE,
+    SUPPORTED_SCOPES,
 )
 from src.shared.enums.activity_channel_enum import ActivityChannel
 from src.shared.enums.module_enum import Module
@@ -41,7 +42,7 @@ router = APIRouter(tags=["mcp"])
 SERVER_INFO = {"name": "probee", "title": "Probee", "version": settings.app_version}
 INSTRUCTIONS = (
     "Probee verifica el avance de una obra con evidencia fotográfica. Las reglas y los cálculos los hace "
-    "el servidor: no inventes avances ni estados. Antes de registrar o revisar algo, confirma con la persona. "
+    "el servidor: no inventes avances ni estados. Antes de registrar, corregir o revisar algo, confirma con la persona. Solo puedes hacer lo que sus permisos de organización permiten. Para registrar evidencias con archivos adjuntos en el chat, sube cada uno con upload_media pasando el adjunto en el parámetro file (no lo conviertas a base64) y usa el fileId que devuelve en create_evidence. Las evidencias se georreferencian solo con el GPS que traen los archivos. No pidas, escribas ni inventes coordenadas: si un archivo no trae GPS, la evidencia queda marcada sin ubicación y lo decide quien revisa. "
     "Todas tus acciones quedan en el registro de actividad del usuario."
 )
 
@@ -50,7 +51,12 @@ def _metadata_url(tenant_slug: str) -> str:
     return f"{settings.public_base}/.well-known/oauth-protected-resource/mcp/{tenant_slug}"
 
 
-def _challenge(tenant_slug: str, status_code: int, error: str | None = None, scope: str = SCOPE_READ) -> Response:
+# El desafío inicial ofrece todos los alcances: el servidor otorga solo los que el usuario puede usar según su RBAC
+# (sin mcp:write queda solo lectura). Si se ofreciera solo lectura, clientes como ChatGPT no pedirían escritura.
+ALL_SCOPES = " ".join(SUPPORTED_SCOPES)
+
+
+def _challenge(tenant_slug: str, status_code: int, error: str | None = None, scope: str = ALL_SCOPES) -> Response:
     parts = [f'resource_metadata="{_metadata_url(tenant_slug)}"', f'scope="{scope}"']
     if error:
         parts.insert(0, f'error="{error}"')
@@ -90,13 +96,16 @@ async def _authenticate(
 
 
 def _tool_descriptor(tool) -> dict:
-    return {
+    descriptor = {
         "name": tool.name,
         "title": tool.title,
         "description": tool.description,
         "inputSchema": tool.input_schema(),
         "annotations": {**tool.annotations, "title": tool.title},
     }
+    if tool.meta:
+        descriptor["_meta"] = tool.meta
+    return descriptor
 
 
 @router.post("/mcp/{tenant_slug}")

@@ -51,7 +51,7 @@ class TestGetReportE2E:
 
         assert set(response.json()) == {
             "projectName",
-            "simulatedToday",
+            "today",
             "generatedBy",
             "plannedProgress",
             "actualProgress",
@@ -61,6 +61,7 @@ class TestGetReportE2E:
             "zones",
             "statusCounts",
             "lateWorkItems",
+            "statusNotes",
             "findings",
             "backingEvidences",
         }

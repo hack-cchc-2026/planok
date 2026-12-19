@@ -9,6 +9,7 @@ MODULE_CATALOG: dict[Module, dict] = {
         "actions": {
             PermissionAction.READ: "Ver el plano, las partidas y los documentos",
             PermissionAction.WRITE: "Subir planos y documentos",
+            PermissionAction.APPROVE: "Aprobar el plan y restablecer los datos de ejemplo",
         },
     },
     Module.EVIDENCE: {
@@ -16,7 +17,7 @@ MODULE_CATALOG: dict[Module, dict] = {
         "description": "Registro de evidencias con fotos.",
         "actions": {
             PermissionAction.READ: "Ver evidencias",
-            PermissionAction.WRITE: "Registrar evidencias",
+            PermissionAction.WRITE: "Registrar y corregir evidencias, subir fotos, videos y audios",
         },
     },
     Module.REVIEW: {
@@ -42,7 +43,7 @@ MODULE_CATALOG: dict[Module, dict] = {
         "description": "Usuarios y permisos de la organización.",
         "actions": {
             PermissionAction.READ: "Ver usuarios y permisos",
-            PermissionAction.WRITE: "Crear usuarios y cambiar permisos",
+            PermissionAction.WRITE: "Crear usuarios, cambiar sus datos y permisos",
         },
     },
     Module.ASSISTANT: {
