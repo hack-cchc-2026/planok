@@ -212,6 +212,7 @@ Se suma `probee-informe` (informe imprimible) y, si sobra tiempo y en este orden
 - 2026-12-19 — Rutas por proyecto: `/projects/{projectId}` y sus `evidences`, `dashboard` y `report`. Las rutas anteriores (`/projects/current`, `/evidences`, `/dashboard`, `/report`) quedan como alias del primer proyecto activo por fecha de creación y se marcan obsoletas en OpenAPI. Un `projectId` ajeno o inexistente responde 404. Crear un proyecto exige `plan:write` y lo deja en borrador; activarlo exige además `plan:approve`.
 - 2026-12-19 — El reinicio, la semilla y "cargar datos de ejemplo" del backoffice reemplazan solo el proyecto auditorio; los demás proyectos no se tocan. El asistente y MCP tienen `list_projects` y sus herramientas aceptan `projectId` opcional (por defecto el primer activo, y lo dicen).
 - 2026-12-19 — La web elige el proyecto desde la barra superior y lo guarda en la sesión; sin proyectos muestra un estado vacío. El modo demo (memoria) sigue con un solo proyecto.
+- 2026-12-19 — Quien tiene `plan:write` crea proyectos desde la web: botón "+" junto al selector, "Nuevo proyecto" en el panel de proyectos del plano y en el estado vacío. Nace en borrador; quien además tiene `plan:approve` puede activarlo al crearlo. El panel del plano lista todos los proyectos de la organización: el elegido muestra su planta y recintos, y tocar otro lo elige.
 
 ## Pendientes
 - Nombre del subdominio y de la zona en Route 53 (valor de `PUBLIC_DOMAIN`).

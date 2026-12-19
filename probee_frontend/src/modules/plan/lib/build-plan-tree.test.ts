@@ -1,6 +1,12 @@
-import type { WorkItem, Zone } from "@/types";
+import type { ProjectSummary, WorkItem, Zone } from "@/types";
 
-import { buildPlanTree, filterPlanTree, MAIN_PLAN_NODE_ID } from "./build-plan-tree";
+import {
+  buildPlanTree,
+  buildProjectForest,
+  filterPlanTree,
+  MAIN_PLAN_NODE_ID,
+  SELECTED_PROJECT_NODE_ID,
+} from "./build-plan-tree";
 
 const ZONES: Zone[] = [
   { id: "z-stage", name: "Escenario", floorPlan: { left: 0, top: 0, width: 1, height: 1 } },
@@ -47,5 +53,30 @@ describe("filterPlanTree", () => {
 
   it("returns null when nothing matches", () => {
     expect(filterPlanTree(tree, "zzz")).toBeNull();
+  });
+});
+
+describe("buildProjectForest", () => {
+  const projects: ProjectSummary[] = [
+    { id: "auditorium", name: "Auditorio", status: "activo", cutoffDate: "2026-12-18" },
+    { id: "north", name: "Teatro Norte", status: "borrador", cutoffDate: null },
+  ];
+  const tree = buildPlanTree("Auditorio", ZONES, WORK_ITEMS, {});
+
+  it("gives one node per project and only the selected one carries its plans", () => {
+    const forest = buildProjectForest(projects, "auditorium", tree);
+
+    expect(forest.map((node) => [node.id, node.projectId, node.children.length])).toEqual([
+      [SELECTED_PROJECT_NODE_ID, "auditorium", 1],
+      ["project:north", "north", 0],
+    ]);
+    expect(forest[1]?.count).toBeNull();
+  });
+
+  it("names the projects with the given formatter", () => {
+    const forest = buildProjectForest(projects, "north", null, (project) => `${project.name}!`);
+
+    expect(forest.map((node) => node.label)).toEqual(["Auditorio!", "Teatro Norte!"]);
+    expect(forest[1]).toMatchObject({ id: SELECTED_PROJECT_NODE_ID, count: 0, children: [] });
   });
 });

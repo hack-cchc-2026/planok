@@ -2,15 +2,17 @@
 
 import { Map } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { SecondarySidebarPortal } from "@/shared/lib/layout";
+import { formatProjectName, useProjectSelectionContext } from "@/shared/lib/project-selection";
 import { filterWorkItems, sortWorkItems } from "@/shared/lib/work-item-filters";
 import { EmptyState, ErrorState, Modal, PageSkeleton } from "@/shared/ui";
 
 import { usePlanControls, usePlanData } from "../hooks";
 import {
   buildPlanTree,
+  buildProjectForest,
   findLatestEvidences,
 } from "../lib";
 import { KanbanBoard } from "./kanban/KanbanBoard";
@@ -25,7 +27,18 @@ export function PlanView() {
   const [selectedWorkItemId, setSelectedWorkItemId] = useState<string | null>(null);
   const [isTreeOpen, setIsTreeOpen] = useState(false);
   const requestedWorkItemId = useSearchParams().get("workItem");
-  const { setView } = controls;
+  const { setView, setZoneId } = controls;
+  const projectSelection = useProjectSelectionContext();
+  const selectedProjectId = projectSelection?.selectedProject?.id ?? null;
+  const previousProjectIdRef = useRef(selectedProjectId);
+
+  // Los recintos son de cada proyecto: al cambiar de proyecto se quita el filtro por recinto.
+  useEffect(() => {
+    if (previousProjectIdRef.current !== selectedProjectId)
+      setZoneId(null);
+
+    previousProjectIdRef.current = selectedProjectId;
+  }, [selectedProjectId, setZoneId]);
 
   const latestEvidences = useMemo(
     () => findLatestEvidences(data?.evidences ?? []),
@@ -56,6 +69,13 @@ export function PlanView() {
     [data],
   );
 
+  const projectNodes = useMemo(
+    () => (projectSelection
+      ? buildProjectForest(projectSelection.projects, selectedProjectId, tree, formatProjectName)
+      : tree ? [tree] : []),
+    [projectSelection, selectedProjectId, tree],
+  );
+
   const filters = useMemo(
     () => ({ query: controls.query, zoneId: controls.zoneId, status: controls.status }),
     [controls.query, controls.zoneId, controls.status],
@@ -84,13 +104,45 @@ export function PlanView() {
   if (error && errorStatus !== 404)
     return <ErrorState message={error} onRetry={reload} />;
 
+  function renderSidebar(isEmbedded: boolean, onDone?: () => void) {
+    return (
+      <PlanSidebar
+        isEmbedded={isEmbedded}
+        nodes={projectNodes}
+        selectedZoneId={controls.zoneId}
+        onSelectZone={(zoneId) => {
+          controls.setZoneId(zoneId);
+          onDone?.();
+        }}
+        onSelectProject={projectSelection
+          ? (projectId) => {
+              projectSelection.selectProject(projectId);
+              onDone?.();
+            }
+          : undefined}
+        onCreateProject={projectSelection?.canCreateProject
+          ? () => {
+              onDone?.();
+              projectSelection.openCreateProject();
+            }
+          : undefined}
+        onCollapse={isEmbedded ? () => onDone?.() : () => controls.setIsSidebarHidden(true)}
+      />
+    );
+  }
+
   if (!data || !tree || data.overview.zones.length === 0) {
     return (
-      <EmptyState
-        icon={Map}
-        title="Todavía no hay recintos"
-        message="Cuando se cargue el proyecto, el plano aparecerá aquí."
-      />
+      <>
+        {!controls.isSidebarHidden && projectNodes.length > 0 && (
+          <SecondarySidebarPortal>{renderSidebar(false)}</SecondarySidebarPortal>
+        )}
+        <EmptyState
+          icon={Map}
+          title="Todavía no hay recintos"
+          message="Este proyecto aún no tiene plano ni partidas. Cuando se carguen, el plano aparecerá aquí."
+        />
+      </>
     );
   }
 
@@ -104,14 +156,7 @@ export function PlanView() {
   return (
     <>
       {!controls.isSidebarHidden && (
-        <SecondarySidebarPortal>
-          <PlanSidebar
-            tree={tree}
-            selectedZoneId={controls.zoneId}
-            onSelectZone={controls.setZoneId}
-            onCollapse={() => controls.setIsSidebarHidden(true)}
-          />
-        </SecondarySidebarPortal>
+        <SecondarySidebarPortal>{renderSidebar(false)}</SecondarySidebarPortal>
       )}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 px-4 pt-4 md:px-6">
@@ -159,17 +204,8 @@ export function PlanView() {
             )}
       </div>
 
-      <Modal isOpen={isTreeOpen} title="Planos" onClose={() => setIsTreeOpen(false)}>
-        <PlanSidebar
-          isEmbedded
-          tree={tree}
-          selectedZoneId={controls.zoneId}
-          onSelectZone={(zoneId) => {
-            controls.setZoneId(zoneId);
-            setIsTreeOpen(false);
-          }}
-          onCollapse={() => setIsTreeOpen(false)}
-        />
+      <Modal isOpen={isTreeOpen} title="Proyectos y planos" onClose={() => setIsTreeOpen(false)}>
+        {renderSidebar(true, () => setIsTreeOpen(false))}
       </Modal>
       <WorkItemDetailModal
         workItem={selectedWorkItem}

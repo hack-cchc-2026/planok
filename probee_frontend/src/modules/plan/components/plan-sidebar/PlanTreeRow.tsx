@@ -79,14 +79,16 @@ export function PlanTreeRow({
           </span>
         </button>
 
-        <span
-          className={cn(
-            "tabular min-w-[1.5rem] rounded-full px-1.5 py-0.5 text-center text-[0.6875rem] font-semibold",
-            isSelected ? "bg-accent/15 text-accent" : "bg-hover/[0.07] text-content-muted",
-          )}
-        >
-          {node.count}
-        </span>
+        {node.count !== null && (
+          <span
+            className={cn(
+              "tabular min-w-[1.5rem] rounded-full px-1.5 py-0.5 text-center text-[0.6875rem] font-semibold",
+              isSelected ? "bg-accent/15 text-accent" : "bg-hover/[0.07] text-content-muted",
+            )}
+          >
+            {node.count}
+          </span>
+        )}
       </div>
 
       {hasChildren && isExpanded && (
