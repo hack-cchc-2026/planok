@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from src.core.exceptions.not_found_exception import NotFoundException
 from src.modules.dashboard.services.get_dashboard_service import GetDashboardService
 from src.modules.evidence.repositories.list_evidences_repository import (
@@ -10,7 +12,10 @@ from src.modules.project.repositories.list_work_items_repository import (
     ListWorkItemsRepository,
 )
 from src.modules.project.repositories.list_zones_repository import ListZonesRepository
+from src.shared.constants.project_constants import PROJECT_NOT_FOUND_MESSAGE
+from src.shared.helpers.evidence.get_utc_now_helper import get_utc_now
 from src.shared.helpers.project.build_project_schema_helper import build_project_schema
+from src.shared.helpers.project.resolve_project_today_helper import resolve_project_today
 from src.shared.helpers.report.build_report_findings_helper import build_report_findings
 from src.shared.helpers.report.calculate_zone_progress_helper import (
     calculate_zone_progress,
@@ -43,17 +48,25 @@ class GetReportService:
         self.list_work_items_repository = list_work_items_repository
         self.list_evidences_repository = list_evidences_repository
 
-    async def execute(self, tenant_id: str, generated_by: str) -> ReportSchema:
-        project_model = await self.find_project_repository.execute(tenant_id)
+    async def execute(
+        self,
+        tenant_id: str,
+        project_id: str,
+        generated_by: str,
+        now: datetime | None = None,
+    ) -> ReportSchema:
+        project_model = await self.find_project_repository.execute(tenant_id, project_id)
         if project_model is None:
-            raise NotFoundException("No hay un proyecto cargado")
+            raise NotFoundException(PROJECT_NOT_FOUND_MESSAGE)
 
+        now = now or get_utc_now()
         project = build_project_schema(project_model)
-        dashboard = await self.get_dashboard_service.execute(tenant_id)
+        today = resolve_project_today(project, now)
+        dashboard = await self.get_dashboard_service.execute(tenant_id, project_id, now)
 
-        zone_models = await self.list_zones_repository.execute(tenant_id)
-        work_item_models = await self.list_work_items_repository.execute(tenant_id)
-        evidence_models = await self.list_evidences_repository.execute(tenant_id)
+        zone_models = await self.list_zones_repository.execute(tenant_id, project_id)
+        work_item_models = await self.list_work_items_repository.execute(tenant_id, project_id)
+        evidence_models = await self.list_evidences_repository.execute(tenant_id, project_id)
 
         zones = [ZoneSchema.model_validate(item) for item in zone_models]
         work_items = [WorkItemSchema.model_validate(item) for item in work_item_models]
@@ -62,7 +75,7 @@ class GetReportService:
 
         return ReportSchema(
             project_name=project.name,
-            simulated_today=project.simulated_today,
+            today=today,
             generated_by=generated_by,
             planned_progress=dashboard.planned_progress,
             actual_progress=dashboard.actual_progress,
@@ -70,7 +83,7 @@ class GetReportService:
             deviation_days=dashboard.deviation_days,
             curve=dashboard.curve,
             zones=calculate_zone_progress(
-                zones, work_items, dashboard.statuses, project.simulated_today
+                zones, work_items, dashboard.statuses, today
             ),
             status_counts=count_work_items_by_status(dashboard.statuses),
             late_work_items=dashboard.late_work_items,

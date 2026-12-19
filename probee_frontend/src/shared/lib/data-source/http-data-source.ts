@@ -1,38 +1,192 @@
 import type {
+  ApplyImportRequest,
   Dashboard,
   Evidence,
   EvidenceDraft,
   EvidenceFilters,
   EvidenceReviewRequest,
+  ImportProposal,
+  LayerDraft,
+  PlanSheet,
+  ProjectCard,
+  ProjectChanges,
+  ProjectDocument,
+  ProjectDocumentUpload,
+  ProjectDraft,
   ProjectOverview,
+  ProjectSummary,
   Report,
+  SheetChanges,
+  SheetDraft,
+  SheetLayer,
+  SheetZoneInput,
+  WorkItem,
 } from "@/types";
 
 import { requestJson, type RequestOptions } from "../api";
 import { buildEvidenceFormData } from "./build-evidence-form-data";
 import { notifyDataChanged } from "./data-change-event";
 import type { DataSource } from "./data-source";
+import { NO_PROJECT_SELECTED_MESSAGE } from "./project-messages";
 
 const API_BASE_PATH = "/api";
 
 export class HttpDataSource implements DataSource {
   private readonly getToken: () => string | null;
   private readonly onUnauthorized: () => void;
+  private readonly getProjectId: () => string | null;
 
-  constructor(getToken: () => string | null, onUnauthorized: () => void) {
+  constructor(
+    getToken: () => string | null,
+    onUnauthorized: () => void,
+    getProjectId: () => string | null = () => null,
+  ) {
     this.getToken = getToken;
     this.onUnauthorized = onUnauthorized;
+    this.getProjectId = getProjectId;
   }
 
   private request<T>(path: string, options: Omit<RequestOptions, "token" | "onUnauthorized"> = {}): Promise<T> {
     return requestJson<T>(path, { ...options, token: this.getToken(), onUnauthorized: this.onUnauthorized });
   }
 
-  getProjectOverview(): Promise<ProjectOverview> {
-    return this.request(`${API_BASE_PATH}/projects/current`);
+  private projectPath(suffix = ""): string {
+    const projectId = this.getProjectId();
+
+    if (!projectId)
+      throw new Error(NO_PROJECT_SELECTED_MESSAGE);
+
+    return `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}${suffix}`;
   }
 
-  listEvidences(filters: EvidenceFilters = {}): Promise<Evidence[]> {
+  listProjects(): Promise<ProjectCard[]> {
+    return this.request(`${API_BASE_PATH}/projects`);
+  }
+
+  async createProject(draft: ProjectDraft): Promise<ProjectSummary> {
+    const project = await this.request<ProjectSummary>(`${API_BASE_PATH}/projects`, {
+      method: "POST",
+      json: draft,
+    });
+
+    notifyDataChanged();
+
+    return project;
+  }
+
+  async updateProject(projectId: string, changes: ProjectChanges): Promise<ProjectSummary> {
+    const project = await this.request<ProjectSummary>(
+      `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}`,
+      { method: "PATCH", json: changes },
+    );
+
+    notifyDataChanged();
+
+    return project;
+  }
+
+  async uploadProjectDocuments(projectId: string, uploads: ProjectDocumentUpload[]): Promise<ProjectDocument[]> {
+    const body = new FormData();
+
+    for (const upload of uploads) {
+      body.append("files", upload.file, upload.file.name);
+      body.append("docTypes", upload.docType ?? "");
+    }
+
+    return this.request(`${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/imports`, { method: "POST", body });
+  }
+
+  getImportProposal(projectId: string): Promise<ImportProposal> {
+    return this.request(`${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/imports/proposal`);
+  }
+
+  async applyImport(projectId: string, request: ApplyImportRequest): Promise<ProjectSummary> {
+    const project = await this.request<ProjectSummary>(
+      `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/imports/apply`,
+      { method: "POST", json: request },
+    );
+
+    notifyDataChanged();
+
+    return project;
+  }
+
+  listSheets(): Promise<PlanSheet[]> {
+    return this.request(this.projectPath("/sheets"));
+  }
+
+  async createSheet(draft: SheetDraft): Promise<PlanSheet> {
+    const body = new FormData();
+
+    body.append("file", draft.file, draft.file.name);
+    body.append("name", draft.name);
+    body.append("code", draft.code);
+    body.append("levels", draft.levels.join(","));
+
+    if (draft.page)
+      body.append("page", String(draft.page));
+
+    return this.changed(this.request<PlanSheet>(this.projectPath("/sheets"), { method: "POST", body }));
+  }
+
+  updateSheet(sheetId: string, changes: SheetChanges): Promise<PlanSheet> {
+    return this.changed(this.request<PlanSheet>(this.sheetPath(sheetId), { method: "PATCH", json: changes }));
+  }
+
+  deleteSheet(sheetId: string): Promise<void> {
+    return this.changed(this.request<void>(this.sheetPath(sheetId), { method: "DELETE" }));
+  }
+
+  addSheetLayer(draft: LayerDraft): Promise<SheetLayer> {
+    const body = new FormData();
+
+    body.append("file", draft.file, draft.file.name);
+    body.append("name", draft.name);
+    body.append("discipline", draft.discipline);
+
+    if (draft.page)
+      body.append("page", String(draft.page));
+
+    return this.changed(this.request<SheetLayer>(this.sheetPath(draft.sheetId, "/layers"), { method: "POST", body }));
+  }
+
+  deleteSheetLayer(sheetId: string, layerId: string): Promise<void> {
+    return this.changed(
+      this.request<void>(this.sheetPath(sheetId, `/layers/${encodeURIComponent(layerId)}`), { method: "DELETE" }),
+    );
+  }
+
+  replaceSheetZones(sheetId: string, zones: SheetZoneInput[]): Promise<PlanSheet> {
+    return this.changed(this.request<PlanSheet>(this.sheetPath(sheetId, "/zones"), { method: "PUT", json: { zones } }));
+  }
+
+  assignWorkItemZone(workItemId: string, zoneId: string | null): Promise<WorkItem> {
+    return this.changed(
+      this.request<WorkItem>(this.projectPath(`/work-items/${encodeURIComponent(workItemId)}/zone`), {
+        method: "PATCH",
+        json: { zoneId },
+      }),
+    );
+  }
+
+  private sheetPath(sheetId: string, suffix = ""): string {
+    return this.projectPath(`/sheets/${encodeURIComponent(sheetId)}${suffix}`);
+  }
+
+  /** Avisa a las pantallas que recarguen solo si el cambio se guardó. */
+  private async changed<T>(request: Promise<T>): Promise<T> {
+    const result = await request;
+
+    notifyDataChanged();
+
+    return result;
+  }
+
+  async getProjectOverview(): Promise<ProjectOverview> {
+    return this.request(this.projectPath());
+  }
+
+  async listEvidences(filters: EvidenceFilters = {}): Promise<Evidence[]> {
     const searchParams = new URLSearchParams();
 
     if (filters.status)
@@ -42,23 +196,21 @@ export class HttpDataSource implements DataSource {
       searchParams.set("workItemId", filters.workItemId);
 
     const queryString = searchParams.toString();
-    const path = queryString
-      ? `${API_BASE_PATH}/evidences?${queryString}`
-      : `${API_BASE_PATH}/evidences`;
+    const path = this.projectPath("/evidences");
 
-    return this.request(path);
+    return this.request(queryString ? `${path}?${queryString}` : path);
   }
 
-  getDashboard(): Promise<Dashboard> {
-    return this.request(`${API_BASE_PATH}/dashboard`);
+  async getDashboard(): Promise<Dashboard> {
+    return this.request(this.projectPath("/dashboard"));
   }
 
-  getReport(): Promise<Report> {
-    return this.request(`${API_BASE_PATH}/report`);
+  async getReport(): Promise<Report> {
+    return this.request(this.projectPath("/report"));
   }
 
   async createEvidence(draft: EvidenceDraft): Promise<Evidence> {
-    const evidence = await this.request<Evidence>(`${API_BASE_PATH}/evidences`, {
+    const evidence = await this.request<Evidence>(this.projectPath("/evidences"), {
       method: "POST",
       body: buildEvidenceFormData(draft),
     });
@@ -70,7 +222,7 @@ export class HttpDataSource implements DataSource {
 
   async reviewEvidence(request: EvidenceReviewRequest): Promise<Evidence> {
     const evidence = await this.request<Evidence>(
-      `${API_BASE_PATH}/evidences/${encodeURIComponent(request.evidenceId)}`,
+      this.projectPath(`/evidences/${encodeURIComponent(request.evidenceId)}`),
       {
         method: "PATCH",
         json: { status: request.status, rejectionReason: request.rejectionReason },

@@ -73,6 +73,8 @@ def summarize_file(kind: FileKind, data: bytes) -> dict:
         }
     if kind == FileKind.PDF:
         return {"format": "PDF", "pages": len(_PDF_PAGE.findall(data)) or None}
+    if kind == FileKind.XLSX:
+        return {"format": "XLSX", "sizeBytes": len(data)}
     # "metadata" trae la ubicación GPS y la fecha de captura si el archivo las incluye.
     metadata = extract_media_metadata(kind, data)
     if kind in MEDIA_KINDS:

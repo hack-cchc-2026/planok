@@ -3,8 +3,8 @@ import type { Dashboard, Evidence, WorkItem } from "@/types";
 import { buildFindings } from "./build-findings";
 
 const WORK_ITEMS: WorkItem[] = [
-  { id: "P03", zoneId: "z", name: "Butacas", weightPct: 12, plannedDate: "2026-12-15", criteria: ["a", "b", "c"] },
-  { id: "P08", zoneId: "z", name: "Parlantes", weightPct: 7, plannedDate: "2026-12-19", criteria: ["a"] },
+  { id: "P03", zoneId: "z", name: "Butacas", weightBp: 1200, plannedDate: "2026-12-15", criteria: ["a", "b", "c"] },
+  { id: "P08", zoneId: "z", name: "Parlantes", weightBp: 700, plannedDate: "2026-12-19", criteria: ["a"] },
 ];
 
 function buildEvidence(overrides: Partial<Evidence>): Evidence {

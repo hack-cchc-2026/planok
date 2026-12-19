@@ -6,9 +6,10 @@ from src.shared.schemas.late_work_item_schema import LateWorkItemSchema
 
 
 class DashboardSchema(ApiSchema):
-    actual_progress: int
-    planned_progress: int
-    deviation_points: int
+    # Porcentajes con dos decimales, calculados desde los pesos en centésimas de punto.
+    actual_progress: float
+    planned_progress: float
+    deviation_points: float
     deviation_days: float
 
     curve: list[CurvePointSchema]

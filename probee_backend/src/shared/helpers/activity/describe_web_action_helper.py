@@ -1,5 +1,9 @@
 # Texto que ve la persona para cada acción web registrada (método y plantilla de ruta).
 WEB_ACTIONS: dict[tuple[str, str], tuple[str, str | None]] = {
+    ("POST", "/projects"): ("Creó un proyecto", "plan"),
+    ("PATCH", "/projects/{project_id}"): ("Cambió un proyecto", "plan"),
+    ("POST", "/projects/{project_id}/evidences"): ("Registró una evidencia", "evidence"),
+    ("PATCH", "/projects/{project_id}/evidences/{evidence_id}"): ("Revisó una evidencia", "review"),
     ("POST", "/evidences"): ("Registró una evidencia", "evidence"),
     ("PATCH", "/evidences/{evidence_id}"): ("Revisó una evidencia", "review"),
     ("POST", "/documents"): ("Subió un documento", "plan"),

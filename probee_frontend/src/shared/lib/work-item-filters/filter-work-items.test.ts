@@ -3,9 +3,9 @@ import type { WorkItem } from "@/types";
 import { filterWorkItems } from "./filter-work-items";
 
 const WORK_ITEMS: WorkItem[] = [
-  { id: "P04", zoneId: "z-stalls", name: "Luminarias de platea", weightPct: 7, plannedDate: "2026-12-16", criteria: [] },
-  { id: "P05", zoneId: "z-stalls", name: "Alfombra o piso", weightPct: 9, plannedDate: "2026-12-14", criteria: [] },
-  { id: "P11", zoneId: "z-stage", name: "Tomacorrientes", weightPct: 4, plannedDate: "2026-12-17", criteria: [] },
+  { id: "P04", zoneId: "z-stalls", name: "Luminarias de platea", weightBp: 700, plannedDate: "2026-12-16", criteria: [] },
+  { id: "P05", zoneId: "z-stalls", name: "Alfombra o piso", weightBp: 900, plannedDate: "2026-12-14", criteria: [] },
+  { id: "P11", zoneId: "z-stage", name: "Tomacorrientes", weightBp: 400, plannedDate: "2026-12-17", criteria: [] },
 ];
 
 const STATUSES = { P04: "atrasada", P05: "cumplida", P11: "atrasada" } as const;

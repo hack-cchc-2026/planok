@@ -1,6 +1,7 @@
 from datetime import date
 
 from src.shared.enums.work_item_status_enum import WorkItemStatus
+from src.shared.helpers.project.basis_points_to_percent_helper import basis_points_to_percent
 from src.shared.helpers.rules.calculate_planned_progress_helper import (
     calculate_planned_progress,
 )
@@ -36,12 +37,14 @@ def calculate_progress_curve(
     return [
         CurvePointSchema(
             day=curve_day,
-            planned=calculate_planned_progress(work_items, curve_day),
-            actual=sum(
-                work_item.weight_pct
-                for work_item in work_items
-                if work_item.id in verification_dates
-                and verification_dates[work_item.id] <= curve_day
+            planned=basis_points_to_percent(calculate_planned_progress(work_items, curve_day)),
+            actual=basis_points_to_percent(
+                sum(
+                    work_item.weight_bp
+                    for work_item in work_items
+                    if work_item.id in verification_dates
+                    and verification_dates[work_item.id] <= curve_day
+                )
             ),
         )
         for curve_day in curve_days

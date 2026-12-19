@@ -31,6 +31,7 @@ from src.shared.schemas.evidence_schema import EvidenceSchema
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
 
 REVIEWER = principal_for("revisor", "Dani")
+SEED_PROJECT_ID = "auditorium"
 PENDING_COMPLIES_EVIDENCE_ID = "E5"
 PENDING_COMPLIES_WORK_ITEM_ID = "P07"
 PENDING_OBSERVED_EVIDENCE_ID = "E4"
@@ -51,6 +52,7 @@ async def review(
         )
 
         return await review_evidence_service.execute(
+            SEED_PROJECT_ID,
             evidence_id,
             REVIEWER,
             ReviewEvidenceSchema(status=status, rejection_reason=rejection_reason),
@@ -59,7 +61,7 @@ async def review(
 
 async def read_evidence(session_factory: async_sessionmaker[AsyncSession], evidence_id: str) -> EvidenceSchema:
     async with session_factory() as session:
-        evidence_model = await FindEvidenceByIdRepository(session).execute(DEMO_TENANT_ID, evidence_id)
+        evidence_model = await FindEvidenceByIdRepository(session).execute(DEMO_TENANT_ID, SEED_PROJECT_ID, evidence_id)
 
         return EvidenceSchema.model_validate(evidence_model)
 
@@ -71,7 +73,7 @@ async def read_dashboard(session_factory: async_sessionmaker[AsyncSession]) -> D
             ListWorkItemsRepository(session),
             ListEvidencesRepository(session),
         )
-        return await get_dashboard_service.execute(DEMO_TENANT_ID)
+        return await get_dashboard_service.execute(DEMO_TENANT_ID, SEED_PROJECT_ID)
 
 
 async def read_statuses(session_factory: async_sessionmaker[AsyncSession]) -> dict[str, WorkItemStatus]:

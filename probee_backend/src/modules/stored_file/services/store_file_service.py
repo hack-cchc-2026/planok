@@ -40,6 +40,7 @@ class StoreFileService:
         max_bytes: int,
         now: datetime,
         unsupported_message: str = UNSUPPORTED_FILE_MESSAGE,
+        project_id: str | None = None,
     ) -> StoredFile:
         if not data:
             raise BadRequestException("El archivo está vacío", "file")
@@ -59,6 +60,7 @@ class StoreFileService:
             StoredFile(
                 id=file_id,
                 tenant_id=principal.tenant_id,
+                project_id=project_id,
                 category=category.value,
                 kind=kind.value,
                 filename=sanitize_filename(filename, f"archivo.{kind.value}"),

@@ -1,6 +1,12 @@
-import type { WorkItem, Zone } from "@/types";
+import type { ProjectSummary, WorkItem, Zone } from "@/types";
 
-import { buildPlanTree, filterPlanTree, MAIN_PLAN_NODE_ID } from "./build-plan-tree";
+import {
+  buildPlanTree,
+  buildProjectForest,
+  filterPlanTree,
+  MAIN_PLAN_NODE_ID,
+  SELECTED_PROJECT_NODE_ID,
+} from "./build-plan-tree";
 
 const ZONES: Zone[] = [
   { id: "z-stage", name: "Escenario", floorPlan: { left: 0, top: 0, width: 1, height: 1 } },
@@ -8,8 +14,8 @@ const ZONES: Zone[] = [
 ];
 
 const WORK_ITEMS: WorkItem[] = [
-  { id: "P04", zoneId: "z-stalls", name: "Luminarias", weightPct: 7, plannedDate: "2026-12-16", criteria: [] },
-  { id: "P05", zoneId: "z-stalls", name: "Alfombra", weightPct: 9, plannedDate: "2026-12-14", criteria: [] },
+  { id: "P04", zoneId: "z-stalls", name: "Luminarias", weightBp: 700, plannedDate: "2026-12-16", criteria: [] },
+  { id: "P05", zoneId: "z-stalls", name: "Alfombra", weightBp: 900, plannedDate: "2026-12-14", criteria: [] },
 ];
 
 describe("buildPlanTree", () => {
@@ -47,5 +53,33 @@ describe("filterPlanTree", () => {
 
   it("returns null when nothing matches", () => {
     expect(filterPlanTree(tree, "zzz")).toBeNull();
+  });
+});
+
+describe("buildProjectForest", () => {
+  const projects: ProjectSummary[] = [
+    { id: "auditorium", name: "Auditorio", status: "activo", cutoffDate: "2026-12-18" },
+    { id: "north", name: "Teatro Norte", status: "borrador", cutoffDate: null },
+  ];
+  const tree = buildPlanTree("Auditorio", ZONES, WORK_ITEMS, {});
+
+  it("gives one node per project and only the selected one carries its plans", () => {
+    const forest = buildProjectForest(projects, "auditorium", tree);
+
+    expect(forest.map((node) => [node.id, node.projectId, node.children.length])).toEqual([
+      [SELECTED_PROJECT_NODE_ID, "auditorium", 1],
+      ["project:north", "north", 0],
+    ]);
+    expect(forest[1]?.count).toBeNull();
+  });
+
+  it("names each project and tells its status under the name", () => {
+    const forest = buildProjectForest(projects, "north", null);
+
+    expect(forest.map((node) => [node.label, node.subtitle])).toEqual([
+      ["Auditorio", "Proyecto · Activo"],
+      ["Teatro Norte", "Proyecto · Borrador"],
+    ]);
+    expect(forest[1]).toMatchObject({ id: SELECTED_PROJECT_NODE_ID, count: 0, children: [] });
   });
 });

@@ -62,7 +62,7 @@ export function WorkItemPicker({ zones, workItems, statuses, statusNotes, onSele
                 <li key={workItem.id} className="flex">
                   <WorkItemCard
                     workItem={workItem}
-                    zoneName={zoneNames.get(workItem.zoneId) ?? "Sin recinto"}
+                    zoneName={(workItem.zoneId && zoneNames.get(workItem.zoneId)) || "Sin recinto"}
                     status={statuses[workItem.id] ?? "pendiente"}
                     statusNotes={statusNotes[workItem.id]}
                     onSelect={onSelect}

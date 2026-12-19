@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -49,7 +50,7 @@ def migrate_database(database_url: str) -> None:
 async def seed_database(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
     session_factory = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False, autoflush=False)
     async with session_factory() as session:
-        await ReplaceSeedDataRepository(session).execute(DEMO_TENANT_ID, load_seed_data())
+        await ReplaceSeedDataRepository(session).execute(DEMO_TENANT_ID, load_seed_data(), datetime.now(timezone.utc))
 
     return session_factory
 

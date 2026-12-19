@@ -9,7 +9,7 @@ interface KanbanColumnProps {
   statusNotes: Record<string, WorkItemStatusNote[]>;
   zoneNames: ReadonlyMap<string, string>;
   latestEvidences: Record<string, Evidence>;
-  simulatedToday: string;
+  today: string;
   onOpen: (workItemId: string) => void;
 }
 
@@ -19,7 +19,7 @@ export function KanbanColumn({
   statusNotes,
   zoneNames,
   latestEvidences,
-  simulatedToday,
+  today,
   onOpen,
 }: KanbanColumnProps) {
   const label = WORK_ITEM_STATUS_LABELS[status];
@@ -46,9 +46,9 @@ export function KanbanColumn({
                 workItem={workItem}
                 status={status}
                 statusNotes={statusNotes[workItem.id]}
-                zoneName={zoneNames.get(workItem.zoneId) ?? ""}
+                zoneName={(workItem.zoneId && zoneNames.get(workItem.zoneId)) || ""}
                 evidence={latestEvidences[workItem.id]}
-                simulatedToday={simulatedToday}
+                today={today}
                 onOpen={onOpen}
               />
             ))}

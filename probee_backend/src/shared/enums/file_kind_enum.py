@@ -7,6 +7,7 @@ class FileKind(StrEnum):
     WEBP = "webp"
     GIF = "gif"
     PDF = "pdf"
+    XLSX = "xlsx"
     DWG = "dwg"
     DXF = "dxf"
     MP4 = "mp4"

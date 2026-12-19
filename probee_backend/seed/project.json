@@ -1,7 +1,8 @@
 {
   "id": "auditorium",
   "name": "Auditorio (obra simulada)",
-  "simulatedToday": "2026-12-18",
+  "status": "activo",
+  "cutoffDate": "2026-12-18",
   "geofence": {
     "lat": -33.407028,
     "lon": -70.560556,

@@ -18,10 +18,10 @@ def calculate_zone_progress(
     for zone in zones:
         zone_items = [item for item in work_items if item.zone_id == zone.id]
         zone_statuses = [statuses[item.id] for item in zone_items]
-        total_weight = sum(item.weight_pct for item in zone_items)
-        planned_weight = sum(item.weight_pct for item in zone_items if item.planned_date <= today)
+        total_weight = sum(item.weight_bp for item in zone_items)
+        planned_weight = sum(item.weight_bp for item in zone_items if item.planned_date <= today)
         actual_weight = sum(
-            item.weight_pct
+            item.weight_bp
             for item in zone_items
             if statuses[item.id] == WorkItemStatus.COMPLETED
         )

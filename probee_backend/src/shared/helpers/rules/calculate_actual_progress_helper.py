@@ -7,7 +7,7 @@ def calculate_actual_progress(
     statuses: dict[str, WorkItemStatus],
 ) -> int:
     return sum(
-        work_item.weight_pct
+        work_item.weight_bp
         for work_item in work_items
         if statuses[work_item.id] == WorkItemStatus.COMPLETED
     )

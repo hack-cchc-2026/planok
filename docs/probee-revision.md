@@ -14,7 +14,7 @@ Que el Revisor confirme o rechace las evidencias que registran los auditores, vi
 
 - `PATCH /evidences/{id}`, solo para el rol Revisor (Auditor y Mandante reciben 403; sin cabeceras de rol, 401). El revisor sale de la cabecera `X-Name`.
   - Cuerpo: `{ status, rejectionReason? }`, con `status` igual a `verificada`, `rechazada` o `pendiente`.
-  - `verificada`: guarda `reviewedBy` y `reviewedAt` (fecha de `simulatedToday` con la hora real del servidor, según la decisión del 18 dic) y limpia `rejectionReason`.
+  - `verificada`: guarda `reviewedBy` y `reviewedAt` (fecha de trabajo del proyecto con la hora real del servidor, según la decisión del 18 dic; antes `simulatedToday`) y limpia `rejectionReason`.
   - `rechazada`: exige `rejectionReason` con texto (se recorta; de 1 a 200 caracteres). Sin motivo responde `400` con `{ error, field: "rejectionReason" }` en español y no cambia nada (T6).
   - `pendiente` (reabrir): vuelve la evidencia a revisión y limpia `reviewedBy`, `reviewedAt` y `rejectionReason`.
   - Se puede pasar de cualquier estado a otro distinto. Pedir el estado que ya tiene responde `409` con mensaje en español.

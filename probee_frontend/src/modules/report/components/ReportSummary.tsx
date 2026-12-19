@@ -29,7 +29,7 @@ export function ReportSummary({ report }: ReportSummaryProps) {
         <div className="flex items-baseline justify-between">
           <span className="text-base font-medium text-content-muted print:text-xs md:text-sm">Avance real</span>
           <span className="tabular text-3xl font-semibold text-content-strong print:text-2xl">
-            {`${report.actualProgress} %`}
+            {`${formatDecimal(report.actualProgress)} %`}
           </span>
         </div>
         <ProgressBar
@@ -40,14 +40,14 @@ export function ReportSummary({ report }: ReportSummaryProps) {
           className="h-3 print:h-2.5"
         />
         <p className="text-base text-content-muted print:text-[11px] md:text-sm">
-          {`La marca oscura indica el plan: ${report.plannedProgress} %.`}
+          {`La marca oscura indica el plan: ${formatDecimal(report.plannedProgress)} %.`}
         </p>
       </div>
       <dl className="grid grid-cols-3 gap-2">
         <div className="flex flex-col gap-1 rounded-xl bg-canvas p-3 print:p-2">
           <dt className="text-base text-content-muted print:text-[11px] md:text-sm">Plan</dt>
           <dd className="tabular text-xl font-semibold text-content-strong print:text-base">
-            {`${report.plannedProgress} %`}
+            {`${formatDecimal(report.plannedProgress)} %`}
           </dd>
         </div>
         <div className="flex flex-col gap-1 rounded-xl bg-canvas p-3 print:p-2">

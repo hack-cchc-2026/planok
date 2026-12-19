@@ -12,7 +12,7 @@ describe("buildCommands", () => {
   it("lists only available pages and every work item", () => {
     const commands = buildCommands(
       NAVIGATION,
-      [{ id: "P04", zoneId: "z-stalls", name: "Luminarias", weightPct: 7, plannedDate: "2026-12-16", criteria: [] }],
+      [{ id: "P04", zoneId: "z-stalls", name: "Luminarias", weightBp: 700, plannedDate: "2026-12-16", criteria: [] }],
       [{ id: "z-stalls", name: "Platea", floorPlan: { left: 0, top: 0, width: 1, height: 1 } }],
     );
 

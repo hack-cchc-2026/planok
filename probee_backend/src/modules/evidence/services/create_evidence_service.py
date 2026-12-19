@@ -20,10 +20,12 @@ from src.shared.constants.evidence_constants import (
     MAX_PHOTOS_PER_EVIDENCE,
     MIN_PHOTOS_PER_EVIDENCE,
 )
+from src.shared.constants.project_constants import PROJECT_NOT_FOUND_MESSAGE
 from src.shared.enums.evidence_status_enum import EvidenceStatus
 from src.shared.helpers.evidence.analyze_photo_upload_helper import analyze_photo_upload
 from src.shared.helpers.evidence.get_utc_now_helper import get_utc_now
 from src.shared.helpers.project.build_project_schema_helper import build_project_schema
+from src.shared.helpers.project.ensure_project_accepts_evidence_helper import ensure_project_accepts_evidence
 from src.shared.helpers.rules.calculate_evidence_flags_helper import (
     calculate_evidence_flags,
 )
@@ -57,6 +59,7 @@ class CreateEvidenceService:
     async def execute(
         self,
         actor: TenantPrincipalSchema,
+        project_id: str,
         upload: EvidenceUploadSchema,
     ) -> EvidenceSchema:
         photo_count = len(upload.photos)
@@ -67,7 +70,15 @@ class CreateEvidenceService:
                 "photos",
             )
 
-        work_item_model = await self.find_work_item_by_id_repository.execute(actor.tenant_id, upload.work_item_id)
+        project_model = await self.find_project_repository.execute(actor.tenant_id, project_id)
+
+        if project_model is None:
+            raise NotFoundException(PROJECT_NOT_FOUND_MESSAGE)
+        ensure_project_accepts_evidence(project_model.status)
+
+        work_item_model = await self.find_work_item_by_id_repository.execute(
+            actor.tenant_id, project_id, upload.work_item_id
+        )
 
         if work_item_model is None:
             raise BadRequestException("La partida no existe", "workItemId")
@@ -79,11 +90,6 @@ class CreateEvidenceService:
 
         if unknown_criteria:
             raise BadRequestException("Hay criterios que no pertenecen a la partida", "criteriaMet")
-
-        project_model = await self.find_project_repository.execute(actor.tenant_id)
-
-        if project_model is None:
-            raise NotFoundException("No hay un proyecto cargado")
 
         analyzed_photos = await asyncio.gather(
             *(
@@ -97,7 +103,7 @@ class CreateEvidenceService:
             )
         )
 
-        existing_photo_models = await self.list_photos_repository.execute(actor.tenant_id)
+        existing_photo_models = await self.list_photos_repository.execute(actor.tenant_id, project_id)
         existing_photos = [PhotoSchema.model_validate(model) for model in existing_photo_models]
 
         registered_at = get_utc_now()
@@ -140,6 +146,6 @@ class CreateEvidenceService:
                 "No pudimos guardar las fotos. Intenta de nuevo"
             ) from error
 
-        await self.create_evidence_repository.execute(actor.tenant_id, evidence)
+        await self.create_evidence_repository.execute(actor.tenant_id, project_id, evidence)
 
         return evidence
