@@ -232,13 +232,16 @@ class TestDescribeContractWarnings:
 
 class TestResolveEvidenceProgress:
     def test_drops_the_percentage_in_milestone_projects(self):
-        assert resolve_evidence_progress("hito", 40) is None
+        assert resolve_evidence_progress("hito", 40, Result.COMPLIES) is None
 
-    def test_requires_a_percentage_in_partial_projects(self):
-        assert resolve_evidence_progress("parcial", 37.456) == 37.46
-
-        with pytest.raises(BadRequestException):
-            resolve_evidence_progress("parcial", None)
+    def test_requires_a_percentage_when_a_partial_project_evidence_complies(self):
+        assert resolve_evidence_progress("parcial", 37.456, Result.COMPLIES) == 37.46
 
         with pytest.raises(BadRequestException):
-            resolve_evidence_progress("parcial", 0)
+            resolve_evidence_progress("parcial", None, Result.COMPLIES)
+
+        with pytest.raises(BadRequestException):
+            resolve_evidence_progress("parcial", 0, Result.OBSERVED)
+
+    def test_the_percentage_is_optional_when_the_evidence_does_not_comply(self):
+        assert resolve_evidence_progress("parcial", None, Result.NOT_EXECUTED) is None

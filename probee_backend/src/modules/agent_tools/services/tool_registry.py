@@ -248,7 +248,7 @@ class CreateEvidenceToolInput(ProjectInput):
     comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
     photos: list[PhotoToolInput] = Field(min_length=1, max_length=MAX_PHOTOS_PER_EVIDENCE)
     media: list[MediaToolInput] = Field(default_factory=list, max_length=MAX_MEDIA_PER_EVIDENCE, description="Videos o audios opcionales que respaldan la evidencia")
-    progress_pct: float | None = Field(default=None, alias="progressPct", ge=1, le=100, description="Solo si el proyecto se paga por avance parcial: % de la partida que se ve ejecutado (1 a 100)")
+    progress_pct: float | None = Field(default=None, alias="progressPct", ge=1, le=100, description="Si el proyecto se paga por avance parcial y la evidencia cumple: % de la partida que se ve ejecutado (1 a 100)")
 
 
 class UpdateEvidenceToolInput(ProjectInput):

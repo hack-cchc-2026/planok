@@ -76,7 +76,7 @@ class CreateEvidenceService:
         if project_model is None:
             raise NotFoundException(PROJECT_NOT_FOUND_MESSAGE)
         ensure_project_accepts_evidence(project_model.status)
-        progress_pct = resolve_evidence_progress(getattr(project_model, "payment_mode", None), upload.progress_pct)
+        progress_pct = resolve_evidence_progress(getattr(project_model, "payment_mode", None), upload.progress_pct, upload.result)
 
         work_item_model = await self.find_work_item_by_id_repository.execute(
             actor.tenant_id, project_id, upload.work_item_id
