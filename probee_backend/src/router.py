@@ -1,5 +1,9 @@
 from fastapi import APIRouter
 
+from src.modules.activity.routes.list_activity_router import router as list_activity_router
+from src.modules.activity.routes.platform_list_activity_router import (
+    router as platform_list_activity_router,
+)
 from src.modules.auth.routes.get_me_router import router as get_me_router
 from src.modules.auth.routes.login_router import router as login_router
 from src.modules.dashboard.routes.get_dashboard_router import (
@@ -76,6 +80,7 @@ api_router.include_router(create_user_router)
 api_router.include_router(update_user_router)
 api_router.include_router(replace_user_permissions_router)
 api_router.include_router(reset_seed_router)
+api_router.include_router(list_activity_router)
 
 # Backoffice de plataforma
 api_router.include_router(platform_login_router)
@@ -93,3 +98,4 @@ api_router.include_router(platform_replace_tenant_user_permissions_router)
 api_router.include_router(list_platform_admins_router)
 api_router.include_router(create_platform_admin_router)
 api_router.include_router(update_platform_admin_router)
+api_router.include_router(platform_list_activity_router)
