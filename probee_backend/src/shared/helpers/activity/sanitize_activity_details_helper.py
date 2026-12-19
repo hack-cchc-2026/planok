@@ -1,4 +1,4 @@
-SENSITIVE_KEYS = frozenset({"password", "dataBase64", "data_base64", "token", "accessToken", "refreshToken"})
+SENSITIVE_KEYS = frozenset({"password", "dataBase64", "data_base64", "token", "accessToken", "refreshToken", "download_url", "downloadUrl"})
 MAX_STRING_LENGTH = 300
 MAX_ITEMS = 20
 MAX_DEPTH = 4
