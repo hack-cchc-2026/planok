@@ -10,15 +10,15 @@ interface SubmitState {
   progressPct?: string | null;
 }
 
-/** El % de avance es obligatorio cuando la evidencia cumple en un proyecto que paga por avance parcial. */
+/** El % de avance de la partida (opcional, de 0 a 100, con coma o punto); null si está vacío o no es válido. */
 export function parseProgressPct(value: string): number | null {
   const parsed = Number(value.replace(",", "."));
-  return value.trim() !== "" && Number.isFinite(parsed) && parsed >= 1 && parsed <= 100 ? parsed : null;
+  return value.trim() !== "" && Number.isFinite(parsed) && parsed >= 0 && parsed <= 100 ? parsed : null;
 }
 
 export function canSubmitEvidence({ photoCount, result, isBusy, progressPct = null }: SubmitState): boolean {
-  const hasValidProgress = progressPct === null
-    || (progressPct.trim() === "" ? result !== "cumple" : parseProgressPct(progressPct) !== null);
+  // Opcional: si falta y la evidencia cumple, cuenta como 100 %. Si se escribe, debe ir de 0 a 100.
+  const hasValidProgress = progressPct === null || progressPct.trim() === "" || parseProgressPct(progressPct) !== null;
 
   return !isBusy && result !== null && photoCount >= MIN_PHOTOS && photoCount <= MAX_PHOTOS && hasValidProgress;
 }

@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 
 import { useDataSource } from "@/shared/lib/data-source";
 import { Button, Modal, StatusChip } from "@/shared/ui";
+import { ProgressField } from "@/shared/ui/evidence";
 import type { Evidence, Result, WorkItem, WorkItemStatus, WorkItemStatusNote, Zone } from "@/types";
 
 import { useAuditPhotos } from "../hooks";
@@ -19,7 +20,6 @@ import { AuditConfirmationBody } from "./AuditConfirmationBody";
 import { CommentField } from "./CommentField";
 import { CriteriaChecklist } from "./CriteriaChecklist";
 import { PhotoCapture } from "./PhotoCapture";
-import { ProgressField } from "./ProgressField";
 import { ResultSelector } from "./ResultSelector";
 
 interface AuditModalContentProps {
@@ -153,7 +153,7 @@ function AuditModalContent({ isOpen, workItem, zone, status, statusNotes, asksPr
                 onToggle={(criterion) => setCriteriaMet((current) => toggleCriterion(current, criterion))}
               />
               {asksProgress && (
-                <ProgressField value={progressPct} isRequired={result === "cumple"} onChange={setProgressPct} />
+                <ProgressField value={progressPct} onChange={setProgressPct} />
               )}
               <CommentField value={comment} onChange={setComment} />
             </div>

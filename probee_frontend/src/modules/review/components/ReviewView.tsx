@@ -59,6 +59,7 @@ export function ReviewView() {
         workItem={selectedWorkItem}
         zone={overview.zones.find((zone) => zone.id === selectedWorkItem?.zoneId)}
         geofence={overview.project.geofence}
+        asksProgress={overview.project.paymentMode === "parcial"}
         onClose={() => selectEvidence(null)}
       />
     </div>

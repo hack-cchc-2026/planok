@@ -297,4 +297,6 @@ export interface EvidenceReviewRequest {
   evidenceId: string;
   status: EvidenceStatus;
   rejectionReason?: string;
+  /** Al confirmar en un proyecto que paga por avance parcial: % de la partida (0 a 100). */
+  progressPct?: number | null;
 }
