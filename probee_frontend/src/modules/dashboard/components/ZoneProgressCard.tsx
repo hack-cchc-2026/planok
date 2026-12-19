@@ -1,3 +1,4 @@
+import { formatDecimal } from "@/shared/lib/format";
 import { Card, CardHeader, ProgressBar } from "@/shared/ui";
 
 import type { ZoneProgress } from "../lib";
@@ -17,8 +18,8 @@ export function ZoneProgressCard({ zoneProgress }: ZoneProgressCardProps) {
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-sm font-medium text-content-strong">{zone.name}</span>
               <span className="tabular text-sm text-content-muted">
-                <span className="font-semibold text-content-strong">{`${zone.actualPct} %`}</span>
-                {` de ${zone.plannedPct} % previsto`}
+                <span className="font-semibold text-content-strong">{`${formatDecimal(zone.actualPct)} %`}</span>
+                {` de ${formatDecimal(zone.plannedPct)} % previsto`}
               </span>
             </div>
 
