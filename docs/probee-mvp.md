@@ -1,0 +1,202 @@
+# Probee (Visado): MVP caso auditorio
+
+> Componentes: backend, frontend
+> Rama: feature/probee-base (primer desarrollo; ver "Desarrollos")
+> Fecha: 2026-12-18
+
+## Qué necesitamos
+
+Verificar el avance de una obra con fotos geolocalizadas tomadas por cualquier auditor, medir la desviación contra la planificación y dejar la decisión final en una persona. Se construye para el Hack CChC 2026 y se prueba con un auditorio como obra simulada (cinco recintos, 15 partidas).
+
+Principios:
+- La interfaz navega con datos de ejemplo antes de conectar el backend (capa `DataSource`).
+- Las reglas y los cálculos son código determinista. Ningún modelo decide un resultado.
+- Cada resultado muestra su evidencia: foto, hora, ubicación y auditor.
+- Una persona confirma o rechaza cada evidencia dudosa.
+- Todo el texto en español neutro simple, sin jerga ni siglas, con una acción principal por pantalla.
+
+Fuera del MVP: login real, varios proyectos, modo sin conexión, notificaciones, lectura automática de planos y verificación por visión por computador (extras opcionales al final).
+
+## Qué se desarrolla
+
+### Backend
+
+- API FastAPI (`/api/v1`), Postgres con migraciones Alembic, almacenamiento de fotos en S3 (LocalStack en local).
+- Reglas y cálculos como helpers puros (RN-1 a RN-9), con el "ahora" inyectado como parámetro. Pruebas pytest T1, T2, T3 y T9.
+- Datos semilla (15 partidas, 5 zonas, 7 evidencias) cargados por script y migración. Fuente de verdad de la semilla.
+- Endpoints: `GET /proyecto`, `GET /evidencias` (filtros `estado`, `partidaId`), `POST /evidencias` (multipart), `PATCH /evidencias/{id}`, `GET /panel`, `GET /informe`, `POST /seed/reset` (solo con `ENABLE_DEMO_RESET=true`).
+- Roles sin login: el frontend envía rol y nombre en headers y el backend responde 403 a las acciones que no corresponden (el Mandante es solo lectura, solo el Revisor confirma o rechaza). Se ajusta al login más adelante.
+- Errores `400` con `{ error, campo }` y mensaje en español. Las banderas se calculan siempre en el servidor.
+
+### Frontend
+
+- Next.js, mobile first desde 360 px. Los route handlers hacen de proxy al backend.
+- Capa `DataSource` con dos versiones: datos semilla en memoria y llamadas al backend.
+- Selector de rol y nombre al abrir (Auditor, Revisor, Mandante). Auditor: Plano y Auditar. Revisor: Revisión y Panel. Mandante: Panel e Informe, solo lectura.
+- Cinco pantallas: Plano, Auditar, Panel, Revisión e Informe imprimible.
+- Captura con `<input type="file" accept="image/*" capture="environment">` (1 a 3 fotos), reducción a 1.600 px por el lado largo, SHA-256 con Web Crypto sobre el archivo ya reducido, ubicación por foto con `navigator.geolocation` (espera máxima de 10 s).
+
+### Infraestructura (EC2)
+
+- Los dos repos se instalan en la instancia EC2 y cada uno se levanta con su propio `docker-compose.yml` y `./scripts/docker-up.sh`. No hay un compose adicional.
+- Perfiles de Compose, activados con `COMPOSE_PROFILES` en el `.env`:
+  - `local`: levanta LocalStack (S3 de desarrollo). No se usa en producción.
+  - `prod`: levanta Caddy como proxy inverso con HTTPS automático. No se usa en local.
+- En producción las fotos van a un bucket S3 real: `STORAGE_ENDPOINT_URL` queda vacío y el acceso se da por rol de IAM de la instancia, sin llaves en el `.env`. El backend no depende de LocalStack para arrancar (`depends_on` con `required: false`).
+- Caddy vive en el compose del backend (que crea la red `probee-network`), publica solo los puertos 80 y 443 y apunta únicamente al frontend. Backend, Postgres y el resto no se publican. El navegador habla con el frontend y este con el backend.
+- El subdominio está en Route 53: registro A hacia una IP elástica de la EC2. El nombre del dominio se pasa a Caddy por variable de entorno (`PUBLIC_DOMAIN`). El security group abre 80 y 443.
+
+## Nomenclatura
+
+Todo identificador de código, tabla, columna, módulo, ruta y clave JSON va en inglés. En español solo van los textos que ve la persona y los valores de los datos (por ejemplo `"cumple"`, `"pendiente"`, nombres de partidas y recintos).
+
+| Español (documento original) | Código |
+|---|---|
+| Proyecto, Zona, Partida, Evidencia, Foto | `Project`, `Zone`, `WorkItem`, `Evidence`, `Photo` |
+| fechaPlan, pesoPct, criterios, hoySimulado | `plannedDate`, `weightPct`, `criteria`, `simulatedToday` |
+| geocerca, plano | `geofence` (`radiusM`), `floorPlan` (`left`, `top`, `width`, `height`) |
+| resultado, estado, banderas, criteriosOk, comentario | `result`, `status`, `flags`, `criteriaMet`, `comment` |
+| capturadaEn, registradaEn, revisadaPor, revisadaEn, motivoRechazo | `capturedAt`, `registeredAt`, `reviewedBy`, `reviewedAt`, `rejectionReason` |
+| fotos, fotoHash | `photos`, `hash` y `perceptualHash` |
+| Panel (`/api/panel`) | `GET /dashboard` (`actualProgress`, `plannedProgress`, `deviationPoints`, `deviationDays`, `curve`, `lateWorkItems`, `statuses`) |
+| `/proyecto`, `/evidencias` | `GET /projects/current`, `GET /evidences?status=&workItemId=` |
+| `PATCH /evidencias/:id` | `PATCH /evidences/{id}` (probee-revision) |
+| rol `auditor`, `revisor`, `mandante` | `Role.AUDITOR`, `Role.REVIEWER`, `Role.CLIENT`; headers `X-Role` y `X-Name` |
+| error `{ error, campo }` | `{ error, field }` con mensaje en español |
+
+Los valores de enums se conservan en español como datos: `cumple`, `observado`, `no_ejecutado`, `pendiente`, `verificada`, `rechazada`, `cumplida`, `observada`, `en_revision`, `atrasada`, y las banderas `foto_repetida`, `fuera_de_zona`, `foto_antigua`, `sin_ubicacion`.
+
+## Modelo de datos
+
+Entidades: `Proyecto`, `Zona`, `Partida`, `Evidencia` y `FotoEvidencia`.
+
+Cambio frente al documento original: una evidencia tiene un arreglo de fotos (decisión 3 a).
+
+```
+FotoEvidencia { url, hash (SHA-256 hex), hashPerceptual, lat|null, lon|null, capturadaEn (ISO 8601) }
+Evidencia {
+  id, partidaId, auditor, fotos[1..3],
+  resultado: cumple | observado | no_ejecutado,
+  criteriosOk[], comentario (máx. 200),
+  banderas[]: foto_repetida | fuera_de_zona | foto_antigua | sin_ubicacion  (por foto, unidas en la evidencia)
+  estado: pendiente | verificada | rechazada,
+  registradaEn, revisadaPor?, revisadaEn?, motivoRechazo?
+}
+```
+
+Proyecto: `id`, `nombre`, `hoySimulado` (por defecto 2026-12-18), geocerca (`lat`, `lon`, `radioM` por defecto 150). Zona: `id`, `nombre`, rectángulo en el SVG. Partida: `id`, `zonaId`, `nombre`, `pesoPct` (suman 100), `fechaPlan`, `criterios[2..3]`.
+
+El estado de una partida no se guarda: se calcula (RN-2).
+
+## Reglas de negocio
+
+- **RN-1.** Evidencia vigente: la última `verificada` por fecha de captura.
+- **RN-2.** Estado de partida, en orden: `cumplida` (vigente con Cumple), `observada` (vigente con Observado), `en_revision` (existe una `pendiente`), `atrasada` (fecha del plan anterior a hoy), `pendiente` (fecha del plan hoy o posterior). Una vigente `no_ejecutado` no es cumplida ni observada: la partida cae a atrasada o pendiente según la fecha.
+- **RN-3.** Avance real: suma de pesos de partidas `cumplida`. Avance del plan a una fecha: suma de pesos de partidas con fecha del plan igual o anterior.
+- **RN-4.** Desviación en puntos = real menos plan (negativo es atraso).
+- **RN-5.** Desviación en días: para cada partida con fecha del plan igual o anterior a hoy, desvío = fecha de verificación menos fecha del plan si está `cumplida`, u hoy menos fecha del plan si no. D = Σ(pᵢ·dᵢ) / Σpᵢ. Con la semilla, D = 70 / 59 = 1,2 días.
+- **RN-6.** Banderas al guardar: `foto_repetida` (misma huella en otra evidencia capturada antes o a la misma hora; se marca la posterior; además se compara la huella perceptual), `fuera_de_zona` (distancia al centro mayor que el radio), `foto_antigua` (más de 24 h entre `capturadaEn` y `registradaEn`), `sin_ubicacion` (lat o lon nula).
+- **RN-7.** Distancia por Haversine con R = 6.371.000 m.
+- **RN-8.** Una bandera no bloquea el guardado: la evidencia queda `pendiente` y se destaca en Revisión.
+- **RN-9.** Una evidencia `rechazada` no es vigente.
+
+Decisiones sobre fechas y reloj:
+- `foto_antigua` compara solo relojes reales: `capturadaEn` contra la hora real del servidor al guardar (`registradaEn`).
+- La fecha de verificación usada en RN-5 y en la curva es `hoySimulado`, no la fecha real, para que T5 y el panel se comporten igual cualquier día.
+- Las funciones de reglas reciben el "ahora" como parámetro y no leen el reloj.
+
+Semáforo por recinto (RF-1, completado): rojo si alguna partida está atrasada; si no, amarillo si alguna está observada o en revisión; si no, verde si hay al menos una cumplida; en los demás casos, gris.
+
+Panel: la lista de atrasadas (RF-10) muestra solo partidas con estado `atrasada`, ordenadas por días de atraso. La desviación en días sí considera a todas las partidas vencidas (RN-5). La curva grafica el plan por `fechaPlan` y el real por fecha de verificación de cada partida cumplida.
+
+## Datos semilla y errores sembrados
+
+Los de la sección 5 del documento original, sin cambios. Con hoy 2026-12-18: plan 59%, real 27%, desviación de 32 puntos. Hallazgos sembrados: foto repetida (E6), fuera de zona (E5), foto antigua (E7), observada por calidad (E4) y atrasadas sin evidencia (P04, P06, P11). Las evidencias E1 a E3 llevan fecha de verificación 10, 12 y 14 de diciembre.
+
+## Criterios de aceptación
+
+### Backend
+- [x] T1: panel con la semilla da plan 59%, real 27%, desviación de −32 puntos y 1,2 días.
+- [x] T2: estados de la semilla. Cumplidas P01, P05, P13. En revisión P03, P07, P08, P09. Atrasadas P04, P06, P11. Pendientes P02, P10, P12, P14, P15.
+- [x] T3: banderas de la semilla. E5 `fuera_de_zona`, E6 `foto_repetida`, E7 `foto_antigua`; E1 a E4 sin banderas.
+- [x] T9: Haversine entre dos puntos a 100 m difiere en 1 m o menos.
+- [ ] T5 (servidor): confirmar una evidencia Cumple de P04 sube el real de 27% a 34% y P04 deja de estar atrasada.
+- [ ] T6: rechazar sin motivo responde `400` con mensaje en español y no cambia nada.
+- [ ] T7: la misma foto en otra partida produce `foto_repetida`.
+- [ ] T8: ubicación nula se guarda con `sin_ubicacion` y el flujo continúa.
+- [ ] El servidor recalcula el hash y las banderas, sin confiar en el cliente.
+- [ ] Un rol sin permiso recibe 403 (Mandante no puede crear, confirmar ni rechazar; solo el Revisor confirma o rechaza).
+- [x] `POST /seed/reset` responde 404 salvo con `ENABLE_DEMO_RESET=true`.
+- [x] Variables de entorno sin secretos en el código.
+
+### Frontend
+- [ ] RF-1 y RF-2: plano SVG con semáforo y chip de estado con palabra; el color cambia al guardar o confirmar.
+- [ ] RF-3 a RF-7: Auditar completo; registro en 60 s o menos y 5 toques o menos tras elegir la partida.
+- [ ] RF-8 a RF-11: panel con 59% plan, 27% real, 32 puntos, gráfico y filtro por recinto.
+- [ ] RF-12 a RF-14: revisión con foto, distancia y banderas; segunda confirmación si hay banderas; rechazo exige motivo.
+- [ ] RF-15 y T10: informe imprimible que cabe en dos páginas A4.
+- [ ] Todo funciona desde 360 px, texto de 16 px o más, botones de 48 px o más, estado vacío, de carga y de error en cada pantalla.
+- [ ] Navegación inferior en celular y barra lateral en escritorio.
+- [ ] Funciona en Safari de iOS y Chrome de Android recientes.
+
+### Infraestructura
+- [ ] Cada repo levanta en la EC2 con `./scripts/docker-up.sh up -d --build` y el sitio responde por HTTPS en el subdominio.
+- [ ] En producción no corre LocalStack y las fotos se guardan en S3 real.
+- [ ] La cámara y la ubicación funcionan en un celular real sobre ese HTTPS.
+- [ ] Solo Caddy expone puertos al exterior.
+
+## MVP
+
+Desarrollos `probee-base`, `probee-auditar` y `probee-revision`, desplegados en la EC2 con Caddy. Es lo que permite registrar, revisar y ver el panel.
+
+## Desarrollo completo
+
+Se suma `probee-informe` (informe imprimible) y, si sobra tiempo y en este orden, los extras: verificación por visión por computador que solo sugiere, carga de plano propio y rol de auditor externo.
+
+## Desarrollos
+
+1. `probee-base`: modelo, migraciones, semilla, reglas (T1, T2, T3, T9), endpoints de lectura, roles por header, `DataSource` y pantallas Plano y Panel.
+2. `probee-auditar`: captura de fotos, huellas, ubicación y `POST /evidencias`.
+3. `probee-revision`: revisión, confirmar y rechazar.
+4. `probee-informe`: informe imprimible.
+5. Despliegue en EC2 con Caddy (su rama o dentro de `probee-base`, por decidir).
+
+## Decisiones
+- 2026-12-18 — El nombre final es probee; "Visado" no se usa.
+- 2026-12-18 — Backend FastAPI con Postgres y S3 (LocalStack local) en lugar de Supabase; Next solo frontend con proxy. Reglas en Python con pytest.
+- 2026-12-18 — Una evidencia lleva de 1 a 3 fotos (arreglo `fotos`), con ubicación, hora y huella por foto.
+- 2026-12-18 — `foto_antigua` usa relojes reales; la fecha de verificación y los cálculos de plan usan `hoySimulado`; las reglas reciben el "ahora" por parámetro.
+- 2026-12-18 — Semáforo completado: rojo, amarillo, verde si hay al menos una cumplida, gris en el resto.
+- 2026-12-18 — La lista de atrasadas muestra solo estado `atrasada`; P03 (en revisión) cuenta en la desviación en días.
+- 2026-12-18 — Una vigente `no_ejecutado` no es cumplida ni observada.
+- 2026-12-18 — Roles por header con 403 en el backend; se ajusta al login más adelante.
+- 2026-12-18 — `POST /seed/reset` solo con `ENABLE_DEMO_RESET=true`.
+- 2026-12-18 — Se suma huella perceptual (dHash, Pillow, en el servidor) a la huella SHA-256 para `foto_repetida`; el hash se calcula sobre el archivo ya reducido.
+- 2026-12-18 — Captura con `input capture="environment"` en vez de `getUserMedia`.
+- 2026-12-18 — Todo se instala en una EC2, cada repo con su propio compose. Caddy (perfil `prod`) hace de proxy HTTPS y solo él publica puertos; LocalStack (perfil `local`) no se levanta en producción, donde se usa S3 real con rol de IAM. Dominio en Route 53.
+
+- 2026-12-18 — Nomenclatura: código, base de datos y API en inglés; textos de interfaz y valores de datos en español (ver sección Nomenclatura). Espaciado semántico en todo el código.
+- 2026-12-18 — El plano usa `left`, `top`, `width`, `height` y viewBox 100×88, con nombres de recinto de 4,6 unidades (16 px en 360 px de ancho).
+- 2026-12-18 — En `probee-base` el navegador habla con route handlers de Next (`/api/*`) que reenvían al backend; no hay CORS en el navegador. `NEXT_PUBLIC_DATA_SOURCE` elige `http` o `memory`.
+- 2026-12-18 — El botón Auditar de RF-2 se agrega en `probee-auditar`, cuando exista la pantalla.
+- 2026-12-18 — Para RN-5 la fecha de verificación es `reviewedAt` (fecha UTC). Al confirmar (probee-revision) `reviewedAt` se guardará con la fecha de `simulatedToday` y la hora real.
+
+- 2026-12-18 — Rediseño visual: sistema de tokens y componentes de `pia-jira-frontend` (Inter, tokens semánticos, navy y azul de marca), espacio de trabajo claro para uso en terreno y sidebar oscura colapsable. Librerías: `lucide-react`, `recharts`, `class-variance-authority`, `react-zoom-pan-pinch`, `@fontsource-variable/inter`.
+- 2026-12-18 — El plano es una planta arquitectónica dibujada en SVG (muros, butacas en arco, escenario, puertas, cotas, rótulo), con pines por partida y zoom táctil. El plano usa viewBox 1000×712 y los recintos de la semilla se ajustaron a esas coordenadas.
+- 2026-12-18 — El menú muestra Plano y Panel a todos los roles; Auditar, Revisión e Informe aparecen como "Pronto" hasta sus desarrollos.
+- 2026-12-18 — Las fotos de evidencia de la semilla son SVG de relleno en `public/seed-photos`, a reemplazar por fotos reales.
+
+- 2026-12-18 — Sidebar y topbar copiadas de `pia-jira-frontend` y adaptadas: marca y colapso a riel, bloques con divisores, Buscar (⌘K) y Notificaciones, Menú, Otros (Ayuda con la lectura de estados), usuario con "Cambiar rol"; topbar con breadcrumb (proyecto / sección), indicadores (datos en vivo o de ejemplo, evidencias por revisar, fecha simulada), hoja de notificaciones móvil y barra de progreso de navegación. Se omitió el selector de tema (el espacio de trabajo es claro) y el menú de administración.
+- 2026-12-18 — Las notificaciones muestran las evidencias pendientes con banderas u observadas. La búsqueda ⌘K lista páginas disponibles y partidas; elegir una partida abre `/plan?workItem=<id>` con el recinto y la partida seleccionados.
+
+- 2026-12-18 — La pantalla Plano tiene una sidebar secundaria (hueco `SecondarySidebarSlot` del shell, alimentado por un portal) pegada a la principal, de borde a borde en alto. Muestra el árbol Proyecto > Planta general > recintos con cantidad de partidas, buscador y "Nuevo plano" (deshabilitado). El plano creado hoy es uno solo, derivado del proyecto.
+- 2026-12-18 — Barra de controles de Plano copiada de los tickets de `pia-jira`: búsqueda, selector de recinto, filtro por estado, orden y alternador de vistas Plano (ícono de dashboard) y Kanban (ícono de capas). Buscar, recinto, filtro y orden se aplican a ambas vistas; en el plano atenúan los pines que no coinciden.
+- 2026-12-18 — Kanban por estado de partida (Pendiente, Atrasada, En revisión, Observada, Cumplida). Tocar una tarjeta abre la partida en la vista Plano.
+
+- 2026-12-18 — Se eliminó la sección de detalle del recinto bajo el plano. Elegir un pin del plano o una tarjeta del kanban abre la misma modal de detalle de la partida (estado, fecha del plan, peso, recinto, criterios, y cada evidencia con fotos, distancia al centro de la obra, banderas y datos de revisión). Tocar un recinto del plano solo lo marca y filtra; tocar de nuevo lo desmarca.
+
+- 2026-12-18 — La tarjeta "Planta general" alterna entre vista Plana y vista 3D con un selector en su encabezado. La 3D usa Three.js (`three`, `@react-three/fiber`, `@react-three/drei`) con muros extruidos, escenario, butacas instanciadas, acceso, cabina y salidas; recintos teñidos por estado; órbita con mouse o táctil. Las etiquetas y los pines son HTML propio proyectado cada frame (no `Html` de drei, que provocaba errores de React al desmontar). El modelo se carga bajo demanda.
+
+## Pendientes
+- Nombre del subdominio y de la zona en Route 53 (valor de `PUBLIC_DOMAIN`).
+- Nombre y región del bucket S3 de producción, y el rol de IAM de la instancia con permiso sobre ese bucket.
