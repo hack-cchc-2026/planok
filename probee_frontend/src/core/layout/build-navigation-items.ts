@@ -7,6 +7,7 @@ import {
   FileText,
   FolderKanban,
   LayoutDashboard,
+  ListChecks,
   Map,
   Receipt,
 } from "lucide-react";
@@ -23,6 +24,7 @@ interface NavDefinition extends NavItem {
 const NAV_DEFINITIONS: NavDefinition[] = [
   { label: "Plano", href: "/plan", icon: Map, isAvailable: true, module: "plan", action: "read" },
   { label: "Proyectos", href: "/projects", icon: FolderKanban, isAvailable: true, module: "plan", action: "read" },
+  { label: "Criterios", href: "/criteria", icon: ListChecks, isAvailable: true, module: "plan", action: "read" },
   { label: "Panel", href: "/dashboard", icon: LayoutDashboard, isAvailable: true, module: "dashboard", action: "read" },
   { label: "Auditar", href: "/audit", icon: Camera, isAvailable: true, module: "evidence", action: "write" },
   { label: "Revisión", href: "/review", icon: ClipboardCheck, isAvailable: true, module: "review", action: "read" },
