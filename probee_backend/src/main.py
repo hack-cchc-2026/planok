@@ -20,6 +20,7 @@ from src.core.exceptions.unauthorized_exception_handler import (
     unauthorized_exception_handler,
 )
 from src.core.lifespan import lifespan
+from src.core.middlewares.activity_log_middleware import ActivityLogMiddleware
 from src.router import api_router
 
 
@@ -30,6 +31,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    app.add_middleware(ActivityLogMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
