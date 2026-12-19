@@ -9,8 +9,11 @@ import { useDashboardData } from "../hooks";
 import { buildFindings, calculateZoneProgress, filterLateWorkItems } from "../lib";
 import { FindingsCard } from "./FindingsCard";
 import { LateWorkItemsCard } from "./LateWorkItemsCard";
+import { ActualProgressCard } from "./ActualProgressCard";
+import { DelayCard } from "./DelayCard";
+import { DeviationCard } from "./DeviationCard";
 import { ProgressCurveChart } from "./ProgressCurveChart";
-import { SummaryCard } from "./SummaryCard";
+import { StatusDonutCard } from "./StatusDonutCard";
 import { ZoneProgressCard } from "./ZoneProgressCard";
 
 export function DashboardView() {
@@ -59,16 +62,21 @@ export function DashboardView() {
   const lateWorkItems = filterLateWorkItems(dashboard.lateWorkItems, selectedZoneId);
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-6 p-4 md:p-8">
+    <div className="flex w-full flex-col gap-6 px-4 py-4 md:px-6 md:py-6">
 
-      <SummaryCard dashboard={dashboard} />
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <ProgressCurveChart curve={dashboard.curve} today={overview.project.simulatedToday} />
-        <ZoneProgressCard zoneProgress={zoneProgress} />
+      <div className="grid gap-6 md:grid-cols-3">
+        <ActualProgressCard dashboard={dashboard} />
+        <DeviationCard dashboard={dashboard} />
+        <DelayCard dashboard={dashboard} />
       </div>
-
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2">
+          <ProgressCurveChart curve={dashboard.curve} today={overview.project.simulatedToday} />
+        </div>
+        <StatusDonutCard statuses={dashboard.statuses} />
+      </div>
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <ZoneProgressCard zoneProgress={zoneProgress} />
         <FindingsCard findings={findings} />
         <LateWorkItemsCard
           lateWorkItems={lateWorkItems}

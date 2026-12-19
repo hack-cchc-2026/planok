@@ -37,7 +37,7 @@ export function PlanTreeRow({
           "group flex min-h-[44px] items-center gap-2 rounded-xl pr-2 transition-colors duration-150",
           depth === 0 ? "pl-1" : "pl-1.5",
           isSelected
-            ? "bg-brand-600 text-white shadow-button-brand"
+            ? "bg-accent/15 text-accent shadow-[inset_0_1px_0_0_rgb(var(--line)/0.08)]"
             : "text-content hover:bg-hover/[0.06]",
         )}
       >
@@ -50,7 +50,7 @@ export function PlanTreeRow({
           className={cn(
             "flex h-7 shrink-0 items-center justify-center rounded-md outline-none focus-visible:outline-2 focus-visible:outline-accent",
             hasChildren ? "w-6" : "w-0.5",
-            isSelected ? "text-white/80" : "text-content-faint",
+            isSelected ? "text-accent" : "text-content-faint",
             !hasChildren && "invisible",
           )}
         >
@@ -69,7 +69,7 @@ export function PlanTreeRow({
             className={cn(
               "truncate text-sm",
               isSelected
-                ? "font-semibold text-white"
+                ? "font-semibold text-accent"
                 : isAncestor
                   ? "font-semibold text-accent"
                   : "font-medium text-content-strong",
@@ -82,7 +82,7 @@ export function PlanTreeRow({
         <span
           className={cn(
             "tabular min-w-[1.5rem] rounded-full px-1.5 py-0.5 text-center text-[0.6875rem] font-semibold",
-            isSelected ? "bg-white/25 text-white" : "bg-hover/[0.07] text-content-muted",
+            isSelected ? "bg-accent/15 text-accent" : "bg-hover/[0.07] text-content-muted",
           )}
         >
           {node.count}
