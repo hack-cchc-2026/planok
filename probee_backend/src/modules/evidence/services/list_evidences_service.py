@@ -1,7 +1,10 @@
+from datetime import datetime, timezone
+
 from src.modules.evidence.repositories.list_evidences_repository import (
     ListEvidencesRepository,
 )
 from src.shared.enums.evidence_status_enum import EvidenceStatus
+from src.shared.helpers.files.resolve_photo_urls_helper import resolve_photo_urls
 from src.shared.schemas.evidence_schema import EvidenceSchema
 
 
@@ -17,4 +20,8 @@ class ListEvidencesService:
     ) -> list[EvidenceSchema]:
         evidences = await self.list_evidences_repository.execute(tenant_id, status, work_item_id)
 
-        return [EvidenceSchema.model_validate(evidence) for evidence in evidences]
+        now = datetime.now(timezone.utc)
+        return [
+            resolve_photo_urls(EvidenceSchema.model_validate(evidence), tenant_id, now)
+            for evidence in evidences
+        ]
