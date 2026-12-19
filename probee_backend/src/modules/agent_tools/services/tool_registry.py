@@ -52,7 +52,13 @@ from src.modules.project.repositories.find_work_item_by_id_repository import Fin
 from src.modules.project.repositories.list_projects_repository import ListProjectsRepository
 from src.modules.project.repositories.list_work_items_repository import ListWorkItemsRepository
 from src.modules.project.repositories.list_zones_repository import ListZonesRepository
+from src.modules.payment.repositories.find_payment_statement_repository import FindPaymentStatementRepository
+from src.modules.payment.repositories.list_payment_statements_repository import ListPaymentStatementsRepository
+from src.modules.payment.services.find_payment_project_service import FindPaymentProjectService
+from src.modules.payment.services.get_payment_statement_service import GetPaymentStatementService
+from src.modules.payment.services.list_payment_statements_service import ListPaymentStatementsService
 from src.modules.project.services.get_project_overview_service import GetProjectOverviewService
+from src.shared.helpers.project.hide_contract_amounts_helper import can_see_amounts
 from src.modules.project.services.resolve_default_project_service import ResolveDefaultProjectService
 from src.modules.report.services.get_report_service import GetReportService
 from src.modules.stored_file.repositories.find_stored_file_repository import (
@@ -248,7 +254,7 @@ class CreateEvidenceToolInput(ProjectInput):
     comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
     photos: list[PhotoToolInput] = Field(min_length=1, max_length=MAX_PHOTOS_PER_EVIDENCE)
     media: list[MediaToolInput] = Field(default_factory=list, max_length=MAX_MEDIA_PER_EVIDENCE, description="Videos o audios opcionales que respaldan la evidencia")
-    progress_pct: float | None = Field(default=None, alias="progressPct", ge=1, le=100, description="Si el proyecto se paga por avance parcial y la evidencia cumple: % de la partida que se ve ejecutado (1 a 100)")
+    progress_pct: float | None = Field(default=None, alias="progressPct", ge=0, le=100, description="Solo si el proyecto paga por avance parcial (opcional): % de la partida que se ve ejecutado, de 0 a 100. Si falta y cumple, vale 100")
 
 
 class UpdateEvidenceToolInput(ProjectInput):
@@ -268,6 +274,11 @@ class ReviewEvidenceToolInput(ProjectInput):
     evidence_id: str = Field(alias="evidenceId", min_length=1, max_length=50)
     decision: str = Field(pattern="^(confirmar|rechazar)$", description="confirmar o rechazar")
     rejection_reason: str | None = Field(default=None, alias="rejectionReason", max_length=500, description="Obligatorio al rechazar")
+    progress_pct: float | None = Field(default=None, alias="progressPct", ge=0, le=100, description="Opcional al confirmar, solo si el proyecto paga por avance parcial: % de la partida que se ve ejecutado")
+
+
+class PaymentStatementInput(ProjectInput):
+    number: int = Field(ge=1, description="Número del estado de pago en el proyecto (1, 2, 3…)")
 
 
 class DocumentIdInput(BaseModel):
@@ -442,7 +453,7 @@ async def get_project_overview(context: ToolContext, args: BaseModel) -> dict:
         FindProjectRepository(context.session),
         ListZonesRepository(context.session),
         ListWorkItemsRepository(context.session),
-    ).execute(tenant_id, project.id, context.now)
+    ).execute(tenant_id, project.id, context.now, show_amounts=can_see_amounts(context.principal))
     dashboard = await GetDashboardService(
         FindProjectRepository(context.session),
         ListWorkItemsRepository(context.session),
@@ -665,7 +676,7 @@ async def review_evidence(context: ToolContext, args: BaseModel) -> dict:
         project.id,
         args.evidence_id,
         context.principal,
-        ReviewEvidenceSchema(status=decision, rejection_reason=args.rejection_reason),
+        ReviewEvidenceSchema(status=decision, rejection_reason=args.rejection_reason, progress_pct=args.progress_pct),
     )
     return {**project_info, "id": evidence.id, "status": evidence.status.value, "reviewedBy": evidence.reviewed_by}
 
@@ -687,6 +698,25 @@ async def update_evidence(context: ToolContext, args: BaseModel) -> dict:
         "comment": evidence.comment,
         "status": evidence.status,
     }
+
+
+async def list_payment_statements(context: ToolContext, args: BaseModel) -> dict:
+    project, project_info = await _resolve_project(context, args)
+    statements = await ListPaymentStatementsService(
+        FindPaymentProjectService(FindProjectRepository(context.session)),
+        ListPaymentStatementsRepository(context.session),
+    ).execute(context.principal.tenant_id, project.id)
+    return {**project_info, "paymentStatements": [_dump(statement) for statement in statements]}
+
+
+async def get_payment_statement(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, PaymentStatementInput)
+    project, project_info = await _resolve_project(context, args)
+    statement = await GetPaymentStatementService(
+        FindPaymentProjectService(FindProjectRepository(context.session)),
+        FindPaymentStatementRepository(context.session),
+    ).execute(context.principal.tenant_id, project.id, args.number)
+    return {**project_info, **_dump(statement)}
 
 
 async def list_documents(context: ToolContext, _: BaseModel) -> dict:
@@ -819,6 +849,8 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("upload_media", "Subir foto, video o audio", "Guarda una foto, un video (MP4, MOV, WEBM) o un audio (M4A, MP3, WAV, OGG) adjunto en el chat (parámetro file) y devuelve su fileId y los metadatos que traiga (ubicación GPS y fecha de captura) para georreferenciar la evidencia. Máximo 10 MB por foto, 40 MB por video y 15 MB por audio.", UploadMediaToolInput, upload_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE, meta={"openai/fileParams": ["file"]}),
     ToolDefinition("attach_evidence_media", "Adjuntar video o audio", "Agrega hasta 5 videos o audios a una evidencia pendiente. Solo quien la registró o quien puede revisar. Acepta projectId.", AttachEvidenceMediaToolInput, attach_evidence_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Hazlo solo si la persona lo pidió explícitamente. Para revisar, abre la evidencia con get_evidence y revisa fotos, banderas, videos y audios.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
+    ToolDefinition("list_payment_statements", "Listar estados de pago", "Estados de pago del proyecto con número, fecha de corte, estado (borrador, enviado, aprobado, observado) y totales en UF y en pesos. Se paga lo verificado con evidencias aprobadas; preparar y aprobar se hace en la web. Acepta projectId.", ProjectInput, list_payment_statements, ((Module.BUDGET, PermissionAction.READ),), module="budget", annotations=READ_ONLY),
+    ToolDefinition("get_payment_statement", "Ver estado de pago", "Detalle de un estado de pago por número: por partida, monto contratado, avance declarado y verificado, monto por verificar, acumulado, anterior y del período, con las evidencias aprobadas que lo respaldan; y el resumen con gastos generales, utilidades, neto, retención, IVA y total a pagar. Acepta projectId.", PaymentStatementInput, get_payment_statement, ((Module.BUDGET, PermissionAction.READ),), module="budget", annotations=READ_ONLY),
     ToolDefinition("list_documents", "Listar documentos", "Lista planos y documentos de la obra (PDF, DWG, DXF e imágenes).", NoInput, list_documents, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
     ToolDefinition("get_document", "Ver documento", "Datos de un documento: tipo, tamaño, enlace temporal y resumen (capas y entidades de DXF, versión de DWG, páginas de PDF).", DocumentIdInput, get_document, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
     ToolDefinition("upload_document", "Subir documento", "Guarda un plano o documento (PDF, DWG, DXF o imagen) en la obra, desde un adjunto o en base64.", UploadDocumentToolInput, upload_document, ((Module.PLAN, PermissionAction.WRITE),), is_write=True, module="plan", annotations=WRITE),
