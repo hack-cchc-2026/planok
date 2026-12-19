@@ -26,6 +26,7 @@ class CreateEvidenceRepository:
                 reviewed_by=evidence.reviewed_by,
                 reviewed_at=evidence.reviewed_at,
                 rejection_reason=evidence.rejection_reason,
+                progress_pct=evidence.progress_pct,
                 photos=[
                     EvidencePhoto(
                         tenant_id=tenant_id,

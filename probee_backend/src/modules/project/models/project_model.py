@@ -4,6 +4,7 @@ from sqlalchemy import Date, DateTime, Float, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.base_model import BaseModel
+from src.shared.enums.payment_mode_enum import PaymentMode
 from src.shared.enums.project_status_enum import ProjectStatus
 
 
@@ -32,6 +33,8 @@ class Project(BaseModel):
     owner_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     contractor_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     contract_mode: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # hito: la partida se paga completa al verificarse; parcial: se paga el último porcentaje verificado.
+    payment_mode: Mapped[str] = mapped_column(String(10), default=PaymentMode.MILESTONE.value, server_default="hito")
     geofence_lat: Mapped[float] = mapped_column(Float)
     geofence_lon: Mapped[float] = mapped_column(Float)
     geofence_radius_m: Mapped[float] = mapped_column(Float)

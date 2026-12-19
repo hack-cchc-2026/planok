@@ -11,6 +11,7 @@ from src.shared.helpers.evidence.get_utc_now_helper import get_utc_now
 from src.shared.schemas.project_command_schemas import CreateProjectSchema
 from src.shared.schemas.project_schema import ProjectSchema
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
+from src.shared.helpers.project.hide_contract_amounts_helper import contract_for
 
 router = APIRouter(tags=["project"])
 
@@ -25,4 +26,5 @@ async def create_project(
     principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.WRITE)),
     session: AsyncSession = Depends(get_session),
 ) -> ProjectSchema:
-    return await CreateProjectService(SaveProjectRepository(session)).execute(principal, request, get_utc_now())
+    project = await CreateProjectService(SaveProjectRepository(session)).execute(principal, request, get_utc_now())
+    return contract_for(project, principal)

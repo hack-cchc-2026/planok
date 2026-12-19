@@ -19,4 +19,5 @@ class CreateEvidenceInputSchema(ApiSchema):
     criteria_met: list[str] = Field(default_factory=list, max_length=10)
     comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
     photos: list[EvidencePhotoInputSchema] = Field(min_length=1, max_length=MAX_PHOTOS_PER_EVIDENCE)
+    progress_pct: float | None = None
 

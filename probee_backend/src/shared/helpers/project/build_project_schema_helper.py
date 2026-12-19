@@ -1,4 +1,5 @@
 from src.modules.project.models.project_model import Project
+from src.shared.enums.payment_mode_enum import PaymentMode
 from src.shared.enums.project_status_enum import ProjectStatus
 from src.shared.schemas.geofence_schema import GeofenceSchema
 from src.shared.schemas.project_contract_schema import ProjectContractSchema
@@ -30,4 +31,5 @@ def build_project_schema(project: Project) -> ProjectSchema:
             overhead_pct=project.overhead_pct,
             profit_pct=project.profit_pct,
         ),
+        payment_mode=PaymentMode(getattr(project, "payment_mode", None) or PaymentMode.MILESTONE.value),
     )

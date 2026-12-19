@@ -4,6 +4,7 @@ export type ModuleKey =
   | "review"
   | "dashboard"
   | "report"
+  | "budget"
   | "users"
   | "assistant"
   | "mcp";

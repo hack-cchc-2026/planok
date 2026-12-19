@@ -15,3 +15,6 @@ export const MEMORY_IMPORT_MESSAGE
 
 export const MEMORY_PLAN_SHEET_MESSAGE
   = "Cargar y editar láminas del plano requiere conexión con el servidor.";
+
+export const MEMORY_PAYMENT_MESSAGE
+  = "Preparar estados de pago requiere conexión con el servidor.";

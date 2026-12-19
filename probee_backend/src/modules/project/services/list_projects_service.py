@@ -3,6 +3,7 @@ from datetime import datetime
 from src.modules.evidence.repositories.list_evidences_repository import ListEvidencesRepository
 from src.modules.project.repositories.list_projects_repository import ListProjectsRepository
 from src.modules.project.repositories.list_work_items_repository import ListWorkItemsRepository
+from src.shared.enums.payment_mode_enum import PaymentMode
 from src.shared.enums.project_status_enum import ProjectStatus
 from src.shared.helpers.evidence.get_utc_now_helper import get_utc_now
 from src.shared.helpers.project.basis_points_to_percent_helper import basis_points_to_percent
@@ -56,6 +57,7 @@ class ListProjectsService:
                     work_item_count=len(work_items),
                     actual_progress=basis_points_to_percent(actual_bp),
                     planned_progress=basis_points_to_percent(planned_bp),
+                    payment_mode=PaymentMode(getattr(project, "payment_mode", None) or PaymentMode.MILESTONE.value),
                 )
             )
 

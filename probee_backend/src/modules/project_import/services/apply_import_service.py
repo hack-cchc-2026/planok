@@ -22,6 +22,7 @@ from src.shared.helpers.project.build_project_schema_helper import build_project
 from src.shared.helpers.project.ensure_project_is_draft_helper import ensure_project_is_draft
 from src.shared.helpers.project.normalize_project_address_helper import normalize_project_address
 from src.shared.helpers.project.validate_project_dates_helper import validate_project_dates
+from src.shared.helpers.project.hide_contract_amounts_helper import can_see_amounts
 from src.shared.schemas.import_proposal_schemas import ApplyImportSchema
 from src.shared.schemas.import_read_schemas import BudgetReadSchema
 from src.shared.schemas.project_schema import ProjectSchema
@@ -119,6 +120,7 @@ class ApplyImportService:
         project.start_date = data.start_date
         project.end_date = data.end_date
         project.cutoff_date = data.cutoff_date
+        previous_uf_value = project.uf_value
         for field in CONTRACT_FIELDS:
             setattr(project, field, getattr(data, field))
 
@@ -128,11 +130,17 @@ class ApplyImportService:
         budget_file = pick_latest_documents([(document.doc_type, stored_file) for document, stored_file in rows]).get(
             ProjectDocumentType.BUDGET
         )
+        budget = None
         if budget_file is not None:
             budget_data = await self.storage.load(budget_file.storage_key)
             budget = await asyncio.to_thread(read_budget_workbook, budget_data, budget_file.filename)
             if budget is not None:
                 chapters, items = _budget_models(tenant_id, project_id, budget)
+        if not can_see_amounts(principal):
+            # Quien no ve montos recibió la propuesta sin el valor de la UF: se toma del presupuesto
+            # (o se mantiene el que había), no se borra.
+            parameters_uf = budget.parameters.uf_value if budget is not None else None
+            project.uf_value = parameters_uf if parameters_uf is not None else previous_uf_value
 
         work_items = [
             WorkItem(

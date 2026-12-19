@@ -62,6 +62,15 @@ MODULE_CATALOG: dict[Module, dict] = {
             PermissionAction.WRITE: "Permitir que el agente externo registre o cambie datos",
         },
     },
+    Module.BUDGET: {
+        "label": "Presupuesto y pagos",
+        "description": "Precios, montos y estados de pago de cada proyecto. Sin este permiso se ven avances y pesos, nunca montos.",
+        "actions": {
+            PermissionAction.READ: "Ver precios, montos y estados de pago",
+            PermissionAction.WRITE: "Preparar y enviar estados de pago, y elegir el modo de pago",
+            PermissionAction.APPROVE: "Aprobar u observar estados de pago (mandante)",
+        },
+    },
 }
 
 ALL_MODULES: list[str] = [module.value for module in Module]

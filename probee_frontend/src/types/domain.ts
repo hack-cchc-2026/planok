@@ -1,5 +1,5 @@
+import type { PaymentMode } from "./payment";
 import type { WorkItemKind } from "./project-import";
-
 
 export type Result = "cumple" | "observado" | "no_ejecutado";
 
@@ -26,6 +26,7 @@ export type ModuleKey =
   | "review"
   | "dashboard"
   | "report"
+  | "budget"
   | "users"
   | "assistant"
   | "mcp";
@@ -73,6 +74,8 @@ export interface ProjectSummary {
   address?: string | null;
   startDate?: string | null;
   endDate?: string | null;
+  /** Cómo se pagan las partidas en los estados de pago. */
+  paymentMode?: PaymentMode;
 }
 
 /** Proyecto en la lista de la organización, con lo que muestra su tarjeta. */
@@ -100,6 +103,7 @@ export interface ProjectChanges {
   endDate?: string | null;
   cutoffDate?: string | null;
   status?: ProjectStatus;
+  paymentMode?: PaymentMode;
 }
 
 export interface Project extends ProjectSummary {
@@ -186,6 +190,8 @@ export interface Evidence {
   reviewedBy: string | null;
   reviewedAt: string | null;
   rejectionReason: string | null;
+  /** % de la partida que se vio ejecutado; solo en proyectos que pagan por avance parcial. */
+  progressPct?: number | null;
 }
 
 export interface EvidenceFilters {
@@ -283,10 +289,14 @@ export interface EvidenceDraft {
   criteriaMet: string[];
   comment: string;
   photos: PreparedPhoto[];
+  /** Obligatorio si el proyecto paga por avance parcial (1 a 100). */
+  progressPct?: number | null;
 }
 
 export interface EvidenceReviewRequest {
   evidenceId: string;
   status: EvidenceStatus;
   rejectionReason?: string;
+  /** Al confirmar en un proyecto que paga por avance parcial: % de la partida (0 a 100). */
+  progressPct?: number | null;
 }
