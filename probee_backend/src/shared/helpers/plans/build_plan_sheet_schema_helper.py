@@ -37,6 +37,11 @@ def build_plan_sheet_schema(
         source_file_id=sheet.source_file_id,
         source_page=sheet.source_page,
         layers=[build_sheet_layer_schema(layer, now) for layer in layers if layer.sheet_id == sheet.id],
-        zones=[ZoneSchema.model_validate(zone) for zone in zones if zone.sheet_id == sheet.id],
+        # Por nombre: "DEPTO X01" antes que "DEPTO X02", sin importar el orden en que se dibujaron.
+        zones=[
+            ZoneSchema.model_validate(zone)
+            for zone in sorted(zones, key=lambda zone: zone.name)
+            if zone.sheet_id == sheet.id
+        ],
         proposed_zones=[ProposedZoneSchema.model_validate(zone) for zone in sheet.proposed_zones or []],
     )
