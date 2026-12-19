@@ -3,50 +3,50 @@
     "id": "z-access",
     "name": "Acceso",
     "floorPlan": {
-      "left": 35,
-      "top": 62,
-      "width": 30,
-      "height": 22
+      "left": 370,
+      "top": 534,
+      "width": 260,
+      "height": 118
     }
   },
   {
     "id": "z-stalls",
     "name": "Platea",
     "floorPlan": {
-      "left": 2,
-      "top": 24,
-      "width": 96,
-      "height": 34
+      "left": 80,
+      "top": 222,
+      "width": 840,
+      "height": 292
     }
   },
   {
     "id": "z-stage",
     "name": "Escenario",
     "floorPlan": {
-      "left": 18,
-      "top": 2,
-      "width": 64,
-      "height": 18
+      "left": 200,
+      "top": 52,
+      "width": 600,
+      "height": 150
     }
   },
   {
     "id": "z-booth",
     "name": "Cabina técnica",
     "floorPlan": {
-      "left": 68,
-      "top": 62,
-      "width": 30,
-      "height": 22
+      "left": 650,
+      "top": 534,
+      "width": 270,
+      "height": 118
     }
   },
   {
     "id": "z-exits",
     "name": "Salidas de emergencia",
     "floorPlan": {
-      "left": 2,
-      "top": 62,
-      "width": 30,
-      "height": 22
+      "left": 80,
+      "top": 534,
+      "width": 270,
+      "height": 118
     }
   }
 ]
