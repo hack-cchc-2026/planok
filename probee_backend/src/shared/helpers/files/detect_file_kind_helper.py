@@ -1,3 +1,6 @@
+import io
+import zipfile
+
 from src.shared.enums.file_kind_enum import FileKind
 
 DXF_PROBE_BYTES = 4096
@@ -33,6 +36,17 @@ def _detect_media_kind(data: bytes) -> FileKind | None:
     return None
 
 
+def _is_xlsx(data: bytes) -> bool:
+    """Un XLSX es un ZIP con xl/workbook.xml adentro (un DOCX o un ZIP cualquiera no lo es)."""
+    if not data.startswith(b"PK\x03\x04"):
+        return False
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            return "xl/workbook.xml" in archive.namelist()
+    except zipfile.BadZipFile:
+        return False
+
+
 def detect_file_kind(data: bytes) -> FileKind | None:
     """Reconoce el tipo por su contenido (firma), sin confiar en el nombre ni en el tipo declarado."""
     if data.startswith(b"\xff\xd8\xff"):
@@ -45,6 +59,8 @@ def detect_file_kind(data: bytes) -> FileKind | None:
         return FileKind.GIF
     if data.startswith(b"%PDF-"):
         return FileKind.PDF
+    if _is_xlsx(data):
+        return FileKind.XLSX
     if data[:4] == b"AC10" and data[4:6].isdigit():
         return FileKind.DWG
     if data.startswith(b"AutoCAD Binary DXF") or _looks_like_ascii_dxf(data):
