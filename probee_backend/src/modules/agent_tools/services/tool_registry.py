@@ -245,10 +245,21 @@ class ListActivityToolInput(BaseModel):
 
 
 def _decode_base64(data: str) -> bytes:
+    """Acepta base64 estándar o URL-safe, con o sin prefijo data:...;base64, saltos de línea o relleno."""
+    text = data.strip()
+    if text.startswith("data:") and "," in text:
+        text = text.split(",", 1)[1]
+    text = "".join(text.split()).replace("-", "+").replace("_", "/")
+    text += "=" * (-len(text) % 4)
     try:
-        return base64.b64decode(data, validate=True)
+        decoded = base64.b64decode(text, validate=True)
     except (binascii.Error, ValueError) as error:
-        raise ToolError("El archivo en base64 no es válido") from error
+        raise ToolError(
+            "El archivo en base64 no es válido. Envía el contenido completo del archivo codificado en base64 en dataBase64"
+        ) from error
+    if not decoded:
+        raise ToolError("El archivo en base64 está vacío")
+    return decoded
 
 
 async def _file_id_from_input(
@@ -265,7 +276,10 @@ async def _file_id_from_input(
     if file_id:
         stored_file = await FindStoredFileRepository(context.session).execute(context.principal.tenant_id, file_id)
         if stored_file is None:
-            raise ToolError(f"No se encontró el archivo {file_id}")
+            raise ToolError(
+                f"No se encontró el archivo {file_id}. fileId debe ser el que devuelve upload_media; "
+                "los identificadores de adjuntos del chat no sirven. Sube el archivo con upload_media (dataBase64) y usa su fileId"
+            )
         return stored_file.id
     if not data_base64:
         raise ToolError("Indica fileId o dataBase64")
@@ -299,7 +313,10 @@ async def _media_file_id(context: ToolContext, media: MediaToolInput) -> str:
             or stored_file.category != FileCategory.EVIDENCE_MEDIA.value
             or FileKind(stored_file.kind) not in MEDIA_KINDS
         ):
-            raise ToolError(f"No se encontró el video o audio {media.file_id}. Súbelo antes con upload_media")
+            raise ToolError(
+                f"No se encontró el video o audio {media.file_id}. fileId debe ser el que devuelve upload_media; "
+                "los identificadores de adjuntos del chat no sirven. Súbelo antes con upload_media (dataBase64)"
+            )
         return stored_file.id
     if not media.data_base64:
         raise ToolError("Indica fileId o dataBase64 en cada video o audio")
