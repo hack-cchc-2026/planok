@@ -43,7 +43,7 @@ export function PlanMapView({
   };
 
   return (
-    <div className="flex min-w-0 flex-col pb-6">
+    <div className="flex min-w-0 shrink-0 flex-col pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6">
       <Card className="min-w-0">
         <CardHeader
           title="Planta general"

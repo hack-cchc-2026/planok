@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError, UNEXPECTED_ERROR_MESSAGE } from "../api";
+import { DATA_CHANGED_EVENT } from "../data-source/data-change-event";
 
 interface UseAsyncDataReturn<T> {
   data: T | null;
@@ -57,6 +58,14 @@ export function useAsyncData<T>(
       isCurrent = false;
     };
   }, [load, isEnabled, reloadCount]);
+
+  useEffect(() => {
+    const reloadOnChange = () => setReloadCount((count) => count + 1);
+
+    window.addEventListener(DATA_CHANGED_EVENT, reloadOnChange);
+
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, reloadOnChange);
+  }, []);
 
   const reload = useCallback(() => setReloadCount((count) => count + 1), []);
 

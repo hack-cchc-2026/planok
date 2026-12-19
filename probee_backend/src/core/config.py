@@ -18,6 +18,16 @@ class Settings(BaseSettings):
     cors_origins_raw: str = Field(alias="CORS_ORIGINS")
     enable_demo_reset: bool
 
+    storage_endpoint_url: str
+    storage_bucket: str
+    storage_region: str
+    storage_access_key: str
+    storage_secret_key: str
+    storage_timeout_seconds: int
+    storage_max_retries: int
+    max_photo_bytes: int
+    photo_url_prefix: str
+
     db_user: str
     db_password: str
     db_name: str
@@ -40,10 +50,9 @@ class Settings(BaseSettings):
     public_base_url: str
 
     # Archivos: "local" guarda en disco (storage_local_dir); "s3" usa el bucket con el rol de IAM.
+    # storage_bucket, storage_endpoint_url y storage_region (arriba) se usan con "s3".
     storage_backend: str = Field(pattern="^(local|s3)$")
     storage_local_dir: str
-    storage_bucket: str
-    storage_endpoint_url: str
     aws_region: str
 
     # Asistente: "bedrock" usa Amazon Bedrock (Converse) con el rol de IAM; "disabled" lo apaga.

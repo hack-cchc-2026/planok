@@ -22,10 +22,18 @@ from src.core.exceptions.not_found_exception import NotFoundException
 from src.modules.activity.repositories.list_activity_repository import ListActivityRepository
 from src.modules.activity.services.list_activity_service import ListActivityService
 from src.modules.dashboard.services.get_dashboard_service import GetDashboardService
-from src.modules.evidence.repositories.find_evidence_repository import FindEvidenceRepository
+from src.modules.evidence.repositories.find_evidence_by_id_repository import (
+    FindEvidenceByIdRepository,
+)
 from src.modules.evidence.repositories.list_evidences_repository import ListEvidencesRepository
 from src.modules.evidence.repositories.save_evidence_repository import SaveEvidenceRepository
-from src.modules.evidence.services.create_evidence_service import PHOTO_KINDS, CreateEvidenceService
+from src.modules.evidence.repositories.update_evidence_review_repository import (
+    UpdateEvidenceReviewRepository,
+)
+from src.modules.evidence.services.create_evidence_from_files_service import (
+    PHOTO_KINDS,
+    CreateEvidenceFromFilesService,
+)
 from src.modules.evidence.services.list_evidences_service import ListEvidencesService
 from src.modules.evidence.services.review_evidence_service import ReviewEvidenceService
 from src.modules.project.repositories.find_project_repository import FindProjectRepository
@@ -72,10 +80,8 @@ from src.shared.enums.module_enum import Module
 from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.enums.result_enum import Result
 from src.shared.helpers.files.build_stored_file_schema_helper import build_stored_file_schema
-from src.shared.schemas.evidence_command_schemas import (
-    CreateEvidenceInputSchema,
-    ReviewEvidenceInputSchema,
-)
+from src.shared.schemas.evidence_command_schemas import CreateEvidenceInputSchema
+from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 
 PermissionRequirement = tuple[Module, PermissionAction]
@@ -316,7 +322,7 @@ async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
             "photos": photos,
         }
     )
-    evidence = await CreateEvidenceService(
+    evidence = await CreateEvidenceFromFilesService(
         FindProjectRepository(context.session),
         ListWorkItemsRepository(context.session),
         ListEvidencesRepository(context.session),
@@ -335,16 +341,15 @@ async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
 
 async def review_evidence(context: ToolContext, args: BaseModel) -> dict:
     assert isinstance(args, ReviewEvidenceToolInput)
-    decision = EvidenceStatus.VERIFIED.value if args.decision == "confirmar" else EvidenceStatus.REJECTED.value
+    decision = EvidenceStatus.VERIFIED if args.decision == "confirmar" else EvidenceStatus.REJECTED
     evidence = await ReviewEvidenceService(
-        FindEvidenceRepository(context.session),
+        FindEvidenceByIdRepository(context.session),
         FindProjectRepository(context.session),
-        SaveEvidenceRepository(context.session),
+        UpdateEvidenceReviewRepository(context.session),
     ).execute(
-        context.principal,
         args.evidence_id,
-        ReviewEvidenceInputSchema(decision=decision, rejection_reason=args.rejection_reason),
-        context.now,
+        context.principal,
+        ReviewEvidenceSchema(status=decision, rejection_reason=args.rejection_reason),
     )
     return {"id": evidence.id, "status": evidence.status.value, "reviewedBy": evidence.reviewed_by}
 

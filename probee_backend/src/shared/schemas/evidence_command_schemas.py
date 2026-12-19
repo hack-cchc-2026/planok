@@ -1,6 +1,4 @@
 from datetime import datetime
-from typing import Literal
-
 from pydantic import Field
 
 from src.shared.constants.evidence_constants import MAX_COMMENT_LENGTH, MAX_PHOTOS_PER_EVIDENCE
@@ -22,7 +20,3 @@ class CreateEvidenceInputSchema(ApiSchema):
     comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
     photos: list[EvidencePhotoInputSchema] = Field(min_length=1, max_length=MAX_PHOTOS_PER_EVIDENCE)
 
-
-class ReviewEvidenceInputSchema(ApiSchema):
-    decision: Literal["verificada", "rechazada"]
-    rejection_reason: str | None = Field(default=None, max_length=500)

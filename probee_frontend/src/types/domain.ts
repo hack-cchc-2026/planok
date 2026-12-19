@@ -145,3 +145,27 @@ export interface Dashboard {
   lateWorkItems: LateWorkItem[];
   statuses: Record<string, WorkItemStatus>;
 }
+
+export interface PreparedPhoto {
+  id: string;
+  file: Blob;
+  previewUrl: string;
+  hash: string;
+  lat: number | null;
+  lon: number | null;
+  capturedAt: string;
+}
+
+export interface EvidenceDraft {
+  workItemId: string;
+  result: Result;
+  criteriaMet: string[];
+  comment: string;
+  photos: PreparedPhoto[];
+}
+
+export interface EvidenceReviewRequest {
+  evidenceId: string;
+  status: EvidenceStatus;
+  rejectionReason?: string;
+}

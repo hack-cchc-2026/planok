@@ -10,3 +10,7 @@ node_modules
 coverage
 README.md
 docker
+e2e
+playwright.config.ts
+test-results
+playwright-report

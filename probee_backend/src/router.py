@@ -8,8 +8,6 @@ from src.modules.tenant.routes.get_platform_integrations_router import (
 from src.modules.mcp.routes.mcp_connections_router import router as mcp_connections_router
 from src.modules.mcp.routes.mcp_router import router as mcp_router
 from src.modules.oauth.routes.oauth_router import router as oauth_router
-from src.modules.evidence.routes.create_evidence_router import router as create_evidence_router
-from src.modules.evidence.routes.review_evidence_router import router as review_evidence_router
 from src.modules.stored_file.routes.download_file_router import router as download_file_router
 from src.modules.stored_file.routes.list_documents_router import router as list_documents_router
 from src.modules.stored_file.routes.upload_document_router import router as upload_document_router
@@ -22,8 +20,15 @@ from src.modules.auth.routes.login_router import router as login_router
 from src.modules.dashboard.routes.get_dashboard_router import (
     router as get_dashboard_router,
 )
+from src.modules.evidence.routes.create_evidence_router import (
+    router as create_evidence_router,
+)
 from src.modules.evidence.routes.list_evidences_router import (
     router as list_evidences_router,
+)
+from src.modules.evidence.routes.read_photo_router import router as read_photo_router
+from src.modules.evidence.routes.review_evidence_router import (
+    router as review_evidence_router,
 )
 from src.modules.health.routes.check_health_router import router as health_router
 from src.modules.platform_admin.routes.create_platform_admin_router import (
@@ -87,6 +92,9 @@ api_router.include_router(get_me_router)
 api_router.include_router(list_tenant_modules_router)
 api_router.include_router(get_project_overview_router)
 api_router.include_router(list_evidences_router)
+api_router.include_router(create_evidence_router)
+api_router.include_router(read_photo_router)
+api_router.include_router(review_evidence_router)
 api_router.include_router(get_dashboard_router)
 api_router.include_router(list_users_router)
 api_router.include_router(create_user_router)
@@ -94,8 +102,6 @@ api_router.include_router(update_user_router)
 api_router.include_router(replace_user_permissions_router)
 api_router.include_router(reset_seed_router)
 api_router.include_router(list_activity_router)
-api_router.include_router(create_evidence_router)
-api_router.include_router(review_evidence_router)
 api_router.include_router(upload_document_router)
 api_router.include_router(list_documents_router)
 api_router.include_router(download_file_router)

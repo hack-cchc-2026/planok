@@ -32,10 +32,10 @@ class LocalStorageClient:
 
 class S3StorageClient:
     def __init__(self, bucket: str, region: str, endpoint_url: str | None):
-        import boto3
+        from src.shared.helpers.storage.build_storage_client_helper import build_storage_client
 
         self.bucket = bucket
-        self.client = boto3.client("s3", region_name=region, endpoint_url=endpoint_url or None)
+        self.client = build_storage_client()
 
     async def save(self, key: str, data: bytes, content_type: str) -> None:
         await asyncio.to_thread(
@@ -60,7 +60,7 @@ def get_storage_client() -> StorageClient:
     if _storage_client is None:
         if settings.storage_backend == "s3":
             _storage_client = S3StorageClient(
-                settings.storage_bucket, settings.aws_region, settings.storage_endpoint_url
+                settings.storage_bucket, settings.storage_region, settings.storage_endpoint_url
             )
         else:
             _storage_client = LocalStorageClient(settings.storage_local_dir)

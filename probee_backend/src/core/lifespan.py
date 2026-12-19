@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI
 
+from src.core.clients.storage_client import get_storage_client
 from src.core.config import settings
 from src.core.database import async_session_factory, engine
 from src.modules.platform_admin.repositories.count_platform_admins_repository import (
@@ -80,6 +81,9 @@ async def bootstrap_data() -> None:
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logging.basicConfig(level=settings.log_level.upper())
     logger.info("Starting %s v%s", settings.app_name, settings.app_version)
+
+    # Almacenamiento común (disco o S3) para fotos de evidencia, documentos y adjuntos.
+    app.state.storage_client = get_storage_client()
 
     try:
         await bootstrap_data()

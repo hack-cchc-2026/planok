@@ -1,6 +1,6 @@
 import type { Evidence, WorkItem, WorkItemStatus, Zone } from "@/types";
 
-import { STATUS_FILTER_ORDER } from "../../lib";
+import { STATUS_FILTER_ORDER } from "@/shared/lib/work-item-filters";
 import { KanbanColumn } from "./KanbanColumn";
 
 interface KanbanBoardProps {

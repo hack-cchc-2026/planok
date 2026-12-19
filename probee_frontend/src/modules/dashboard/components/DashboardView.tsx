@@ -3,7 +3,7 @@
 import { FolderOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { EmptyState, ErrorState, PageHeader, PageSkeleton } from "@/shared/ui";
+import { EmptyState, ErrorState, PageSkeleton } from "@/shared/ui";
 
 import { useDashboardData } from "../hooks";
 import { buildFindings, calculateZoneProgress, filterLateWorkItems } from "../lib";
@@ -60,10 +60,6 @@ export function DashboardView() {
 
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-6 p-4 md:p-8">
-      <PageHeader
-        title="Panel de avance"
-        description={`${overview.project.name}. Avance real contra la planificación, con la evidencia que lo respalda.`}
-      />
 
       <SummaryCard dashboard={dashboard} />
 

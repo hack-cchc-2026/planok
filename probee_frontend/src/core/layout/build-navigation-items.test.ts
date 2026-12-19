@@ -24,7 +24,8 @@ describe("resolveHomePath", () => {
   });
 
   it("returns null when no page is available", () => {
-    expect(resolveHomePath({ review: ["read"] })).toBeNull();
+    expect(resolveHomePath({ report: ["read"] })).toBeNull();
+    expect(resolveHomePath({ review: ["read"] })).toBe("/review");
     expect(resolveHomePath({})).toBeNull();
   });
 });

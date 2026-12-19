@@ -15,12 +15,15 @@ interface ErrorBody {
 export interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
+  /** Alias de body para cuerpos JSON (lo usan los data sources). */
+  json?: unknown;
   token?: string | null;
   onUnauthorized?: () => void;
 }
 
 export async function requestJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, token, onUnauthorized } = options;
+  const { method = "GET", token, onUnauthorized } = options;
+  const body = options.json !== undefined ? options.json : options.body;
   const headers: Record<string, string> = {};
 
   if (token)
