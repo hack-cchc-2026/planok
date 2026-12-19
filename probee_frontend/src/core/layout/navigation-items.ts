@@ -22,7 +22,7 @@ const REVIEW_ITEM: NavItem = {
   label: "Revisión",
   href: "/review",
   icon: ClipboardCheck,
-  isAvailable: false,
+  isAvailable: true,
 };
 const REPORT_ITEM: NavItem = { label: "Informe", href: "/report", icon: FileText, isAvailable: false };
 

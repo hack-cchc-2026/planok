@@ -88,3 +88,5 @@ export function useReviewDecision(evidence: Evidence) {
     reopen,
   };
 }
+
+export type ReviewDecision = ReturnType<typeof useReviewDecision>;
