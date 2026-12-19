@@ -23,3 +23,4 @@ from src.modules.oauth.models.oauth_authorization_code_model import (  # noqa: F
 from src.modules.oauth.models.oauth_client_model import OAuthClient  # noqa: F401
 from src.modules.oauth.models.oauth_refresh_token_model import OAuthRefreshToken  # noqa: F401
 from src.modules.stored_file.models.stored_file_model import StoredFile  # noqa: F401
+from src.modules.capture.models.capture_request_model import CaptureRequest  # noqa: F401

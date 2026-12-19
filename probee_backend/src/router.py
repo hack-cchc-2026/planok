@@ -20,6 +20,7 @@ from src.modules.auth.routes.login_router import router as login_router
 from src.modules.dashboard.routes.get_dashboard_router import (
     router as get_dashboard_router,
 )
+from src.modules.capture.routes.capture_router import router as capture_router
 from src.modules.evidence.routes.create_evidence_router import (
     router as create_evidence_router,
 )
@@ -94,6 +95,7 @@ api_router.include_router(list_tenant_modules_router)
 api_router.include_router(get_project_overview_router)
 api_router.include_router(list_evidences_router)
 api_router.include_router(create_evidence_router)
+api_router.include_router(capture_router)
 api_router.include_router(read_photo_router)
 api_router.include_router(review_evidence_router)
 api_router.include_router(get_dashboard_router)
