@@ -1,5 +1,6 @@
 "use client";
 
+import { useProjectSelectionContext } from "@/shared/lib/project-selection";
 import { Card } from "@/shared/ui";
 import type { ImportBudget, ImportProject } from "@/types";
 
@@ -22,6 +23,8 @@ const DATE_FIELDS: [DateField, string][] = [
   ["endDate", "Término de obra"],
   ["cutoffDate", "Fecha de corte"],
 ];
+/** Montos: sin el permiso «Presupuesto y pagos: ver» no se muestran (el servidor no los envía). */
+const AMOUNT_FIELDS: NumberField[] = ["contractAmount", "ufValue"];
 const NUMBER_FIELDS: [NumberField, string][] = [
   ["contractAmount", "Monto del contrato"],
   ["ufValue", "Valor UF ($)"],
@@ -56,6 +59,9 @@ function Source({ field, sources }: { field: string; sources: Record<string, str
 }
 
 export function ProjectStep({ project, sources, budget, onChange }: ProjectStepProps) {
+  const canSeeAmounts = useProjectSelectionContext()?.canSeeAmounts ?? false;
+  const numberFields = canSeeAmounts ? NUMBER_FIELDS : NUMBER_FIELDS.filter(([field]) => !AMOUNT_FIELDS.includes(field));
+
   function update<K extends keyof ImportProject>(field: K, value: ImportProject[K]) {
     onChange({ ...project, [field]: value });
   }
@@ -94,7 +100,7 @@ export function ProjectStep({ project, sources, budget, onChange }: ProjectStepP
               <Source field={field} sources={sources} />
             </div>
           ))}
-          {NUMBER_FIELDS.map(([field, label]) => (
+          {numberFields.map(([field, label]) => (
             <div key={field} className="flex flex-col gap-1.5">
               <label htmlFor={`import-${field}`} className={LABEL_CLASS}>{label}</label>
               <input

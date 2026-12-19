@@ -98,6 +98,7 @@ function renderView(overrides: Partial<ProjectSelectionContextValue> = {}) {
     updateProject: vi.fn().mockResolvedValue({ ...MIRADOR, status: "activo" }),
     canCreateProject: true,
     canChangeProjectStatus: true,
+    canSeeAmounts: true,
     openCreateProject: vi.fn(),
     ...overrides,
   };
@@ -145,6 +146,17 @@ describe("ProjectImportView", () => {
     expect(screen.getByLabelText("Fecha de corte")).toHaveProperty("value", "2027-12-15");
     expect(screen.getByText("Origen: 02_Carta_Gantt.xlsx · hoja Programa")).toBeTruthy();
     expect(screen.getByText("194.886,81")).toBeTruthy();
+    expect(screen.getByLabelText("Valor UF ($)")).toHaveProperty("value", "41000");
+  });
+
+  it("without budget read does not show the contract amount or the UF value", async () => {
+    renderView({ canSeeAmounts: false });
+
+    fireEvent.click(screen.getByRole("button", { name: "Continuar con los ya cargados" }));
+
+    expect(await screen.findByLabelText("IVA (%)")).toHaveProperty("value", "19");
+    expect(screen.queryByLabelText("Valor UF ($)")).toBeNull();
+    expect(screen.queryByLabelText("Monto del contrato")).toBeNull();
   });
 
   it("shows work items with weights in percent and no amounts", async () => {
