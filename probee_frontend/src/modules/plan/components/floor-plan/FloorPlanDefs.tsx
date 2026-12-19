@@ -41,7 +41,7 @@ export function FloorPlanDefs() {
       </marker>
 
       <filter id="plan-glow" x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx="0" dy="3" stdDeviation="5" floodColor="#1d4ed8" floodOpacity="0.28" />
+        <feDropShadow dx="0" dy="3" stdDeviation="5" floodColor="#c2410c" floodOpacity="0.28" />
       </filter>
     </defs>
   );
