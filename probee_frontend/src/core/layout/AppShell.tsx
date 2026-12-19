@@ -8,6 +8,7 @@ import { hasPermission } from "@/shared/lib/permissions";
 import { ProjectSelectionProvider, useProjectSelection } from "@/shared/lib/project-selection";
 import { useSession } from "@/shared/lib/session";
 import { ErrorState, PageSkeleton } from "@/shared/ui";
+import { ProjectFormModal } from "@/shared/ui/project";
 
 import { BottomNav } from "./BottomNav";
 import { buildAlerts } from "./build-alerts";
@@ -16,7 +17,6 @@ import { buildCommands } from "./build-commands";
 import { CommandPalette } from "./CommandPalette";
 import { buildNavigationItems } from "./build-navigation-items";
 import { NavigationProgress } from "./NavigationProgress";
-import { CreateProjectModal } from "./CreateProjectModal";
 import { NoProjectsState } from "./NoProjectsState";
 import { ProjectSelector } from "./ProjectSelector";
 import { resolveActiveNav } from "./resolve-active-nav";
@@ -45,10 +45,15 @@ export function AppShell({ children }: AppShellProps) {
   const selection = useProjectSelection(user !== null);
   // El modo demo trabaja en memoria con un solo proyecto: crear proyectos necesita el servidor.
   const canCreateProject = DATA_MODE === "live" && hasPermission(user?.permissions, "plan", "write");
-  const canActivateProject = hasPermission(user?.permissions, "plan", "approve");
+  const canChangeProjectStatus = DATA_MODE === "live" && hasPermission(user?.permissions, "plan", "approve");
   const projectSelection = useMemo(
-    () => ({ ...selection, canCreateProject, openCreateProject: () => setIsCreateProjectOpen(true) }),
-    [selection, canCreateProject],
+    () => ({
+      ...selection,
+      canCreateProject,
+      canChangeProjectStatus,
+      openCreateProject: () => setIsCreateProjectOpen(true),
+    }),
+    [selection, canCreateProject, canChangeProjectStatus],
   );
   const hasSelectedProject = projectSelection.selectedProject !== null;
   const { data } = useShellData(user !== null && hasSelectedProject);
@@ -150,11 +155,15 @@ export function AppShell({ children }: AppShellProps) {
 
       <BottomNav items={navigationItems} activeIndex={activeIndex} />
 
-      <CreateProjectModal
+      <ProjectFormModal
         isOpen={isCreateProjectOpen}
-        canActivate={canActivateProject}
         onClose={() => setIsCreateProjectOpen(false)}
-        onCreate={projectSelection.createProject}
+        onSubmit={(values) => projectSelection.createProject({
+          name: values.name.trim(),
+          address: values.address.trim() || null,
+          startDate: values.startDate || null,
+          endDate: values.endDate || null,
+        })}
       />
 
       <CommandPalette

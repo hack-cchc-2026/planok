@@ -2,6 +2,7 @@ import type {
   Dashboard,
   Evidence,
   EvidenceFilters,
+  ProjectCard,
   ProjectOverview,
   ProjectSummary,
   Report,
@@ -11,6 +12,7 @@ import type { DataSource } from "./data-source";
 import {
   MEMORY_CREATE_EVIDENCE_MESSAGE,
   MEMORY_CREATE_PROJECT_MESSAGE,
+  MEMORY_UPDATE_PROJECT_MESSAGE,
   MEMORY_REVIEW_EVIDENCE_MESSAGE,
 } from "./memory-messages";
 import dashboardFixture from "./fixtures/dashboard.json";
@@ -20,14 +22,32 @@ import reportFixture from "./fixtures/report.json";
 
 /** Datos de ejemplo de un solo proyecto (el auditorio). */
 export class MemoryDataSource implements DataSource {
-  async listProjects(): Promise<ProjectSummary[]> {
-    const { id, name, status, cutoffDate } = (projectOverviewFixture as ProjectOverview).project;
+  async listProjects(): Promise<ProjectCard[]> {
+    const overview = projectOverviewFixture as ProjectOverview;
+    const dashboard = dashboardFixture as Dashboard;
+    const { id, name, status, cutoffDate } = overview.project;
 
-    return [{ id, name, status, cutoffDate }];
+    return [{
+      id,
+      name,
+      status,
+      cutoffDate,
+      address: null,
+      startDate: null,
+      endDate: null,
+      today: overview.today,
+      workItemCount: overview.workItems.length,
+      actualProgress: dashboard.actualProgress,
+      plannedProgress: dashboard.plannedProgress,
+    }];
   }
 
   async createProject(): Promise<ProjectSummary> {
     throw new Error(MEMORY_CREATE_PROJECT_MESSAGE);
+  }
+
+  async updateProject(): Promise<ProjectSummary> {
+    throw new Error(MEMORY_UPDATE_PROJECT_MESSAGE);
   }
 
   async getProjectOverview(): Promise<ProjectOverview> {

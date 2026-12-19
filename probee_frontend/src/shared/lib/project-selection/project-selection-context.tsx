@@ -5,8 +5,10 @@ import { createContext, useContext, type ReactNode } from "react";
 import type { ProjectSelection } from "./use-project-selection";
 
 export interface ProjectSelectionContextValue extends ProjectSelection {
-  /** Quien tiene plan:write puede crear proyectos. */
+  /** Quien tiene plan:write puede crear proyectos y editar sus datos. */
   canCreateProject: boolean;
+  /** Quien tiene plan:approve puede activar y archivar proyectos. */
+  canChangeProjectStatus: boolean;
   openCreateProject: () => void;
 }
 

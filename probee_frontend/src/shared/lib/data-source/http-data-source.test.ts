@@ -106,35 +106,33 @@ describe("HttpDataSource projects", () => {
     expect(path).toBe("/api/projects/teatro%20norte");
   });
 
-  it("creates a project and activates it when asked", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "n1", name: "Teatro", status: "borrador", cutoffDate: null }), { status: 201 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "n1", name: "Teatro", status: "activo", cutoffDate: null }), { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    const project = await new HttpDataSource(() => TOKEN, onUnauthorized, () => null).createProject({
-      name: "Teatro",
-      activate: true,
-    });
-
-    const calls = fetchMock.mock.calls as [string, RequestInit][];
-    expect(calls.map(([path, init]) => [path, init.method])).toEqual([
-      ["/api/projects", "POST"],
-      ["/api/projects/n1", "PATCH"],
-    ]);
-    expect(JSON.parse(calls[0]?.[1].body as string)).toEqual({ name: "Teatro" });
-    expect(project.status).toBe("activo");
-  });
-
-  it("leaves a new project in draft when it is not activated", async () => {
+  it("creates a project in draft with its address and dates", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ id: "n1", name: "Teatro", status: "borrador", cutoffDate: null }), { status: 201 }),
     );
     vi.stubGlobal("fetch", fetchMock);
+    const draft = { name: "Teatro", address: "Av. Matta 123", startDate: "2027-01-05", endDate: null };
 
-    await new HttpDataSource(() => TOKEN, onUnauthorized, () => null).createProject({ name: "Teatro", activate: false });
+    const project = await new HttpDataSource(() => TOKEN, onUnauthorized, () => null).createProject(draft);
 
+    const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect([path, init.method]).toEqual(["/api/projects", "POST"]);
+    expect(JSON.parse(init.body as string)).toEqual(draft);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(project.status).toBe("borrador");
+  });
+
+  it("updates a project with only the changed fields", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ id: "n1", name: "Teatro", status: "archivado", cutoffDate: null }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new HttpDataSource(() => TOKEN, onUnauthorized, () => null).updateProject("n 1", { status: "archivado" });
+
+    const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect([path, init.method]).toEqual(["/api/projects/n%201", "PATCH"]);
+    expect(JSON.parse(init.body as string)).toEqual({ status: "archivado" });
   });
 
   it("asks to choose a project before reading project data", async () => {

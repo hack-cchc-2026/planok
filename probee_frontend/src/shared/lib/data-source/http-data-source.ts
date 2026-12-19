@@ -4,6 +4,8 @@ import type {
   EvidenceDraft,
   EvidenceFilters,
   EvidenceReviewRequest,
+  ProjectCard,
+  ProjectChanges,
   ProjectDraft,
   ProjectOverview,
   ProjectSummary,
@@ -46,22 +48,26 @@ export class HttpDataSource implements DataSource {
     return `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}${suffix}`;
   }
 
-  listProjects(): Promise<ProjectSummary[]> {
+  listProjects(): Promise<ProjectCard[]> {
     return this.request(`${API_BASE_PATH}/projects`);
   }
 
   async createProject(draft: ProjectDraft): Promise<ProjectSummary> {
-    let project = await this.request<ProjectSummary>(`${API_BASE_PATH}/projects`, {
+    const project = await this.request<ProjectSummary>(`${API_BASE_PATH}/projects`, {
       method: "POST",
-      json: { name: draft.name },
+      json: draft,
     });
 
-    if (draft.activate) {
-      project = await this.request<ProjectSummary>(
-        `${API_BASE_PATH}/projects/${encodeURIComponent(project.id)}`,
-        { method: "PATCH", json: { status: "activo" } },
-      );
-    }
+    notifyDataChanged();
+
+    return project;
+  }
+
+  async updateProject(projectId: string, changes: ProjectChanges): Promise<ProjectSummary> {
+    const project = await this.request<ProjectSummary>(
+      `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}`,
+      { method: "PATCH", json: changes },
+    );
 
     notifyDataChanged();
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import type { ProjectDraft, ProjectSummary } from "@/types";
+import type { ProjectCard, ProjectChanges, ProjectDraft, ProjectSummary } from "@/types";
 
 import { useDataSource } from "../data-source";
 import { useAsyncData } from "../hooks";
@@ -10,14 +10,15 @@ import { useSession } from "../session";
 import { resolveSelectedProjectId } from "./resolve-selected-project-id";
 
 export interface ProjectSelection {
-  projects: ProjectSummary[];
-  selectedProject: ProjectSummary | null;
+  projects: ProjectCard[];
+  selectedProject: ProjectCard | null;
   hasLoaded: boolean;
   isLoading: boolean;
   error: string | null;
   reload: () => void;
   selectProject: (projectId: string) => void;
   createProject: (draft: ProjectDraft) => Promise<ProjectSummary>;
+  updateProject: (projectId: string, changes: ProjectChanges) => Promise<ProjectSummary>;
 }
 
 export function useProjectSelection(isEnabled: boolean): ProjectSelection {
@@ -62,6 +63,11 @@ export function useProjectSelection(isEnabled: boolean): ProjectSelection {
     return project;
   }, [dataSource, reload]);
 
+  const updateProject = useCallback(
+    (projectId: string, changes: ProjectChanges) => dataSource.updateProject(projectId, changes),
+    [dataSource],
+  );
+
   const selectedProject = projects?.find((project) => project.id === storedProjectId) ?? null;
 
   return {
@@ -73,5 +79,6 @@ export function useProjectSelection(isEnabled: boolean): ProjectSelection {
     reload,
     selectProject,
     createProject,
+    updateProject,
   };
 }

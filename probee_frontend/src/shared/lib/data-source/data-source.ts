@@ -4,6 +4,8 @@ import type {
   EvidenceDraft,
   EvidenceFilters,
   EvidenceReviewRequest,
+  ProjectCard,
+  ProjectChanges,
   ProjectDraft,
   ProjectOverview,
   ProjectSummary,
@@ -12,8 +14,9 @@ import type {
 
 /** Lecturas y escrituras del proyecto elegido; listProjects entrega todos los de la organización. */
 export interface DataSource {
-  listProjects: () => Promise<ProjectSummary[]>;
+  listProjects: () => Promise<ProjectCard[]>;
   createProject: (draft: ProjectDraft) => Promise<ProjectSummary>;
+  updateProject: (projectId: string, changes: ProjectChanges) => Promise<ProjectSummary>;
   getProjectOverview: () => Promise<ProjectOverview>;
   listEvidences: (filters?: EvidenceFilters) => Promise<Evidence[]>;
   getDashboard: () => Promise<Dashboard>;

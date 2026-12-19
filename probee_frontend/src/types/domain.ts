@@ -68,12 +68,36 @@ export interface ProjectSummary {
   name: string;
   status: ProjectStatus;
   cutoffDate: string | null;
+  address?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
-/** Datos para crear un proyecto: nace en borrador y se activa solo si se pide. */
+/** Proyecto en la lista de la organización, con lo que muestra su tarjeta. */
+export interface ProjectCard extends ProjectSummary {
+  /** Fecha de trabajo: la de corte o la de hoy. */
+  today: string;
+  workItemCount: number;
+  actualProgress: number;
+  plannedProgress: number;
+}
+
+/** Datos para crear un proyecto: nace en borrador. */
 export interface ProjectDraft {
   name: string;
-  activate: boolean;
+  address: string | null;
+  startDate: string | null;
+  endDate: string | null;
+}
+
+/** Cambios de un proyecto: solo se envían los campos que cambian; null borra un dato opcional. */
+export interface ProjectChanges {
+  name?: string;
+  address?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  cutoffDate?: string | null;
+  status?: ProjectStatus;
 }
 
 export interface Project extends ProjectSummary {
