@@ -61,6 +61,7 @@ class TestGetReportE2E:
             "zones",
             "statusCounts",
             "lateWorkItems",
+            "statusNotes",
             "findings",
             "backingEvidences",
         }

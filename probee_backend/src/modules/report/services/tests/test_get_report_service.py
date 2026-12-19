@@ -7,6 +7,7 @@ from src.core.exceptions.not_found_exception import NotFoundException
 from src.modules.dashboard.services.get_dashboard_service import GetDashboardService
 from src.modules.report.services.get_report_service import GetReportService
 from src.shared.enums.work_item_status_enum import WorkItemStatus
+from src.shared.enums.work_item_status_note_enum import WorkItemStatusNote
 from src.shared.enums.zone_tone_enum import ZoneTone
 from src.shared.helpers.seed.load_seed_data_helper import load_seed_data
 
@@ -78,6 +79,7 @@ class TestGetReportService:
             WorkItemStatus.PENDING: 5,
         }
         assert sum(report.status_counts.values()) == len(seed.work_items)
+        assert report.status_notes == {"P03": [WorkItemStatusNote.IN_REVIEW]}
 
     @pytest.mark.unit
     async def test_backing_evidence_is_the_completed_work_items_newest_first(self):

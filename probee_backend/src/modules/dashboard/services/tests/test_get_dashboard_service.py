@@ -6,6 +6,7 @@ import pytest
 from src.core.exceptions.not_found_exception import NotFoundException
 from src.modules.dashboard.services.get_dashboard_service import GetDashboardService
 from src.shared.enums.work_item_status_enum import WorkItemStatus
+from src.shared.enums.work_item_status_note_enum import WorkItemStatusNote
 from src.shared.helpers.seed.load_seed_data_helper import load_seed_data
 
 
@@ -49,6 +50,7 @@ class TestGetDashboardService:
         assert [item.work_item_id for item in dashboard.late_work_items] == ["P03", "P04", "P06", "P11"]
         assert dashboard.statuses["P13"] == WorkItemStatus.COMPLETED
         assert dashboard.statuses["P03"] == WorkItemStatus.LATE
+        assert dashboard.status_notes == {"P03": [WorkItemStatusNote.IN_REVIEW]}
 
     @pytest.mark.unit
     async def test_raises_not_found_without_a_project(self):

@@ -23,6 +23,7 @@ from src.modules.project.repositories.list_work_items_repository import (
 )
 from src.shared.enums.evidence_status_enum import EvidenceStatus
 from src.shared.enums.work_item_status_enum import WorkItemStatus
+from src.shared.enums.work_item_status_note_enum import WorkItemStatusNote
 from src.core.guards.tests.role_headers_support import principal_for
 from src.shared.constants.tenant_constants import DEMO_TENANT_ID
 from src.shared.schemas.dashboard_schema import DashboardSchema
@@ -105,14 +106,17 @@ class TestReviewEvidenceIntegration:
         ) == (WorkItemStatus.IN_REVIEW, WorkItemStatus.COMPLETED)
 
     @pytest.mark.integration
-    async def test_verifying_an_observed_evidence_keeps_the_overdue_work_item_late(
+    async def test_verifying_an_observed_evidence_keeps_the_overdue_work_item_late_and_observed(
         self, seeded_session_factory
     ):
         await review(seeded_session_factory, PENDING_OBSERVED_EVIDENCE_ID, EvidenceStatus.VERIFIED)
 
         dashboard = await read_dashboard(seeded_session_factory)
 
-        assert dashboard.statuses[PENDING_OBSERVED_WORK_ITEM_ID] == WorkItemStatus.LATE
+        assert (
+            dashboard.statuses[PENDING_OBSERVED_WORK_ITEM_ID],
+            dashboard.status_notes[PENDING_OBSERVED_WORK_ITEM_ID],
+        ) == (WorkItemStatus.LATE, [WorkItemStatusNote.OBSERVED])
 
     @pytest.mark.integration
     async def test_reopening_returns_the_work_item_to_review_and_clears_the_review(self, seeded_session_factory):
