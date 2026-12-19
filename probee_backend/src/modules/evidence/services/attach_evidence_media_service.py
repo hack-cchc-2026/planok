@@ -61,11 +61,12 @@ class AttachEvidenceMediaService:
     async def execute(
         self,
         actor: TenantPrincipalSchema,
+        project_id: str,
         evidence_id: str,
         attachments: list[MediaAttachment],
         now: datetime,
     ) -> Evidence:
-        evidence = await self.find_evidence_by_id_repository.execute(actor.tenant_id, evidence_id)
+        evidence = await self.find_evidence_by_id_repository.execute(actor.tenant_id, project_id, evidence_id)
         if evidence is None:
             raise NotFoundException("No se encontró la evidencia")
         if evidence.status != EvidenceStatus.PENDING.value:

@@ -31,7 +31,14 @@ class TestAvailableTools:
     def test_read_only_client_gets_no_write_tools(self):
         tools = available_tools(principal({"dashboard": ["read"], "report": ["read"]}), allow_write=False)
 
-        assert names(tools) == {"get_my_access", "get_project_overview", "get_dashboard", "get_report", "list_activity"}
+        assert names(tools) == {
+            "get_my_access",
+            "list_projects",
+            "get_project_overview",
+            "get_dashboard",
+            "get_report",
+            "list_activity",
+        }
 
     @pytest.mark.unit
     def test_write_tools_require_both_channel_write_and_module_permission(self):
