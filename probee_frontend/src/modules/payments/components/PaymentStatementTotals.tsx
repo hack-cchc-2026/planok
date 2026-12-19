@@ -16,7 +16,7 @@ export function PaymentStatementTotals({ statement }: PaymentStatementTotalsProp
     [`Gastos generales (${formatDecimal(statement.overheadPct)} %)`, totals.overhead],
     [`Utilidades (${formatDecimal(statement.profitPct)} %)`, totals.profit],
     ["Neto del período", totals.net, true],
-    [`Retención (${formatDecimal(statement.retentionPct)} %)`, -totals.retention],
+    [`Retención (${formatDecimal(statement.retentionPct)} %)`, -totals.retention === 0 ? 0 : -totals.retention],
     [`IVA (${formatDecimal(statement.vatPct)} %)`, totals.vat],
   ];
 
