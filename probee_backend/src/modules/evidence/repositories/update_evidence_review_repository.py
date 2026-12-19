@@ -1,0 +1,18 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.modules.evidence.models.evidence_model import Evidence
+from src.shared.schemas.evidence_review_schema import EvidenceReviewSchema
+
+
+class UpdateEvidenceReviewRepository:
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
+    async def execute(self, evidence: Evidence, review: EvidenceReviewSchema) -> Evidence:
+        evidence.status = review.status.value
+        evidence.reviewed_by = review.reviewed_by
+        evidence.reviewed_at = review.reviewed_at
+        evidence.rejection_reason = review.rejection_reason
+        await self.session.commit()
+
+        return evidence
