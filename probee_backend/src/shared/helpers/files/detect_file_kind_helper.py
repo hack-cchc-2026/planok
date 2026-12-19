@@ -13,6 +13,26 @@ def _looks_like_ascii_dxf(data: bytes) -> bool:
     return len(lines) >= 2 and lines[0] == "0" and lines[1] == "SECTION"
 
 
+def _detect_media_kind(data: bytes) -> FileKind | None:
+    if len(data) >= 12 and data[4:8] == b"ftyp":
+        brand = data[8:12]
+        if brand == b"qt  ":
+            return FileKind.MOV
+        if brand in (b"M4A ", b"M4B ", b"M4P "):
+            return FileKind.M4A
+        return FileKind.MP4
+    if data.startswith(b"\x1a\x45\xdf\xa3") and b"webm" in data[:64]:
+        return FileKind.WEBM
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        return FileKind.WAV
+    if data.startswith(b"OggS"):
+        return FileKind.OGG
+    # MP3: etiqueta ID3 o sincronía de cuadro MPEG (11 bits en 1).
+    if data.startswith(b"ID3") or (len(data) >= 2 and data[0] == 0xFF and data[1] & 0xE0 == 0xE0):
+        return FileKind.MP3
+    return None
+
+
 def detect_file_kind(data: bytes) -> FileKind | None:
     """Reconoce el tipo por su contenido (firma), sin confiar en el nombre ni en el tipo declarado."""
     if data.startswith(b"\xff\xd8\xff"):
@@ -29,4 +49,4 @@ def detect_file_kind(data: bytes) -> FileKind | None:
         return FileKind.DWG
     if data.startswith(b"AutoCAD Binary DXF") or _looks_like_ascii_dxf(data):
         return FileKind.DXF
-    return None
+    return _detect_media_kind(data)

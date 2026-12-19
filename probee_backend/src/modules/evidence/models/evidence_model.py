@@ -5,6 +5,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.core.base_model import BaseModel
+from src.modules.evidence.models.evidence_media_model import EvidenceMedia
 from src.modules.evidence.models.evidence_photo_model import EvidencePhoto
 
 
@@ -38,6 +39,11 @@ class Evidence(BaseModel):
 
     photos: Mapped[list[EvidencePhoto]] = relationship(
         order_by=EvidencePhoto.position,
+        lazy="selectin",
+        cascade="all, delete-orphan",
+    )
+    media: Mapped[list[EvidenceMedia]] = relationship(
+        order_by=EvidenceMedia.position,
         lazy="selectin",
         cascade="all, delete-orphan",
     )

@@ -3,7 +3,7 @@ import { HTTP_STATUS } from "@/shared/lib/api/http-status";
 
 export const dynamic = "force-dynamic";
 
-const FORWARDED_HEADERS = ["authorization", "content-type", "accept"];
+const FORWARDED_HEADERS = ["authorization", "content-type", "accept", "range"];
 
 interface RouteContext {
   params: Promise<{ path: string[] }>;
@@ -40,7 +40,7 @@ async function proxyToBackend(request: NextRequest, context: RouteContext) {
     });
 
     const responseHeaders = new Headers();
-    for (const headerName of ["content-type", "content-disposition", "cache-control"]) {
+    for (const headerName of ["content-type", "content-disposition", "cache-control", "content-range", "accept-ranges"]) {
       const headerValue = backendResponse.headers.get(headerName);
       if (headerValue)
         responseHeaders.set(headerName, headerValue);

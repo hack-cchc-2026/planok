@@ -3,6 +3,7 @@ import re
 
 from PIL import Image
 
+from src.shared.constants.file_constants import MEDIA_KINDS, VIDEO_KINDS
 from src.shared.enums.file_kind_enum import FileKind
 
 DWG_VERSIONS = {
@@ -71,6 +72,12 @@ def summarize_file(kind: FileKind, data: bytes) -> dict:
         }
     if kind == FileKind.PDF:
         return {"format": "PDF", "pages": len(_PDF_PAGE.findall(data)) or None}
+    if kind in MEDIA_KINDS:
+        return {
+            "format": kind.value.upper(),
+            "mediaType": "video" if kind in VIDEO_KINDS else "audio",
+            "sizeBytes": len(data),
+        }
     try:
         with Image.open(io.BytesIO(data)) as image:
             return {"format": kind.value.upper(), "width": image.width, "height": image.height}
