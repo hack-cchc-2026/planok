@@ -42,7 +42,7 @@ export function TenantSettingsCard({ api, tenant, catalog, onTenantChange }: Ten
 
   async function loadDemoData() {
     const isConfirmed = window.confirm(
-      "Se reemplazará el proyecto de esta organización por el auditorio de ejemplo. Se pierden sus partidas y evidencias actuales. ¿Continuar?",
+      "Se reemplazará el auditorio de ejemplo de esta organización: se pierden sus partidas y evidencias. Los demás proyectos no se tocan. ¿Continuar?",
     );
     if (!isConfirmed)
       return;
@@ -50,7 +50,7 @@ export function TenantSettingsCard({ api, tenant, catalog, onTenantChange }: Ten
     setNotice(null);
     try {
       await api.loadDemoData(tenant.id);
-      setNotice("Se cargó el proyecto de ejemplo.");
+      setNotice("Se cargó el auditorio de ejemplo. Los demás proyectos siguen igual.");
     } catch (caughtError) {
       setError(caughtError instanceof ApiError ? caughtError.message : UNEXPECTED_ERROR_MESSAGE);
     }
