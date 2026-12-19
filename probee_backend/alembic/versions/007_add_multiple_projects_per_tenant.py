@@ -2,7 +2,7 @@
 
 - projects: status (borrador, activo, archivado), created_at y created_by; simulated_today pasa a
   cutoff_date y es opcional (sin fecha de corte, el proyecto usa la fecha de hoy en Chile).
-- zones, work_items, evidences y evidence_photos llevan project_id. Las llaves pasan a
+- zones, work_items, evidences, evidence_photos y evidence_media llevan project_id. Las llaves pasan a
   (tenant_id, project_id, id) para que cada obra tenga sus propios P01 y E1.
 - work_items: weight_pct (puntos enteros) pasa a weight_bp (centésimas de punto; suman 10.000).
 - stored_files: project_id opcional (documentos de un proyecto).
@@ -24,7 +24,7 @@ down_revision: str | None = "006"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-PROJECT_SCOPED_TABLES = ["zones", "work_items", "evidences", "evidence_photos"]
+PROJECT_SCOPED_TABLES = ["zones", "work_items", "evidences", "evidence_photos", "evidence_media"]
 FALLBACK_PROJECT_ID = "proyecto"
 FALLBACK_PROJECT_NAME = "Proyecto"
 
@@ -78,6 +78,7 @@ def upgrade() -> None:
         )
         op.alter_column(table, "project_id", nullable=False)
 
+    op.drop_constraint("fk_evidence_media_evidence", "evidence_media", type_="foreignkey")
     op.drop_constraint("fk_evidence_photos_evidence", "evidence_photos", type_="foreignkey")
     op.drop_constraint("fk_evidences_work_item", "evidences", type_="foreignkey")
     op.drop_constraint("fk_work_items_zone", "work_items", type_="foreignkey")
@@ -123,6 +124,19 @@ def upgrade() -> None:
         "evidence_photos",
         ["tenant_id", "project_id"],
     )
+    op.create_foreign_key(
+        "fk_evidence_media_evidence",
+        "evidence_media",
+        "evidences",
+        ["tenant_id", "project_id", "evidence_id"],
+        ["tenant_id", "project_id", "id"],
+        ondelete="CASCADE",
+    )
+    op.create_index(
+        "ix_evidence_media_tenant_project",
+        "evidence_media",
+        ["tenant_id", "project_id"],
+    )
 
     # ---------- pesos en centésimas de punto ----------
     op.alter_column("work_items", "weight_pct", new_column_name="weight_bp")
@@ -143,7 +157,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Antes de 005 cada organización tenía un solo proyecto. Se conserva el primero activo por fecha
+    # Antes de 006 cada organización tenía un solo proyecto. Se conserva el primero activo por fecha
     # de creación (o el primero creado) y se borran los demás proyectos con sus datos.
     op.execute(
         """
@@ -158,7 +172,7 @@ def downgrade() -> None:
     op.drop_index("ix_stored_files_tenant_project", table_name="stored_files")
     op.drop_column("stored_files", "project_id")
 
-    for table in ["evidence_photos", "evidences", "work_items", "zones"]:
+    for table in ["evidence_media", "evidence_photos", "evidences", "work_items", "zones"]:
         op.execute(
             f"""
             DELETE FROM {table} AS t
@@ -181,6 +195,8 @@ def downgrade() -> None:
     op.execute("UPDATE work_items SET weight_bp = ROUND(weight_bp / 100.0)")
     op.alter_column("work_items", "weight_bp", new_column_name="weight_pct")
 
+    op.drop_index("ix_evidence_media_tenant_project", table_name="evidence_media")
+    op.drop_constraint("fk_evidence_media_evidence", "evidence_media", type_="foreignkey")
     op.drop_index("ix_evidence_photos_tenant_project", table_name="evidence_photos")
     op.drop_constraint("fk_evidence_photos_evidence", "evidence_photos", type_="foreignkey")
     op.drop_constraint("fk_evidences_work_item", "evidences", type_="foreignkey")
@@ -210,6 +226,14 @@ def downgrade() -> None:
     op.create_foreign_key(
         "fk_evidence_photos_evidence",
         "evidence_photos",
+        "evidences",
+        ["tenant_id", "evidence_id"],
+        ["tenant_id", "id"],
+        ondelete="CASCADE",
+    )
+    op.create_foreign_key(
+        "fk_evidence_media_evidence",
+        "evidence_media",
         "evidences",
         ["tenant_id", "evidence_id"],
         ["tenant_id", "id"],

@@ -98,6 +98,7 @@ class AttachEvidenceMediaService:
             items.append(
                 EvidenceMedia(
                     tenant_id=actor.tenant_id,
+                    project_id=project_id,
                     evidence_id=evidence.id,
                     position=position,
                     url=f"{FILE_URL_PREFIX}{stored_file.id}",
