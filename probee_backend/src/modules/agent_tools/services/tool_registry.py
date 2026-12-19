@@ -582,6 +582,7 @@ async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
 async def _attach_media(context: ToolContext, project_id: str, evidence_id: str, attachments: list[MediaAttachment]):
     return await AttachEvidenceMediaService(
         FindEvidenceByIdRepository(context.session),
+        FindProjectRepository(context.session),
         FindStoredFileRepository(context.session),
         AddEvidenceMediaRepository(context.session),
     ).execute(context.principal, project_id, evidence_id, attachments, context.now)

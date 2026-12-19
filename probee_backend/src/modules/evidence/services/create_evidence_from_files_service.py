@@ -20,6 +20,7 @@ from src.shared.enums.file_kind_enum import FileKind
 from src.shared.helpers.files.calculate_perceptual_hash_helper import calculate_perceptual_hash
 from src.shared.helpers.files.resolve_photo_urls_helper import FILE_URL_PREFIX, resolve_photo_urls
 from src.shared.helpers.project.build_project_schema_helper import build_project_schema
+from src.shared.helpers.project.ensure_project_accepts_evidence_helper import ensure_project_accepts_evidence
 from src.shared.helpers.rules.calculate_evidence_flags_helper import calculate_evidence_flags
 from src.shared.helpers.rules.next_evidence_id_helper import next_evidence_id
 from src.shared.schemas.evidence_command_schemas import CreateEvidenceInputSchema
@@ -69,6 +70,7 @@ class CreateEvidenceFromFilesService:
         project_model = await self.find_project_repository.execute(tenant_id, project_id)
         if project_model is None:
             raise NotFoundException(PROJECT_NOT_FOUND_MESSAGE)
+        ensure_project_accepts_evidence(project_model.status)
         project = build_project_schema(project_model)
 
         work_items = {

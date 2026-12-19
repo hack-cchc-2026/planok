@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from src.core.exceptions.bad_request_exception import BadRequestException
+from src.core.exceptions.conflict_exception import ConflictException
 from src.core.exceptions.service_unavailable_exception import ServiceUnavailableException
 from src.modules.evidence.services.create_evidence_service import CreateEvidenceService
 from src.shared.enums.evidence_status_enum import EvidenceStatus
@@ -37,12 +38,15 @@ def build_work_item_model() -> SimpleNamespace:
     )
 
 
-def build_project_model() -> SimpleNamespace:
+def build_project_model(status: str = "activo") -> SimpleNamespace:
     return SimpleNamespace(
         id="auditorium",
         name="Auditorio",
-        status="activo",
+        status=status,
         cutoff_date=datetime(2026, 12, 18).date(),
+        address=None,
+        start_date=None,
+        end_date=None,
         geofence_lat=CENTER_LAT,
         geofence_lon=CENTER_LON,
         geofence_radius_m=150.0,
@@ -64,12 +68,13 @@ def build_service(
     work_item: SimpleNamespace | None = None,
     existing_photos: list[SimpleNamespace] | None = None,
     storage_error: Exception | None = None,
+    project_status: str = "activo",
 ):
     find_work_item_by_id_repository = AsyncMock()
     find_work_item_by_id_repository.execute.return_value = work_item or build_work_item_model()
 
     find_project_repository = AsyncMock()
-    find_project_repository.execute.return_value = build_project_model()
+    find_project_repository.execute.return_value = build_project_model(project_status)
 
     list_photos_repository = AsyncMock()
     list_photos_repository.execute.return_value = existing_photos or []
@@ -102,6 +107,17 @@ def build_upload(photos, criteria_met=None, result=Result.COMPLIES, comment="  T
 
 
 class TestCreateEvidenceService:
+    @pytest.mark.unit
+    async def test_an_archived_project_does_not_take_new_evidences(self):
+        service, create_repository, save_service = build_service(project_status="archivado")
+
+        with pytest.raises(ConflictException) as error:
+            await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(build_noise_image_bytes(21))]))
+
+        assert "archivado" in error.value.message
+        save_service.execute.assert_not_awaited()
+        create_repository.execute.assert_not_awaited()
+
     @pytest.mark.unit
     async def test_creates_a_pending_evidence_without_flags(self):
         service, create_repository, save_service = build_service()
