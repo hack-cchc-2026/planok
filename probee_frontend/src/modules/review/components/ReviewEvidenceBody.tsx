@@ -1,5 +1,5 @@
 import { MessageSquareText, UserRound } from "lucide-react";
-import { formatDateTime } from "@/shared/lib/format";
+import { formatDateTime, formatDecimal } from "@/shared/lib/format";
 import {
   CriteriaList,
   EvidenceFlagList,
@@ -67,6 +67,13 @@ export function ReviewEvidenceBody({ evidence, workItem, geofence }: ReviewEvide
         </h3>
         <CriteriaList criteria={workItem.criteria} criteriaMet={evidence.criteriaMet} />
       </section>
+
+      {evidence.progressPct != null && (
+        <p className="text-base text-content md:text-sm">
+          <span className="text-content-muted">Avance que declara el auditor: </span>
+          <span className="tabular font-semibold text-content-strong">{`${formatDecimal(evidence.progressPct)} %`}</span>
+        </p>
+      )}
 
       {evidence.comment && (
         <section aria-labelledby="review-comment-title" className="flex flex-col gap-2">

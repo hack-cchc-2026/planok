@@ -58,6 +58,7 @@ export function AuditView() {
         zone={overview.zones.find((zone) => zone.id === selectedWorkItem?.zoneId)}
         status={selectedWorkItem ? dashboard.statuses[selectedWorkItem.id] ?? "pendiente" : "pendiente"}
         statusNotes={selectedWorkItem ? dashboard.statusNotes[selectedWorkItem.id] : undefined}
+        asksProgress={overview.project.paymentMode === "parcial"}
         onClose={() => selectWorkItem(null)}
       />
     </div>
