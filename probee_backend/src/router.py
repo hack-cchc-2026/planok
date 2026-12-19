@@ -1,5 +1,9 @@
 from fastapi import APIRouter
 
+from src.modules.assistant.routes.assistant_router import router as assistant_router
+from src.modules.tenant.routes.get_platform_integrations_router import (
+    router as get_platform_integrations_router,
+)
 from src.modules.mcp.routes.mcp_connections_router import router as mcp_connections_router
 from src.modules.mcp.routes.mcp_router import router as mcp_router
 from src.modules.oauth.routes.oauth_router import router as oauth_router
@@ -95,6 +99,8 @@ api_router.include_router(upload_document_router)
 api_router.include_router(list_documents_router)
 api_router.include_router(download_file_router)
 api_router.include_router(mcp_connections_router)
+api_router.include_router(assistant_router)
+api_router.include_router(get_platform_integrations_router)
 
 # Backoffice de plataforma
 api_router.include_router(platform_login_router)
