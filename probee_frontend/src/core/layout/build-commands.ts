@@ -24,7 +24,7 @@ export function buildCommands(
     id: workItem.id,
     group: "Partidas",
     label: workItem.name,
-    hint: zoneNames.get(workItem.zoneId) ?? "Plano",
+    hint: (workItem.zoneId && zoneNames.get(workItem.zoneId)) || "Plano",
     href: `/plan?workItem=${workItem.id}`,
   }));
 

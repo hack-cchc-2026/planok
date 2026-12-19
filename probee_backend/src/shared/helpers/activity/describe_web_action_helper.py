@@ -1,8 +1,21 @@
 # Texto que ve la persona para cada acción web registrada (método y plantilla de ruta).
 WEB_ACTIONS: dict[tuple[str, str], tuple[str, str | None]] = {
+    ("POST", "/projects"): ("Creó un proyecto", "plan"),
+    ("PATCH", "/projects/{project_id}"): ("Cambió un proyecto", "plan"),
+    ("POST", "/projects/{project_id}/evidences"): ("Registró una evidencia", "evidence"),
+    ("PATCH", "/projects/{project_id}/evidences/{evidence_id}"): ("Revisó una evidencia", "review"),
     ("POST", "/evidences"): ("Registró una evidencia", "evidence"),
     ("PATCH", "/evidences/{evidence_id}"): ("Revisó una evidencia", "review"),
     ("POST", "/documents"): ("Subió un documento", "plan"),
+    ("POST", "/projects/{project_id}/payment-statements"): ("Preparó un estado de pago", "budget"),
+    ("POST", "/projects/{project_id}/payment-statements/{number}/recalculate"): ("Recalculó un estado de pago", "budget"),
+    ("PATCH", "/projects/{project_id}/payment-statements/{number}/lines/{work_item_id}"): (
+        "Cambió el avance declarado de un estado de pago",
+        "budget",
+    ),
+    ("POST", "/projects/{project_id}/payment-statements/{number}/submit"): ("Envió un estado de pago", "budget"),
+    ("POST", "/projects/{project_id}/payment-statements/{number}/approve"): ("Aprobó un estado de pago", "budget"),
+    ("POST", "/projects/{project_id}/payment-statements/{number}/observe"): ("Observó un estado de pago", "budget"),
     ("POST", "/users"): ("Creó un usuario", "users"),
     ("PATCH", "/users/{user_id}"): ("Cambió un usuario", "users"),
     ("PUT", "/users/{user_id}/permissions"): ("Cambió permisos de un usuario", "users"),

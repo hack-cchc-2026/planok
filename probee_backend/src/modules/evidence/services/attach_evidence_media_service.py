@@ -9,6 +9,7 @@ from src.modules.evidence.models.evidence_media_model import EvidenceMedia
 from src.modules.evidence.models.evidence_model import Evidence
 from src.modules.evidence.repositories.add_evidence_media_repository import AddEvidenceMediaRepository
 from src.modules.evidence.repositories.find_evidence_by_id_repository import FindEvidenceByIdRepository
+from src.modules.project.repositories.find_project_repository import FindProjectRepository
 from src.modules.stored_file.repositories.find_stored_file_repository import FindStoredFileRepository
 from src.shared.constants.file_constants import (
     MAX_MEDIA_PER_EVIDENCE,
@@ -16,12 +17,14 @@ from src.shared.constants.file_constants import (
     UNSUPPORTED_EVIDENCE_MEDIA_MESSAGE,
     VIDEO_KINDS,
 )
+from src.shared.constants.project_constants import PROJECT_NOT_FOUND_MESSAGE
 from src.shared.enums.evidence_status_enum import EvidenceStatus
 from src.shared.enums.file_category_enum import FileCategory
 from src.shared.enums.file_kind_enum import FileKind
 from src.shared.enums.module_enum import Module
 from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.helpers.files.resolve_photo_urls_helper import FILE_URL_PREFIX
+from src.shared.helpers.project.ensure_project_accepts_evidence_helper import ensure_project_accepts_evidence
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 
 
@@ -46,26 +49,35 @@ class AttachEvidenceMediaService:
     """Agrega videos o audios ya guardados a una evidencia pendiente.
 
     Solo lo hace quien registró la evidencia o quien puede revisar. Los archivos deben ser de la misma organización.
+    La evidencia se busca dentro del proyecto elegido, y un proyecto archivado no recibe archivos.
     """
 
     def __init__(
         self,
         find_evidence_by_id_repository: FindEvidenceByIdRepository,
+        find_project_repository: FindProjectRepository,
         find_stored_file_repository: FindStoredFileRepository,
         add_evidence_media_repository: AddEvidenceMediaRepository,
     ):
         self.find_evidence_by_id_repository = find_evidence_by_id_repository
+        self.find_project_repository = find_project_repository
         self.find_stored_file_repository = find_stored_file_repository
         self.add_evidence_media_repository = add_evidence_media_repository
 
     async def execute(
         self,
         actor: TenantPrincipalSchema,
+        project_id: str,
         evidence_id: str,
         attachments: list[MediaAttachment],
         now: datetime,
     ) -> Evidence:
-        evidence = await self.find_evidence_by_id_repository.execute(actor.tenant_id, evidence_id)
+        project = await self.find_project_repository.execute(actor.tenant_id, project_id)
+        if project is None:
+            raise NotFoundException(PROJECT_NOT_FOUND_MESSAGE)
+        ensure_project_accepts_evidence(project.status)
+
+        evidence = await self.find_evidence_by_id_repository.execute(actor.tenant_id, project_id, evidence_id)
         if evidence is None:
             raise NotFoundException("No se encontró la evidencia")
         if evidence.status != EvidenceStatus.PENDING.value:
@@ -97,6 +109,7 @@ class AttachEvidenceMediaService:
             items.append(
                 EvidenceMedia(
                     tenant_id=actor.tenant_id,
+                    project_id=project_id,
                     evidence_id=evidence.id,
                     position=position,
                     url=f"{FILE_URL_PREFIX}{stored_file.id}",

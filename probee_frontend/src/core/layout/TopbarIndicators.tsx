@@ -15,14 +15,17 @@ const DATA_MODE_CONFIG: Record<DataMode, { label: string; dot: string }> = {
 interface TopbarIndicatorsProps {
   dataMode: DataMode;
   pendingReviewCount: number;
-  simulatedToday: string | null;
+  /** Fecha de trabajo del proyecto: la de corte o la de hoy. */
+  today: string | null;
+  hasCutoffDate: boolean;
   compact?: boolean;
 }
 
 export function TopbarIndicators({
   dataMode,
   pendingReviewCount,
-  simulatedToday,
+  today,
+  hasCutoffDate,
   compact = false,
 }: TopbarIndicatorsProps) {
   const mode = DATA_MODE_CONFIG[dataMode];
@@ -53,12 +56,12 @@ export function TopbarIndicators({
         showLabel={!compact}
       />
 
-      {!compact && simulatedToday && (
+      {!compact && today && (
         <IndicatorChip
           icon={CalendarClock}
-          value={formatLongDate(simulatedToday)}
-          label="hoy simulado"
-          srLabel={`Hoy simulado: ${formatLongDate(simulatedToday)}`}
+          value={formatLongDate(today)}
+          label={hasCutoffDate ? "fecha de corte" : "hoy"}
+          srLabel={`${hasCutoffDate ? "Fecha de corte" : "Hoy"}: ${formatLongDate(today)}`}
         />
       )}
     </div>

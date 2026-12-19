@@ -22,6 +22,7 @@ interface SessionContextValue {
   isReady: boolean;
   signIn: (session: Session) => void;
   updateUser: (user: SessionUser) => void;
+  selectProject: (projectId: string | null) => void;
   signOut: () => void;
 }
 
@@ -68,14 +69,24 @@ export function SessionProvider({ children }: SessionProviderProps) {
     });
   }, []);
 
+  const selectProject = useCallback((projectId: string | null) => {
+    setSession((current) => {
+      if (!current || (current.projectId ?? null) === projectId)
+        return current;
+      const nextSession = { ...current, projectId };
+      writeStoredSession(nextSession);
+      return nextSession;
+    });
+  }, []);
+
   const signOut = useCallback(() => {
     clearStoredSession();
     setSession(null);
   }, []);
 
   const value = useMemo(
-    () => ({ session, user: session?.user ?? null, isReady, signIn, updateUser, signOut }),
-    [session, isReady, signIn, updateUser, signOut],
+    () => ({ session, user: session?.user ?? null, isReady, signIn, updateUser, selectProject, signOut }),
+    [session, isReady, signIn, updateUser, selectProject, signOut],
   );
 
   return (

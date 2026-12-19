@@ -11,7 +11,7 @@ export function sortWorkItems(workItems: WorkItem[], sort: WorkItemSort): WorkIt
     if (sort.field === "planned")
       comparison = first.plannedDate.localeCompare(second.plannedDate);
     else if (sort.field === "weight")
-      comparison = first.weightPct - second.weightPct;
+      comparison = first.weightBp - second.weightBp;
     else
       comparison = first.name.localeCompare(second.name, "es");
 

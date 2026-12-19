@@ -1,0 +1,44 @@
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.core.clients.storage_client import get_storage_client
+from src.core.clients.tenant_llm_factory import get_llm_client_for_tenant, is_tenant_llm_ready
+from src.core.database import get_session
+from src.core.guards.require_permission_guard import require_permission
+from src.modules.project.repositories.find_project_repository import FindProjectRepository
+from src.modules.project_import.repositories.list_project_documents_repository import ListProjectDocumentsRepository
+from src.modules.project_import.services.build_import_proposal_service import BuildImportProposalService
+from src.modules.stored_file.repositories.save_stored_file_repository import SaveStoredFileRepository
+from src.modules.tenant.repositories.find_tenant_repository import FindTenantRepository
+from src.shared.enums.module_enum import Module
+from src.shared.helpers.imports.hide_proposal_costs_helper import hide_proposal_costs
+from src.shared.enums.permission_action_enum import PermissionAction
+from src.shared.schemas.import_proposal_schemas import ImportProposalSchema
+from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
+
+router = APIRouter(tags=["project-import"])
+
+
+@router.get(
+    "/projects/{project_id}/imports/proposal",
+    response_model=ImportProposalSchema,
+    status_code=status.HTTP_200_OK,
+)
+async def get_import_proposal(
+    project_id: str,
+    principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.WRITE)),
+    session: AsyncSession = Depends(get_session),
+) -> ImportProposalSchema:
+    tenant = await FindTenantRepository(session).execute(principal.tenant_id)
+    # Sin asistente en la organización (módulo apagado o sin modelo listo), la ficha no se lee.
+    has_assistant = tenant is not None and Module.ASSISTANT.value in tenant.enabled_modules and is_tenant_llm_ready(tenant)
+    proposal = await BuildImportProposalService(
+        FindProjectRepository(session),
+        ListProjectDocumentsRepository(session),
+        SaveStoredFileRepository(session),
+        get_storage_client(),
+        lambda: get_llm_client_for_tenant(tenant) if has_assistant else None,
+    ).execute(principal.tenant_id, project_id)
+    if principal.has_permission(Module.BUDGET, PermissionAction.READ):
+        return proposal
+    return hide_proposal_costs(proposal)

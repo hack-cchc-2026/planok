@@ -1,1 +1,1 @@
-export { WorkItemDetailModal } from "./WorkItemDetailModal";
+export { WorkItemDetailModal, type ZoneOption } from "./WorkItemDetailModal";

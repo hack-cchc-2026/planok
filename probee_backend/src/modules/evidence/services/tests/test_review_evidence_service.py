@@ -9,11 +9,12 @@ from src.core.exceptions.conflict_exception import ConflictException
 from src.core.exceptions.not_found_exception import NotFoundException
 from src.modules.evidence.services.review_evidence_service import ReviewEvidenceService
 from src.shared.enums.evidence_status_enum import EvidenceStatus
+from src.shared.helpers.project.tests.project_support import build_project_model
 from src.core.guards.tests.role_headers_support import principal_for
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
 
 ACTOR = principal_for("revisor", "Dani")
-PROJECT = SimpleNamespace(simulated_today=date(2026, 12, 18))
+PROJECT = build_project_model(cutoff_date=date(2026, 12, 18))
 
 
 def build_evidence_model(status: str = "pendiente") -> SimpleNamespace:
@@ -64,7 +65,7 @@ class TestReviewEvidenceService:
     async def test_verifying_returns_the_evidence_reviewed_by_the_actor(self):
         service, _ = build_service(build_evidence_model(), PROJECT)
 
-        evidence = await service.execute("E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED))
+        evidence = await service.execute("auditorium", "E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED))
 
         assert (evidence.status, evidence.reviewed_by, evidence.reviewed_at.date()) == (
             EvidenceStatus.VERIFIED,
@@ -76,7 +77,7 @@ class TestReviewEvidenceService:
     async def test_flags_are_returned_unchanged(self):
         service, _ = build_service(build_evidence_model(), PROJECT)
 
-        evidence = await service.execute("E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED))
+        evidence = await service.execute("auditorium", "E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED))
 
         assert [flag.value for flag in evidence.flags] == ["fuera_de_zona"]
 
@@ -85,21 +86,21 @@ class TestReviewEvidenceService:
         service, _ = build_service(None, PROJECT)
 
         with pytest.raises(NotFoundException):
-            await service.execute("X", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED))
+            await service.execute("auditorium", "X", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED))
 
     @pytest.mark.unit
     async def test_a_missing_project_is_not_found(self):
         service, _ = build_service(build_evidence_model(), None)
 
         with pytest.raises(NotFoundException):
-            await service.execute("E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED))
+            await service.execute("auditorium", "E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED))
 
     @pytest.mark.unit
     async def test_a_rejection_without_reason_does_not_write(self):
         service, update_evidence_review_repository = build_service(build_evidence_model(), PROJECT)
 
         with pytest.raises(BadRequestException):
-            await service.execute("E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.REJECTED))
+            await service.execute("auditorium", "E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.REJECTED))
 
         update_evidence_review_repository.execute.assert_not_awaited()
 
@@ -108,6 +109,6 @@ class TestReviewEvidenceService:
         service, update_evidence_review_repository = build_service(build_evidence_model("verificada"), PROJECT)
 
         with pytest.raises(ConflictException):
-            await service.execute("E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED))
+            await service.execute("auditorium", "E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED))
 
         update_evidence_review_repository.execute.assert_not_awaited()

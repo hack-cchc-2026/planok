@@ -12,12 +12,13 @@ class ListEvidencesRepository:
     async def execute(
         self,
         tenant_id: str,
+        project_id: str,
         status: EvidenceStatus | None = None,
         work_item_id: str | None = None,
     ) -> list[Evidence]:
         query = (
             select(Evidence)
-            .where(Evidence.tenant_id == tenant_id)
+            .where(Evidence.tenant_id == tenant_id, Evidence.project_id == project_id)
             .order_by(Evidence.registered_at, Evidence.id)
         )
 

@@ -9,18 +9,12 @@ from src.modules.report.services.get_report_service import GetReportService
 from src.shared.enums.work_item_status_enum import WorkItemStatus
 from src.shared.enums.work_item_status_note_enum import WorkItemStatusNote
 from src.shared.enums.zone_tone_enum import ZoneTone
+from src.shared.helpers.project.tests.project_support import build_project_model
 from src.shared.helpers.seed.load_seed_data_helper import load_seed_data
 
 
 def build_project(seed) -> SimpleNamespace:
-    return SimpleNamespace(
-        id=seed.project.id,
-        name=seed.project.name,
-        simulated_today=seed.project.simulated_today,
-        geofence_lat=seed.project.geofence.lat,
-        geofence_lon=seed.project.geofence.lon,
-        geofence_radius_m=seed.project.geofence.radius_m,
-    )
+    return build_project_model(cutoff_date=seed.project.cutoff_date)
 
 
 def build_service(seed, project) -> GetReportService:
@@ -52,7 +46,7 @@ class TestGetReportService:
         seed = load_seed_data()
         service = build_service(seed, build_project(seed))
 
-        report = await service.execute("t1", "Marta")
+        report = await service.execute("t1", "auditorium", "Marta")
 
         assert (
             report.planned_progress,
@@ -60,15 +54,15 @@ class TestGetReportService:
             report.deviation_points,
             report.deviation_days,
             report.generated_by,
-            report.simulated_today,
-        ) == (59, 27, -32, 1.2, "Marta", seed.project.simulated_today)
+            report.today,
+        ) == (59, 27, -32, 1.2, "Marta", seed.project.cutoff_date)
 
     @pytest.mark.unit
     async def test_late_work_items_and_statuses_come_from_the_dashboard_rules(self):
         seed = load_seed_data()
         service = build_service(seed, build_project(seed))
 
-        report = await service.execute("t1", "Marta")
+        report = await service.execute("t1", "auditorium", "Marta")
 
         assert [item.work_item_id for item in report.late_work_items] == ["P03", "P04", "P06", "P11"]
         assert report.status_counts == {
@@ -86,7 +80,7 @@ class TestGetReportService:
         seed = load_seed_data()
         service = build_service(seed, build_project(seed))
 
-        report = await service.execute("t1", "Marta")
+        report = await service.execute("t1", "auditorium", "Marta")
 
         assert [item.work_item_id for item in report.backing_evidences] == ["P05", "P13", "P01"]
 
@@ -95,7 +89,7 @@ class TestGetReportService:
         seed = load_seed_data()
         service = build_service(seed, build_project(seed))
 
-        report = await service.execute("t1", "Marta")
+        report = await service.execute("t1", "auditorium", "Marta")
 
         tones = {zone.zone_id: zone.tone for zone in report.zones}
         late_counts = {zone.zone_id: zone.late_count for zone in report.zones}
@@ -107,4 +101,4 @@ class TestGetReportService:
         service = build_service(load_seed_data(), None)
 
         with pytest.raises(NotFoundException):
-            await service.execute("t1", "Marta")
+            await service.execute("t1", "auditorium", "Marta")

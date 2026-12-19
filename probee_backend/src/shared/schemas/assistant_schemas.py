@@ -1,5 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
 
+from src.shared.enums.project_status_enum import ProjectStatus
 from src.shared.schemas.api_schema import ApiSchema
 
 
@@ -42,3 +43,14 @@ class AssistantStatusSchema(ApiSchema):
     can_write: bool
     model: str | None
     accepted_files: list[str]
+
+
+class AssistantProjectSchema(ApiSchema):
+    """Proyecto que el asistente puede nombrar en sus instrucciones."""
+
+    id: str
+    name: str
+    status: ProjectStatus
+    cutoff_date: date | None = None
+    today: date
+    is_default: bool = False

@@ -1,3 +1,5 @@
+import type { PaymentMode } from "./payment";
+import type { WorkItemKind } from "./project-import";
 
 export type Result = "cumple" | "observado" | "no_ejecutado";
 
@@ -24,6 +26,7 @@ export type ModuleKey =
   | "review"
   | "dashboard"
   | "report"
+  | "budget"
   | "users"
   | "assistant"
   | "mcp";
@@ -51,6 +54,8 @@ export interface Session {
   accessToken: string;
   expiresAt: number;
   user: SessionUser;
+  /** Proyecto elegido en el selector del topbar. */
+  projectId?: string | null;
 }
 
 export interface Geofence {
@@ -59,10 +64,49 @@ export interface Geofence {
   radiusM: number;
 }
 
-export interface Project {
+export type ProjectStatus = "borrador" | "activo" | "archivado";
+
+export interface ProjectSummary {
   id: string;
   name: string;
-  simulatedToday: string;
+  status: ProjectStatus;
+  cutoffDate: string | null;
+  address?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  /** Cómo se pagan las partidas en los estados de pago. */
+  paymentMode?: PaymentMode;
+}
+
+/** Proyecto en la lista de la organización, con lo que muestra su tarjeta. */
+export interface ProjectCard extends ProjectSummary {
+  /** Fecha de trabajo: la de corte o la de hoy. */
+  today: string;
+  workItemCount: number;
+  actualProgress: number;
+  plannedProgress: number;
+}
+
+/** Datos para crear un proyecto: nace en borrador. */
+export interface ProjectDraft {
+  name: string;
+  address: string | null;
+  startDate: string | null;
+  endDate: string | null;
+}
+
+/** Cambios de un proyecto: solo se envían los campos que cambian; null borra un dato opcional. */
+export interface ProjectChanges {
+  name?: string;
+  address?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  cutoffDate?: string | null;
+  status?: ProjectStatus;
+  paymentMode?: PaymentMode;
+}
+
+export interface Project extends ProjectSummary {
   geofence: Geofence;
 }
 
@@ -77,19 +121,32 @@ export interface Zone {
   id: string;
   name: string;
   floorPlan: FloorPlan;
+  /** Lámina donde se dibujó; sin lámina es el plano propio del auditorio. */
+  sheetId?: string | null;
 }
 
 export interface WorkItem {
   id: string;
-  zoneId: string;
+  zoneId: string | null;
   name: string;
-  weightPct: number;
+  /** Peso en centésimas de punto: 10.000 es el 100% de la obra. */
+  weightBp: number;
   plannedDate: string;
   criteria: string[];
+  /** Datos que llegan de la Gantt importada; el auditorio de demostración no los tiene. */
+  edtCode?: string | null;
+  chapter?: string | null;
+  level?: number | null;
+  plannedStart?: string | null;
+  declaredPct?: number | null;
+  kind?: WorkItemKind;
+  source?: string | null;
 }
 
 export interface ProjectOverview {
   project: Project;
+  /** Fecha de trabajo: la fecha de corte o, sin ella, hoy en Chile. */
+  today: string;
   zones: Zone[];
   workItems: WorkItem[];
 }
@@ -133,6 +190,8 @@ export interface Evidence {
   reviewedBy: string | null;
   reviewedAt: string | null;
   rejectionReason: string | null;
+  /** % de la partida que se vio ejecutado; solo en proyectos que pagan por avance parcial. */
+  progressPct?: number | null;
 }
 
 export interface EvidenceFilters {
@@ -148,7 +207,7 @@ export interface CurvePoint {
 
 export interface LateWorkItem {
   workItemId: string;
-  zoneId: string;
+  zoneId: string | null;
   name: string;
   plannedDate: string;
   daysLate: number;
@@ -170,7 +229,7 @@ export type ZoneTone = "rojo" | "amarillo" | "verde" | "gris";
 export type ReportFindingKind = "advertencia" | "observada";
 
 export interface ReportZone {
-  zoneId: string;
+  zoneId: string | null;
   name: string;
   plannedPct: number;
   actualPct: number;
@@ -191,7 +250,7 @@ export interface BackingEvidence {
   evidenceId: string;
   workItemId: string;
   workItemName: string;
-  zoneId: string;
+  zoneId: string | null;
   photoUrl: string;
   reviewedBy: string | null;
   verifiedAt: string;
@@ -199,7 +258,7 @@ export interface BackingEvidence {
 
 export interface Report {
   projectName: string;
-  simulatedToday: string;
+  today: string;
   generatedBy: string;
   plannedProgress: number;
   actualProgress: number;
@@ -230,10 +289,14 @@ export interface EvidenceDraft {
   criteriaMet: string[];
   comment: string;
   photos: PreparedPhoto[];
+  /** Obligatorio si el proyecto paga por avance parcial (1 a 100). */
+  progressPct?: number | null;
 }
 
 export interface EvidenceReviewRequest {
   evidenceId: string;
   status: EvidenceStatus;
   rejectionReason?: string;
+  /** Al confirmar en un proyecto que paga por avance parcial: % de la partida (0 a 100). */
+  progressPct?: number | null;
 }

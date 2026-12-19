@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
@@ -20,9 +20,11 @@ router = APIRouter(tags=["documents"])
 
 @router.get("/documents", response_model=list[StoredFileSchema], status_code=status.HTTP_200_OK)
 async def list_documents(
+    # Con projectId, solo los documentos de ese proyecto; sin él, todos los de la organización.
+    project_id: str | None = Query(default=None, alias="projectId", max_length=50),
     principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.READ)),
     session: AsyncSession = Depends(get_session),
 ) -> list[StoredFileSchema]:
     now = datetime.now(timezone.utc)
-    files = await ListStoredFilesRepository(session).execute(principal.tenant_id, FileCategory.DOCUMENT.value)
+    files = await ListStoredFilesRepository(session).execute(principal.tenant_id, FileCategory.DOCUMENT.value, project_id)
     return [build_stored_file_schema(stored_file, now) for stored_file in files]

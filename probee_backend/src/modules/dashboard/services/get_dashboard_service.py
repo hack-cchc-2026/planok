@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from src.core.exceptions.not_found_exception import NotFoundException
 from src.modules.evidence.repositories.list_evidences_repository import (
     ListEvidencesRepository,
@@ -8,7 +10,11 @@ from src.modules.project.repositories.find_project_repository import (
 from src.modules.project.repositories.list_work_items_repository import (
     ListWorkItemsRepository,
 )
+from src.shared.constants.project_constants import PROJECT_NOT_FOUND_MESSAGE
+from src.shared.helpers.evidence.get_utc_now_helper import get_utc_now
+from src.shared.helpers.project.basis_points_to_percent_helper import basis_points_to_percent
 from src.shared.helpers.project.build_project_schema_helper import build_project_schema
+from src.shared.helpers.project.resolve_project_today_helper import resolve_project_today
 from src.shared.helpers.rules.calculate_actual_progress_helper import (
     calculate_actual_progress,
 )
@@ -45,17 +51,22 @@ class GetDashboardService:
         self.list_work_items_repository = list_work_items_repository
         self.list_evidences_repository = list_evidences_repository
 
-    async def execute(self, tenant_id: str) -> DashboardSchema:
-        project_model = await self.find_project_repository.execute(tenant_id)
+    async def execute(
+        self,
+        tenant_id: str,
+        project_id: str,
+        now: datetime | None = None,
+    ) -> DashboardSchema:
+        project_model = await self.find_project_repository.execute(tenant_id, project_id)
 
         if project_model is None:
-            raise NotFoundException("No hay un proyecto cargado")
+            raise NotFoundException(PROJECT_NOT_FOUND_MESSAGE)
 
         project = build_project_schema(project_model)
-        today = project.simulated_today
+        today = resolve_project_today(project, now or get_utc_now())
 
-        work_item_models = await self.list_work_items_repository.execute(tenant_id)
-        evidence_models = await self.list_evidences_repository.execute(tenant_id)
+        work_item_models = await self.list_work_items_repository.execute(tenant_id, project_id)
+        evidence_models = await self.list_evidences_repository.execute(tenant_id, project_id)
 
         work_items = [WorkItemSchema.model_validate(item) for item in work_item_models]
         evidences = [EvidenceSchema.model_validate(item) for item in evidence_models]
@@ -70,9 +81,9 @@ class GetDashboardService:
         )
 
         return DashboardSchema(
-            actual_progress=actual_progress,
-            planned_progress=planned_progress,
-            deviation_points=actual_progress - planned_progress,
+            actual_progress=basis_points_to_percent(actual_progress),
+            planned_progress=basis_points_to_percent(planned_progress),
+            deviation_points=basis_points_to_percent(actual_progress - planned_progress),
             deviation_days=round(deviation_days, 1),
             curve=calculate_progress_curve(work_items, statuses, current_evidences, today),
             late_work_items=list_late_work_items(work_items, statuses, today),

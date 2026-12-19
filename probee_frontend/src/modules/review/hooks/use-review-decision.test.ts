@@ -44,6 +44,7 @@ describe("useReviewDecision", () => {
       evidenceId: "E5",
       status: "verificada",
       rejectionReason: undefined,
+      progressPct: null,
     });
     expect(result.current.evidence.status).toBe("verificada");
     expect(result.current.mode).toBe("idle");
@@ -87,6 +88,7 @@ describe("useReviewDecision", () => {
       evidenceId: "E5",
       status: "rechazada",
       rejectionReason: "Foto borrosa",
+      progressPct: null,
     });
     expect(result.current.evidence.status).toBe("rechazada");
     expect(result.current.reason).toBe("");
@@ -118,7 +120,28 @@ describe("useReviewDecision", () => {
       evidenceId: "E5",
       status: "pendiente",
       rejectionReason: undefined,
+      progressPct: null,
     });
     expect(result.current.evidence.status).toBe("pendiente");
+  });
+
+  it("sends the activity progress when confirming in a partial payment project", async () => {
+    reviewEvidence.mockResolvedValue(buildEvidence({ status: "verificada", progressPct: 50 }));
+    const { result } = renderHook(() => useReviewDecision(buildEvidence(), true));
+
+    act(() => result.current.setProgressPct("50"));
+    await act(async () => result.current.requestConfirm());
+
+    expect(reviewEvidence).toHaveBeenCalledWith(expect.objectContaining({ status: "verificada", progressPct: 50 }));
+  });
+
+  it("does not confirm with a progress over 100", async () => {
+    const { result } = renderHook(() => useReviewDecision(buildEvidence(), true));
+
+    act(() => result.current.setProgressPct("140"));
+    await act(async () => result.current.requestConfirm());
+
+    expect(reviewEvidence).not.toHaveBeenCalled();
+    expect(result.current.error).toMatch(/0 a 100/);
   });
 });

@@ -36,7 +36,7 @@ class TestSeedScenarios:
     @pytest.mark.unit
     def test_t1_dashboard_with_seed_data(self):
         seed = load_seed_data()
-        today = seed.project.simulated_today
+        today = seed.project.cutoff_date
 
         statuses = calculate_work_item_statuses(seed.work_items, seed.evidences, today)
         current_evidences = map_current_evidences(seed.evidences)
@@ -47,14 +47,14 @@ class TestSeedScenarios:
             seed.work_items, statuses, current_evidences, today
         )
 
-        assert (planned, actual, actual - planned) == (59, 27, -32)
+        assert (planned, actual, actual - planned) == (5900, 2700, -3200)
         assert round(deviation_days, 1) == 1.2
         assert deviation_days == 70 / 59
 
     @pytest.mark.unit
     def test_t2_statuses_with_seed_data(self):
         seed = load_seed_data()
-        today = seed.project.simulated_today
+        today = seed.project.cutoff_date
 
         statuses = calculate_work_item_statuses(seed.work_items, seed.evidences, today)
 
@@ -67,7 +67,7 @@ class TestSeedScenarios:
     @pytest.mark.unit
     def test_t2_status_notes_with_seed_data(self):
         seed = load_seed_data()
-        today = seed.project.simulated_today
+        today = seed.project.cutoff_date
 
         statuses = calculate_work_item_statuses(seed.work_items, seed.evidences, today)
         status_notes = map_work_item_status_notes(seed.work_items, seed.evidences, statuses)
@@ -93,7 +93,7 @@ class TestSeedScenarios:
     @pytest.mark.unit
     def test_late_items_with_seed_data_include_the_overdue_one_in_review(self):
         seed = load_seed_data()
-        today = seed.project.simulated_today
+        today = seed.project.cutoff_date
 
         statuses = calculate_work_item_statuses(seed.work_items, seed.evidences, today)
         late_work_items = list_late_work_items(seed.work_items, statuses, today)

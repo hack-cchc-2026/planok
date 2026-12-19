@@ -178,7 +178,7 @@ export function FloorPlanCanvas({
                   })}
 
                   {workItems.map((workItem) => {
-                    const rect = findZoneRect(workItem.zoneId);
+                    const rect = workItem.zoneId ? findZoneRect(workItem.zoneId) : null;
 
                     if (!rect)
                       return null;

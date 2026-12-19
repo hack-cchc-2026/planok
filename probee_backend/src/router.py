@@ -47,9 +47,28 @@ from src.modules.platform_admin.routes.platform_login_router import (
 from src.modules.platform_admin.routes.update_platform_admin_router import (
     router as update_platform_admin_router,
 )
+from src.modules.project.routes.create_project_router import router as create_project_router
 from src.modules.project.routes.get_project_overview_router import (
     router as get_project_overview_router,
 )
+from src.modules.project.routes.list_projects_router import router as list_projects_router
+from src.modules.project.routes.update_project_router import router as update_project_router
+from src.modules.plan_sheet.routes.list_plan_sheets_router import router as list_plan_sheets_router
+from src.modules.plan_sheet.routes.create_plan_sheet_router import router as create_plan_sheet_router
+from src.modules.plan_sheet.routes.update_plan_sheet_router import router as update_plan_sheet_router
+from src.modules.plan_sheet.routes.delete_plan_entity_router import router as delete_plan_entity_router
+from src.modules.plan_sheet.routes.add_sheet_layer_router import router as add_sheet_layer_router
+from src.modules.plan_sheet.routes.replace_sheet_zones_router import router as replace_sheet_zones_router
+from src.modules.plan_sheet.routes.assign_work_item_zone_router import router as assign_work_item_zone_router
+from src.modules.project_import.routes.apply_import_router import router as apply_import_router
+from src.modules.project_import.routes.get_import_proposal_router import router as get_import_proposal_router
+from src.modules.project_import.routes.list_project_documents_router import router as list_project_documents_router
+from src.modules.project_import.routes.upload_project_documents_router import (
+    router as upload_project_documents_router,
+)
+from src.modules.payment.routes.list_payment_statements_router import router as list_payment_statements_router
+from src.modules.payment.routes.prepare_payment_statement_router import router as prepare_payment_statement_router
+from src.modules.payment.routes.review_payment_statement_router import router as review_payment_statement_router
 from src.modules.report.routes.get_report_router import router as get_report_router
 from src.modules.seed.routes.reset_seed_router import router as reset_seed_router
 from src.modules.tenant.routes.create_tenant_router import router as create_tenant_router
@@ -92,7 +111,21 @@ api_router.include_router(health_router)
 api_router.include_router(login_router)
 api_router.include_router(get_me_router)
 api_router.include_router(list_tenant_modules_router)
+api_router.include_router(list_projects_router)
+api_router.include_router(create_project_router)
 api_router.include_router(get_project_overview_router)
+api_router.include_router(update_project_router)
+api_router.include_router(upload_project_documents_router)
+api_router.include_router(get_import_proposal_router)
+api_router.include_router(apply_import_router)
+api_router.include_router(list_project_documents_router)
+api_router.include_router(list_plan_sheets_router)
+api_router.include_router(create_plan_sheet_router)
+api_router.include_router(update_plan_sheet_router)
+api_router.include_router(delete_plan_entity_router)
+api_router.include_router(add_sheet_layer_router)
+api_router.include_router(replace_sheet_zones_router)
+api_router.include_router(assign_work_item_zone_router)
 api_router.include_router(list_evidences_router)
 api_router.include_router(create_evidence_router)
 api_router.include_router(capture_router)
@@ -100,6 +133,9 @@ api_router.include_router(read_photo_router)
 api_router.include_router(review_evidence_router)
 api_router.include_router(get_dashboard_router)
 api_router.include_router(get_report_router)
+api_router.include_router(list_payment_statements_router)
+api_router.include_router(prepare_payment_statement_router)
+api_router.include_router(review_payment_statement_router)
 api_router.include_router(list_users_router)
 api_router.include_router(create_user_router)
 api_router.include_router(update_user_router)

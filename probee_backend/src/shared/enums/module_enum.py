@@ -10,3 +10,4 @@ class Module(StrEnum):
     USERS = "users"
     ASSISTANT = "assistant"
     MCP = "mcp"
+    BUDGET = "budget"

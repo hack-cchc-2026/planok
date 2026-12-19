@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -18,6 +19,7 @@ from src.modules.report.routes.get_report_router import router
 from src.shared.schemas.report_schema import ReportSchema
 
 SERVICE_PATH = "src.modules.report.routes.get_report_router.GetReportService"
+DEFAULT_PROJECT_PATH = "src.modules.report.routes.get_report_router.ResolveDefaultProjectService"
 
 
 def build_client() -> TestClient:
@@ -34,7 +36,7 @@ def build_client() -> TestClient:
 def build_report() -> ReportSchema:
     return ReportSchema(
         project_name="Obra",
-        simulated_today="2026-12-18",
+        today="2026-12-18",
         generated_by="Marta",
         planned_progress=59,
         actual_progress=27,
@@ -64,7 +66,7 @@ class TestGetReportRouter:
     @pytest.mark.parametrize("role", ["mandante", "revisor"])
     def test_client_and_reviewer_get_the_report_in_camel_case(self, role: str):
         with patch(SERVICE_PATH, build_service_class()):
-            response = build_client().get("/report", headers={"X-Role": role, "X-Name": "Marta"})
+            response = build_client().get("/projects/auditorium/report", headers={"X-Role": role, "X-Name": "Marta"})
 
         body = response.json()
         assert (response.status_code, body["generatedBy"], body["deviationPoints"]) == (200, "Marta", -32)
@@ -73,28 +75,50 @@ class TestGetReportRouter:
     def test_the_service_receives_the_name_of_the_actor(self):
         service_class = build_service_class()
         with patch(SERVICE_PATH, service_class):
-            build_client().get("/report", headers={"X-Role": "mandante", "X-Name": "Marta"})
+            build_client().get("/projects/auditorium/report", headers={"X-Role": "mandante", "X-Name": "Marta"})
 
-        service_class.return_value.execute.assert_awaited_once_with(DEMO_TENANT_ID, "Marta")
+        service_class.return_value.execute.assert_awaited_once_with(DEMO_TENANT_ID, "auditorium", "Marta")
+
+    @pytest.mark.unit
+    def test_the_deprecated_route_uses_the_first_active_project(self):
+        service_class = build_service_class()
+        default_project_service = MagicMock()
+        default_project_service.return_value.execute = AsyncMock(return_value=SimpleNamespace(id="auditorium"))
+
+        with patch(SERVICE_PATH, service_class), patch(DEFAULT_PROJECT_PATH, default_project_service):
+            response = build_client().get("/report", headers={"X-Role": "mandante", "X-Name": "Marta"})
+
+        assert response.status_code == 200
+        service_class.return_value.execute.assert_awaited_once_with(DEMO_TENANT_ID, "auditorium", "Marta")
+
+    @pytest.mark.unit
+    def test_the_deprecated_route_is_404_without_an_active_project(self):
+        default_project_service = MagicMock()
+        default_project_service.return_value.execute = AsyncMock(side_effect=NotFoundException("No hay un proyecto activo"))
+
+        with patch(SERVICE_PATH, build_service_class()), patch(DEFAULT_PROJECT_PATH, default_project_service):
+            response = build_client().get("/report", headers={"X-Role": "mandante", "X-Name": "Marta"})
+
+        assert response.status_code == 404
 
     @pytest.mark.unit
     def test_the_auditor_is_forbidden(self):
         service_class = build_service_class()
         with patch(SERVICE_PATH, service_class):
-            response = build_client().get("/report", headers={"X-Role": "auditor", "X-Name": "Nico"})
+            response = build_client().get("/projects/auditorium/report", headers={"X-Role": "auditor", "X-Name": "Nico"})
 
         assert (response.status_code, service_class.return_value.execute.await_count) == (403, 0)
 
     @pytest.mark.unit
     def test_without_role_headers_it_is_unauthorized(self):
         with patch(SERVICE_PATH, build_service_class()):
-            response = build_client().get("/report")
+            response = build_client().get("/projects/auditorium/report")
 
         assert response.status_code == 401
 
     @pytest.mark.unit
     def test_a_missing_project_returns_404(self):
         with patch(SERVICE_PATH, build_service_class(NotFoundException("No hay un proyecto cargado"))):
-            response = build_client().get("/report", headers={"X-Role": "mandante", "X-Name": "Marta"})
+            response = build_client().get("/projects/auditorium/report", headers={"X-Role": "mandante", "X-Name": "Marta"})
 
         assert response.status_code == 404

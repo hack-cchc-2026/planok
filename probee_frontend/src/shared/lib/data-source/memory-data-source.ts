@@ -2,18 +2,109 @@ import type {
   Dashboard,
   Evidence,
   EvidenceFilters,
+  ImportProposal,
+  PaymentStatement,
+  PaymentStatementSummary,
+  PlanSheet,
+  ProjectCard,
+  ProjectDocument,
   ProjectOverview,
+  ProjectSummary,
   Report,
+  SheetLayer,
+  WorkItem,
 } from "@/types";
 
 import type { DataSource } from "./data-source";
-import { MEMORY_CREATE_EVIDENCE_MESSAGE, MEMORY_REVIEW_EVIDENCE_MESSAGE } from "./memory-messages";
+import {
+  MEMORY_CREATE_EVIDENCE_MESSAGE,
+  MEMORY_CREATE_PROJECT_MESSAGE,
+  MEMORY_IMPORT_MESSAGE,
+  MEMORY_PAYMENT_MESSAGE,
+  MEMORY_PLAN_SHEET_MESSAGE,
+  MEMORY_UPDATE_PROJECT_MESSAGE,
+  MEMORY_REVIEW_EVIDENCE_MESSAGE,
+} from "./memory-messages";
 import dashboardFixture from "./fixtures/dashboard.json";
 import evidencesFixture from "./fixtures/evidences.json";
 import projectOverviewFixture from "./fixtures/project-overview.json";
 import reportFixture from "./fixtures/report.json";
 
+/** Datos de ejemplo de un solo proyecto (el auditorio). */
 export class MemoryDataSource implements DataSource {
+  async listProjects(): Promise<ProjectCard[]> {
+    const overview = projectOverviewFixture as ProjectOverview;
+    const dashboard = dashboardFixture as Dashboard;
+    const { id, name, status, cutoffDate } = overview.project;
+
+    return [{
+      id,
+      name,
+      status,
+      cutoffDate,
+      address: null,
+      startDate: null,
+      endDate: null,
+      today: overview.today,
+      workItemCount: overview.workItems.length,
+      actualProgress: dashboard.actualProgress,
+      plannedProgress: dashboard.plannedProgress,
+    }];
+  }
+
+  async createProject(): Promise<ProjectSummary> {
+    throw new Error(MEMORY_CREATE_PROJECT_MESSAGE);
+  }
+
+  async updateProject(): Promise<ProjectSummary> {
+    throw new Error(MEMORY_UPDATE_PROJECT_MESSAGE);
+  }
+
+  async uploadProjectDocuments(): Promise<ProjectDocument[]> {
+    throw new Error(MEMORY_IMPORT_MESSAGE);
+  }
+
+  async getImportProposal(): Promise<ImportProposal> {
+    throw new Error(MEMORY_IMPORT_MESSAGE);
+  }
+
+  async applyImport(): Promise<ProjectSummary> {
+    throw new Error(MEMORY_IMPORT_MESSAGE);
+  }
+
+  /** El auditorio de ejemplo tiene su propio dibujo y no usa láminas. */
+  async listSheets(): Promise<PlanSheet[]> {
+    return [];
+  }
+
+  async createSheet(): Promise<PlanSheet> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
+  async updateSheet(): Promise<PlanSheet> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
+  async deleteSheet(): Promise<void> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
+  async addSheetLayer(): Promise<SheetLayer> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
+  async deleteSheetLayer(): Promise<void> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
+  async replaceSheetZones(): Promise<PlanSheet> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
+  async assignWorkItemZone(): Promise<WorkItem> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
   async getProjectOverview(): Promise<ProjectOverview> {
     return projectOverviewFixture as ProjectOverview;
   }
@@ -44,5 +135,33 @@ export class MemoryDataSource implements DataSource {
 
   async reviewEvidence(): Promise<Evidence> {
     throw new Error(MEMORY_REVIEW_EVIDENCE_MESSAGE);
+  }
+
+  async listPaymentStatements(): Promise<PaymentStatementSummary[]> {
+    return [];
+  }
+
+  async getPaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async createPaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async recalculatePaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async updateDeclaredProgress(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async submitPaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async reviewPaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
   }
 }

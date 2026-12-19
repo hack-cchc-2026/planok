@@ -36,12 +36,13 @@ class UpdateEvidenceService:
     async def execute(
         self,
         actor: TenantPrincipalSchema,
+        project_id: str,
         evidence_id: str,
         result: Result | None,
         criteria_met: list[str] | None,
         comment: str | None,
     ):
-        evidence = await self.find_evidence_by_id_repository.execute(actor.tenant_id, evidence_id)
+        evidence = await self.find_evidence_by_id_repository.execute(actor.tenant_id, project_id, evidence_id)
         if evidence is None:
             raise NotFoundException("No se encontró la evidencia")
         if evidence.status != EvidenceStatus.PENDING.value:
@@ -54,7 +55,9 @@ class UpdateEvidenceService:
 
         new_criteria = evidence.criteria_met if criteria_met is None else criteria_met
         if criteria_met is not None:
-            work_item_model = await self.find_work_item_by_id_repository.execute(actor.tenant_id, evidence.work_item_id)
+            work_item_model = await self.find_work_item_by_id_repository.execute(
+                actor.tenant_id, project_id, evidence.work_item_id
+            )
             if work_item_model is None:
                 raise BadRequestException("La partida no existe", "workItemId")
             allowed = WorkItemSchema.model_validate(work_item_model).criteria

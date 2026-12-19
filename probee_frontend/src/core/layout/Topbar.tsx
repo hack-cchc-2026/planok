@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, Search } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { BrandMark } from "@/shared/ui";
 
@@ -17,7 +17,9 @@ interface TopbarProps {
   alerts: Alert[];
   dataMode: DataMode;
   pendingReviewCount: number;
-  simulatedToday: string | null;
+  today: string | null;
+  hasCutoffDate: boolean;
+  projectSelector: ReactNode;
   onSearchClick: () => void;
 }
 
@@ -29,7 +31,9 @@ export function Topbar({
   alerts,
   dataMode,
   pendingReviewCount,
-  simulatedToday,
+  today,
+  hasCutoffDate,
+  projectSelector,
   onSearchClick,
 }: TopbarProps) {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -45,7 +49,11 @@ export function Topbar({
             <BrandMark showName={false} className="[&_svg]:h-8 [&_svg]:w-8" />
           </div>
 
-          <Breadcrumb crumbs={crumbs} />
+          {projectSelector}
+
+          <div className="hidden min-w-0 sm:block">
+            <Breadcrumb crumbs={crumbs} />
+          </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2 md:gap-3">
@@ -80,7 +88,8 @@ export function Topbar({
             <TopbarIndicators
               dataMode={dataMode}
               pendingReviewCount={pendingReviewCount}
-              simulatedToday={simulatedToday}
+              today={today}
+              hasCutoffDate={hasCutoffDate}
             />
           </div>
 

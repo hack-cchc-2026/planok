@@ -4,7 +4,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { SecondarySidebarSlot } from "@/shared/lib/layout";
+import { hasPermission } from "@/shared/lib/permissions";
+import { ProjectSelectionProvider, useProjectSelection } from "@/shared/lib/project-selection";
 import { useSession } from "@/shared/lib/session";
+import { ErrorState, PageSkeleton } from "@/shared/ui";
+import { ProjectFormModal } from "@/shared/ui/project";
 
 import { BottomNav } from "./BottomNav";
 import { buildAlerts } from "./build-alerts";
@@ -13,12 +17,20 @@ import { buildCommands } from "./build-commands";
 import { CommandPalette } from "./CommandPalette";
 import { buildNavigationItems } from "./build-navigation-items";
 import { NavigationProgress } from "./NavigationProgress";
+import { NoProjectsState } from "./NoProjectsState";
+import { ProjectSelector } from "./ProjectSelector";
 import { resolveActiveNav } from "./resolve-active-nav";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { useShellData } from "./use-shell-data";
 
 const DATA_MODE = process.env.NEXT_PUBLIC_DATA_SOURCE === "memory" ? "demo" : "live";
+// Pantallas que muestran datos de un proyecto: esperan a que haya uno elegido.
+const PROJECT_ROUTES = ["/plan", "/audit", "/dashboard", "/review", "/report"];
+
+function isProjectRoute(pathname: string): boolean {
+  return PROJECT_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+}
 
 interface AppShellProps {
   children: ReactNode;
@@ -29,7 +41,26 @@ export function AppShell({ children }: AppShellProps) {
   const { user } = useSession();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
-  const { data } = useShellData(user !== null);
+  const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
+  const selection = useProjectSelection(user !== null);
+  // El modo demo trabaja en memoria con un solo proyecto: crear proyectos necesita el servidor.
+  const canCreateProject = DATA_MODE === "live" && hasPermission(user?.permissions, "plan", "write");
+  const canChangeProjectStatus = DATA_MODE === "live" && hasPermission(user?.permissions, "plan", "approve");
+  const canChoosePaymentMode = DATA_MODE === "live" && hasPermission(user?.permissions, "budget", "write");
+  const canSeeAmounts = hasPermission(user?.permissions, "budget", "read");
+  const projectSelection = useMemo(
+    () => ({
+      ...selection,
+      canCreateProject,
+      canChangeProjectStatus,
+      canChoosePaymentMode,
+      canSeeAmounts,
+      openCreateProject: () => setIsCreateProjectOpen(true),
+    }),
+    [selection, canCreateProject, canChangeProjectStatus, canChoosePaymentMode, canSeeAmounts],
+  );
+  const hasSelectedProject = projectSelection.selectedProject !== null;
+  const { data } = useShellData(user !== null && hasSelectedProject);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -60,7 +91,26 @@ export function AppShell({ children }: AppShellProps) {
   if (!user)
     return null;
 
-  const crumbs = buildBreadcrumb(navigationItems, activeIndex, data?.overview.project.name ?? user.tenant.name);
+  function renderContent() {
+    if (!isProjectRoute(pathname))
+      return children;
+
+    if (!projectSelection.hasLoaded && projectSelection.error)
+      return <ErrorState message={projectSelection.error} onRetry={projectSelection.reload} />;
+
+    if (!projectSelection.hasLoaded)
+      return <PageSkeleton />;
+
+    if (projectSelection.projects.length === 0)
+      return <NoProjectsState onCreateProject={canCreateProject ? projectSelection.openCreateProject : undefined} />;
+
+    if (!hasSelectedProject)
+      return <PageSkeleton />;
+
+    return children;
+  }
+
+  const crumbs = buildBreadcrumb(navigationItems, activeIndex, user.tenant.name);
   const pendingReviewCount = data?.evidences.filter((evidence) => evidence.status === "pendiente").length ?? 0;
 
   return (
@@ -83,7 +133,16 @@ export function AppShell({ children }: AppShellProps) {
           alerts={alerts}
           dataMode={DATA_MODE}
           pendingReviewCount={pendingReviewCount}
-          simulatedToday={data?.overview.project.simulatedToday ?? null}
+          today={hasSelectedProject ? data?.overview.today ?? null : null}
+          hasCutoffDate={Boolean(projectSelection.selectedProject?.cutoffDate)}
+          projectSelector={(
+            <ProjectSelector
+              projects={projectSelection.projects}
+              selectedProjectId={projectSelection.selectedProject?.id ?? null}
+              onChange={projectSelection.selectProject}
+              onCreate={canCreateProject ? projectSelection.openCreateProject : undefined}
+            />
+          )}
           onSearchClick={() => setIsPaletteOpen(true)}
         />
 
@@ -91,12 +150,25 @@ export function AppShell({ children }: AppShellProps) {
           <SecondarySidebarSlot />
 
           <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden pb-[calc(5rem+env(safe-area-inset-bottom))] print:block print:overflow-visible print:pb-0 md:pb-0">
-            {children}
+            <ProjectSelectionProvider value={projectSelection}>
+              {renderContent()}
+            </ProjectSelectionProvider>
           </main>
         </div>
       </div>
 
       <BottomNav items={navigationItems} activeIndex={activeIndex} />
+
+      <ProjectFormModal
+        isOpen={isCreateProjectOpen}
+        onClose={() => setIsCreateProjectOpen(false)}
+        onSubmit={(values) => projectSelection.createProject({
+          name: values.name.trim(),
+          address: values.address.trim() || null,
+          startDate: values.startDate || null,
+          endDate: values.endDate || null,
+        })}
+      />
 
       <CommandPalette
         isOpen={isPaletteOpen}

@@ -14,7 +14,7 @@ interface KanbanCardProps {
   statusNotes?: readonly WorkItemStatusNote[];
   zoneName: string;
   evidence: Evidence | undefined;
-  simulatedToday: string;
+  today: string;
   onOpen: (workItemId: string) => void;
 }
 
@@ -24,10 +24,10 @@ export function KanbanCard({
   statusNotes,
   zoneName,
   evidence,
-  simulatedToday,
+  today,
   onOpen,
 }: KanbanCardProps) {
-  const due = describeDueDate(workItem.plannedDate, simulatedToday);
+  const due = describeDueDate(workItem.plannedDate, today);
   const isOverdue = due.isOverdue && status !== "cumplida";
   const firstFlag = evidence?.flags[0];
 

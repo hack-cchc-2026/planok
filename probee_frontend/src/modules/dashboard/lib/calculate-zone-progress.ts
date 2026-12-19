@@ -20,15 +20,15 @@ export function calculateZoneProgress(
 ): ZoneProgress[] {
   return zones.map((zone) => {
     const zoneItems = workItems.filter((workItem) => workItem.zoneId === zone.id);
-    const totalWeight = zoneItems.reduce((sum, workItem) => sum + workItem.weightPct, 0);
+    const totalWeight = zoneItems.reduce((sum, workItem) => sum + workItem.weightBp, 0);
 
     const plannedWeight = zoneItems
       .filter((workItem) => workItem.plannedDate <= today)
-      .reduce((sum, workItem) => sum + workItem.weightPct, 0);
+      .reduce((sum, workItem) => sum + workItem.weightBp, 0);
 
     const actualWeight = zoneItems
       .filter((workItem) => statuses[workItem.id] === "cumplida")
-      .reduce((sum, workItem) => sum + workItem.weightPct, 0);
+      .reduce((sum, workItem) => sum + workItem.weightBp, 0);
 
     return {
       zoneId: zone.id,

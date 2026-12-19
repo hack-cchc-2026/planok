@@ -1,3 +1,5 @@
+import { ProgressField } from "@/shared/ui/evidence";
+
 import type { ReviewDecision } from "../hooks";
 import { FlagConfirmation } from "./FlagConfirmation";
 import { RejectionForm } from "./RejectionForm";
@@ -18,6 +20,9 @@ export function ReviewFooter({ decision }: ReviewFooterProps) {
 
       {decision.mode === "rejecting" && <RejectionForm decision={decision} />}
       {decision.mode === "confirming_flags" && <FlagConfirmation decision={decision} />}
+      {decision.asksProgress && decision.mode !== "rejecting" && decision.evidence.status !== "verificada" && (
+        <ProgressField id="review-progress" value={decision.progressPct} onChange={decision.setProgressPct} />
+      )}
       {decision.mode === "idle" && <ReviewActions decision={decision} />}
     </div>
   );

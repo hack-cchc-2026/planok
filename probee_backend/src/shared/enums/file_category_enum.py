@@ -6,3 +6,4 @@ class FileCategory(StrEnum):
     DOCUMENT = "document"
     ATTACHMENT = "attachment"
     EVIDENCE_MEDIA = "evidence_media"
+    PLAN_IMAGE = "plan_image"
