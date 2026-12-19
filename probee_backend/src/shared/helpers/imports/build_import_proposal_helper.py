@@ -78,16 +78,16 @@ def build_import_proposal(
             value = getattr(parameters, key)
             if value is not None and key not in values:
                 values[key] = value
-                sources[key] = parameters.source or f"presupuesto · hoja {budget.sheet_name}"
+                sources[key] = parameters.source or f"Presupuesto · hoja {budget.sheet_name}"
     if gantt and gantt.cutoff_date:
         values["cutoff_date"] = gantt.cutoff_date
-        sources["cutoff_date"] = f"gantt · hoja {gantt.sheet_name}"
+        sources["cutoff_date"] = f"{gantt.filename or 'Gantt'} · hoja {gantt.sheet_name}"
     if gantt and "start_date" not in values:
         starts = [activity.start for activity in gantt.activities if activity.start]
         ends = [activity.end for activity in gantt.activities if activity.end]
         if starts and ends:
             values["start_date"], values["end_date"] = min(starts), max(ends)
-            sources["start_date"] = sources["end_date"] = f"gantt · hoja {gantt.sheet_name}"
+            sources["start_date"] = sources["end_date"] = f"{gantt.filename or 'Gantt'} · hoja {gantt.sheet_name}"
     values.setdefault("currency", "UF")
 
     project = ProposalProjectSchema.model_validate(values)

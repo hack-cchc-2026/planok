@@ -59,7 +59,7 @@ class TestBuildImportProposal:
         assert proposal.project.cutoff_date == date(2027, 12, 15)
         assert (proposal.project.start_date, proposal.project.end_date) == (date(2027, 1, 4), date(2027, 12, 31))
         assert proposal.sources["ownerName"] == "ficha.pdf"
-        assert proposal.sources["cutoffDate"] == "gantt · hoja Programa"
+        assert proposal.sources["cutoffDate"] == "gantt.xlsx · hoja Programa"
         assert proposal.sources["overheadPct"].startswith("presupuesto.xlsx · hoja Parámetros")
 
     def test_warns_about_the_chapter_that_is_not_in_the_budget(self):

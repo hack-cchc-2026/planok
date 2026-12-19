@@ -173,4 +173,6 @@ def read_gantt_workbook(data: bytes, file_label: str) -> GanttReadSchema | None:
     if cutoff_date is None:
         warnings.append("La Gantt no dice la fecha de corte: indícala al revisar el proyecto.")
 
-    return GanttReadSchema(sheet_name=sheet_name, activities=activities, cutoff_date=cutoff_date, warnings=warnings)
+    return GanttReadSchema(
+        sheet_name=sheet_name, filename=file_label, activities=activities, cutoff_date=cutoff_date, warnings=warnings
+    )

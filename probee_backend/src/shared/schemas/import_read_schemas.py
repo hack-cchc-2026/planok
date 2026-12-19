@@ -62,6 +62,8 @@ class GanttActivityReadSchema(ApiSchema):
 
 class GanttReadSchema(ApiSchema):
     sheet_name: str
+    # Nombre del archivo, para indicar de dónde salió cada fecha.
+    filename: str = ""
     activities: list[GanttActivityReadSchema]
     cutoff_date: date | None = None
     warnings: list[str]
