@@ -26,7 +26,7 @@ export const WORK_ITEM_MARKER_POSITIONS: Record<string, RelativePoint> = {
   P11: { x: 0.3, y: 0.84 },
   P12: { x: 0.45, y: 0.55 },
   P13: { x: 0.1, y: 0.55 },
-  P14: { x: 0.42, y: 0.86 },
+  P14: { x: 0.5, y: 0.86 },
   P15: { x: 0.84, y: 0.5 },
 };
 

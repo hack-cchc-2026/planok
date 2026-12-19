@@ -1,55 +1,101 @@
-import { CalendarClock, LogOut } from "lucide-react";
+"use client";
 
-import { ROLE_LABELS } from "@/shared/lib/constants";
-import { formatLongDate } from "@/shared/lib/format";
-import { Avatar, Badge, BrandMark } from "@/shared/ui";
-import type { Actor } from "@/types";
+import { Bell, Search } from "lucide-react";
+import { useRef, useState } from "react";
+
+import { BrandMark } from "@/shared/ui";
+
+import { Breadcrumb } from "./Breadcrumb";
+import type { Alert } from "./build-alerts";
+import type { Crumb } from "./build-breadcrumb";
+import { NotificationsSheet } from "./NotificationsSheet";
+import { TopbarIndicators, type DataMode } from "./TopbarIndicators";
+import { UserMenu } from "./UserMenu";
 
 interface TopbarProps {
-  title: string;
-  actor: Actor;
+  crumbs: readonly Crumb[];
+  alerts: Alert[];
+  dataMode: DataMode;
+  pendingReviewCount: number;
   simulatedToday: string | null;
-  onSignOut: () => void;
+  onSearchClick: () => void;
 }
 
-export function Topbar({ title, actor, simulatedToday, onSignOut }: TopbarProps) {
+const ICON_BUTTON_CLASSES
+  = "relative flex h-9 w-9 items-center justify-center rounded-lg text-content-muted outline-none transition-colors duration-150 hover:bg-hover/[0.05] hover:text-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:hidden";
+
+export function Topbar({
+  crumbs,
+  alerts,
+  dataMode,
+  pendingReviewCount,
+  simulatedToday,
+  onSearchClick,
+}: TopbarProps) {
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const notificationsTriggerRef = useRef<HTMLButtonElement>(null);
+
   return (
-    <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-line/[0.08] bg-surface/85 px-4 backdrop-blur-md md:px-8">
-      <div className="flex min-w-0 items-center gap-3">
-        <BrandMark showName={false} className="md:hidden" />
+    <header className="sticky top-0 z-20 border-b border-line/[0.08] bg-panel/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <div className="h-px w-full bg-gradient-to-r from-transparent via-accent/30 to-transparent" />
 
-        <div className="flex min-w-0 items-center gap-2 text-sm">
-          <span className="hidden text-content-muted md:inline">Auditorio</span>
-          <span aria-hidden className="hidden text-content-faint md:inline">/</span>
-          <h1 className="truncate text-base font-semibold text-content-strong md:text-sm">
-            {title}
-          </h1>
+      <div className="flex min-h-[56px] items-center justify-between gap-2 px-4 py-2 md:gap-3 md:px-6">
+        <div className="flex min-w-0 items-center gap-2 md:gap-3">
+          <div className="flex items-center gap-1.5 md:hidden">
+            <BrandMark showName={false} className="[&_svg]:h-8 [&_svg]:w-8" />
+          </div>
+
+          <Breadcrumb crumbs={crumbs} />
         </div>
-      </div>
 
-      <div className="flex items-center gap-2">
-        {simulatedToday && (
-          <Badge
-            tone="brand"
-            icon={<CalendarClock className="h-3.5 w-3.5" aria-hidden />}
-            className="hidden sm:inline-flex"
+        <div className="flex shrink-0 items-center gap-2 md:gap-3">
+          <button
+            ref={notificationsTriggerRef}
+            type="button"
+            aria-label="Notificaciones"
+            title="Notificaciones"
+            aria-haspopup="dialog"
+            aria-expanded={isNotificationsOpen}
+            onClick={() => setIsNotificationsOpen(true)}
+            className={ICON_BUTTON_CLASSES}
           >
-            {`Hoy simulado: ${formatLongDate(simulatedToday)}`}
-          </Badge>
-        )}
+            <Bell className="h-5 w-5" aria-hidden />
 
-        <div className="flex items-center gap-2 md:hidden">
-          <Avatar name={actor.name} className="h-8 w-8" />
+            {alerts.length > 0 && (
+              <span aria-hidden className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent ring-2 ring-panel" />
+            )}
+          </button>
+
           <button
             type="button"
-            onClick={onSignOut}
-            aria-label={`Cambiar rol. Rol actual: ${ROLE_LABELS[actor.role]}`}
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-content-muted hover:bg-hover/[0.06]"
+            aria-label="Buscar"
+            title="Buscar"
+            onClick={onSearchClick}
+            className={ICON_BUTTON_CLASSES}
           >
-            <LogOut className="h-5 w-5" aria-hidden />
+            <Search className="h-5 w-5" aria-hidden />
           </button>
+
+          <div className="hidden md:flex">
+            <TopbarIndicators
+              dataMode={dataMode}
+              pendingReviewCount={pendingReviewCount}
+              simulatedToday={simulatedToday}
+            />
+          </div>
+
+          <div className="flex items-center md:hidden">
+            <UserMenu variant="compact" />
+          </div>
         </div>
       </div>
+
+      <NotificationsSheet
+        isOpen={isNotificationsOpen}
+        alerts={alerts}
+        onClose={() => setIsNotificationsOpen(false)}
+        returnFocusRef={notificationsTriggerRef}
+      />
     </header>
   );
 }

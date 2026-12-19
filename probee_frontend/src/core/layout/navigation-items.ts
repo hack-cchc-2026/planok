@@ -4,40 +4,30 @@ import {
   FileText,
   LayoutDashboard,
   Map,
-  type LucideIcon,
 } from "lucide-react";
 
 import type { Role } from "@/types";
 
-export interface NavigationItem {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  isAvailable: boolean;
-}
+import type { NavItem } from "./nav-types";
 
-const PLAN_ITEM: NavigationItem = { href: "/plan", label: "Plano", icon: Map, isAvailable: true };
-const DASHBOARD_ITEM: NavigationItem = {
-  href: "/dashboard",
+const PLAN_ITEM: NavItem = { label: "Plano", href: "/plan", icon: Map, isAvailable: true };
+const DASHBOARD_ITEM: NavItem = {
   label: "Panel",
+  href: "/dashboard",
   icon: LayoutDashboard,
   isAvailable: true,
 };
+const AUDIT_ITEM: NavItem = { label: "Auditar", href: "/audit", icon: Camera, isAvailable: false };
+const REVIEW_ITEM: NavItem = {
+  label: "Revisión",
+  href: "/review",
+  icon: ClipboardCheck,
+  isAvailable: false,
+};
+const REPORT_ITEM: NavItem = { label: "Informe", href: "/report", icon: FileText, isAvailable: false };
 
-export const NAVIGATION_ITEMS: Record<Role, NavigationItem[]> = {
-  auditor: [
-    PLAN_ITEM,
-    { href: "/audit", label: "Auditar", icon: Camera, isAvailable: false },
-    DASHBOARD_ITEM,
-  ],
-  revisor: [
-    DASHBOARD_ITEM,
-    { href: "/review", label: "Revisión", icon: ClipboardCheck, isAvailable: false },
-    PLAN_ITEM,
-  ],
-  mandante: [
-    DASHBOARD_ITEM,
-    PLAN_ITEM,
-    { href: "/report", label: "Informe", icon: FileText, isAvailable: false },
-  ],
+export const NAVIGATION_ITEMS: Record<Role, NavItem[]> = {
+  auditor: [PLAN_ITEM, AUDIT_ITEM, DASHBOARD_ITEM],
+  revisor: [DASHBOARD_ITEM, REVIEW_ITEM, PLAN_ITEM],
+  mandante: [DASHBOARD_ITEM, PLAN_ITEM, REPORT_ITEM],
 };

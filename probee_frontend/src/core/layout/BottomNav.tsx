@@ -1,25 +1,27 @@
+import type { NavItem } from "./nav-types";
 import { NavItemLink } from "./NavItemLink";
-import type { NavigationItem } from "./navigation-items";
 
 interface BottomNavProps {
-  items: NavigationItem[];
-  activeHref: string;
+  items: readonly NavItem[];
+  activeIndex: number;
 }
 
-export function BottomNav({ items, activeHref }: BottomNavProps) {
+export function BottomNav({ items, activeIndex }: BottomNavProps) {
   return (
     <nav
-      aria-label="Principal"
-      className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t border-line/[0.08] bg-surface/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur-md md:hidden"
+      aria-label="Navegación principal"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line/[0.08] bg-surface/85 backdrop-blur-md md:hidden"
     >
-      {items.map((item) => (
-        <NavItemLink
-          key={item.href}
-          item={item}
-          isActive={item.href === activeHref}
-          layout="bottom"
-        />
-      ))}
+      <div className="flex items-stretch gap-1 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5">
+        {items.map((item, index) => (
+          <NavItemLink
+            key={item.label}
+            item={item}
+            isActive={index === activeIndex}
+            layout="bottom"
+          />
+        ))}
+      </div>
     </nav>
   );
 }

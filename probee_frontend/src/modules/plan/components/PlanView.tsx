@@ -1,6 +1,7 @@
 "use client";
 
 import { Map } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Card, CardHeader, EmptyState, ErrorState, PageHeader, PageSkeleton } from "@/shared/ui";
@@ -15,11 +16,24 @@ export function PlanView() {
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
   const [selectedWorkItemId, setSelectedWorkItemId] = useState<string | null>(null);
   const inspectorRef = useRef<HTMLElement>(null);
+  const requestedWorkItemId = useSearchParams().get("workItem");
 
   const latestEvidences = useMemo(
     () => findLatestEvidences(data?.evidences ?? []),
     [data],
   );
+
+  useEffect(() => {
+    const requestedWorkItem = data?.overview.workItems.find(
+      (workItem) => workItem.id === requestedWorkItemId,
+    );
+
+    if (!requestedWorkItem)
+      return;
+
+    setSelectedZoneId(requestedWorkItem.zoneId);
+    setSelectedWorkItemId(requestedWorkItem.id);
+  }, [data, requestedWorkItemId]);
 
   useEffect(() => {
     if (selectedZoneId)
