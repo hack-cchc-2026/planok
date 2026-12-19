@@ -153,15 +153,15 @@ export class MemoryDataSource implements DataSource {
     throw new Error(MEMORY_PAYMENT_MESSAGE);
   }
 
+  async updateDeclaredProgress(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
   async submitPaymentStatement(): Promise<PaymentStatement> {
     throw new Error(MEMORY_PAYMENT_MESSAGE);
   }
 
   async reviewPaymentStatement(): Promise<PaymentStatement> {
-    throw new Error(MEMORY_PAYMENT_MESSAGE);
-  }
-
-  async deletePaymentStatement(): Promise<void> {
     throw new Error(MEMORY_PAYMENT_MESSAGE);
   }
 }

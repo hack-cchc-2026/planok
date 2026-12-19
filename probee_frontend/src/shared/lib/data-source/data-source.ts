@@ -54,11 +54,13 @@ export interface DataSource {
   assignWorkItemZone: (workItemId: string, zoneId: string | null) => Promise<WorkItem>;
   /** Estados de pago del proyecto elegido, del más reciente al más antiguo. */
   listPaymentStatements: () => Promise<PaymentStatementSummary[]>;
-  getPaymentStatement: (statementId: string) => Promise<PaymentStatement>;
+  /** Un estado de pago por su número correlativo en el proyecto. */
+  getPaymentStatement: (number: number) => Promise<PaymentStatement>;
   /** Prepara el siguiente estado de pago; sin fecha de corte usa la fecha de trabajo del proyecto. */
   createPaymentStatement: (cutoffDate: string | null) => Promise<PaymentStatement>;
-  recalculatePaymentStatement: (statementId: string) => Promise<PaymentStatement>;
-  submitPaymentStatement: (statementId: string) => Promise<PaymentStatement>;
-  reviewPaymentStatement: (statementId: string, review: PaymentStatementReview) => Promise<PaymentStatement>;
-  deletePaymentStatement: (statementId: string) => Promise<void>;
+  recalculatePaymentStatement: (number: number) => Promise<PaymentStatement>;
+  /** Cambia el avance declarado (0 a 100) de una partida en el borrador. */
+  updateDeclaredProgress: (number: number, workItemId: string, declaredPct: number) => Promise<PaymentStatement>;
+  submitPaymentStatement: (number: number) => Promise<PaymentStatement>;
+  reviewPaymentStatement: (number: number, review: PaymentStatementReview) => Promise<PaymentStatement>;
 }

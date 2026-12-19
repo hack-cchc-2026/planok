@@ -176,8 +176,8 @@ export class HttpDataSource implements DataSource {
     return this.request(this.projectPath("/payment-statements"));
   }
 
-  getPaymentStatement(statementId: string): Promise<PaymentStatement> {
-    return this.request(this.statementPath(statementId));
+  getPaymentStatement(number: number): Promise<PaymentStatement> {
+    return this.request(this.statementPath(number));
   }
 
   createPaymentStatement(cutoffDate: string | null): Promise<PaymentStatement> {
@@ -186,26 +186,36 @@ export class HttpDataSource implements DataSource {
     );
   }
 
-  recalculatePaymentStatement(statementId: string): Promise<PaymentStatement> {
-    return this.changed(this.request<PaymentStatement>(this.statementPath(statementId, "/recalculate"), { method: "POST" }));
+  recalculatePaymentStatement(number: number): Promise<PaymentStatement> {
+    return this.changed(this.request<PaymentStatement>(this.statementPath(number, "/recalculate"), { method: "POST" }));
   }
 
-  submitPaymentStatement(statementId: string): Promise<PaymentStatement> {
-    return this.changed(this.request<PaymentStatement>(this.statementPath(statementId, "/submit"), { method: "POST" }));
-  }
-
-  reviewPaymentStatement(statementId: string, review: PaymentStatementReview): Promise<PaymentStatement> {
+  updateDeclaredProgress(number: number, workItemId: string, declaredPct: number): Promise<PaymentStatement> {
     return this.changed(
-      this.request<PaymentStatement>(this.statementPath(statementId, "/review"), { method: "POST", json: review }),
+      this.request<PaymentStatement>(this.statementPath(number, `/lines/${encodeURIComponent(workItemId)}`), {
+        method: "PATCH",
+        json: { declaredPct },
+      }),
     );
   }
 
-  deletePaymentStatement(statementId: string): Promise<void> {
-    return this.changed(this.request<void>(this.statementPath(statementId), { method: "DELETE" }));
+  submitPaymentStatement(number: number): Promise<PaymentStatement> {
+    return this.changed(this.request<PaymentStatement>(this.statementPath(number, "/submit"), { method: "POST" }));
   }
 
-  private statementPath(statementId: string, suffix = ""): string {
-    return this.projectPath(`/payment-statements/${encodeURIComponent(statementId)}${suffix}`);
+  reviewPaymentStatement(number: number, review: PaymentStatementReview): Promise<PaymentStatement> {
+    const request =
+      review.decision === "aprobar"
+        ? this.request<PaymentStatement>(this.statementPath(number, "/approve"), { method: "POST" })
+        : this.request<PaymentStatement>(this.statementPath(number, "/observe"), {
+            method: "POST",
+            json: { comment: review.comment },
+          });
+    return this.changed(request);
+  }
+
+  private statementPath(number: number, suffix = ""): string {
+    return this.projectPath(`/payment-statements/${number}${suffix}`);
   }
 
   private sheetPath(sheetId: string, suffix = ""): string {
@@ -264,7 +274,7 @@ export class HttpDataSource implements DataSource {
       this.projectPath(`/evidences/${encodeURIComponent(request.evidenceId)}`),
       {
         method: "PATCH",
-        json: { status: request.status, rejectionReason: request.rejectionReason },
+        json: { status: request.status, rejectionReason: request.rejectionReason, progressPct: request.progressPct ?? undefined },
       },
     );
 

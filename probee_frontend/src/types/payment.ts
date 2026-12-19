@@ -3,8 +3,6 @@ export type PaymentMode = "hito" | "parcial";
 
 export type PaymentStatementStatus = "borrador" | "enviado" | "aprobado" | "observado";
 
-export type PaymentStatementDecision = "aprobar" | "observar";
-
 export interface PaymentStatementLine {
   workItemId: string;
   edtCode: string | null;
@@ -13,7 +11,7 @@ export interface PaymentStatementLine {
   level: number | null;
   weightBp: number;
   contractedAmount: number;
-  /** Avance que declara la constructora en su programa; null si no lo trae. */
+  /** Avance que declara la constructora (Carta Gantt, editable en el borrador); null si no lo trae. */
   declaredPct: number | null;
   verifiedPct: number;
   accumulatedAmount: number;
@@ -21,6 +19,7 @@ export interface PaymentStatementLine {
   periodAmount: number;
   /** Declarado que aún no se verifica: no se paga en este estado. */
   pendingAmount: number;
+  /** Evidencias aprobadas hasta la fecha de corte que respaldan la partida. */
   evidenceIds: string[];
 }
 
@@ -39,7 +38,17 @@ export interface PaymentStatementTotals {
   totalToPay: number;
   verifiedPct: number;
   declaredPct: number;
-  totalToPayClp: number | null;
+}
+
+/** Los totales del período en pesos enteros, con el valor UF del estado de pago. */
+export interface PaymentStatementClpTotals {
+  periodDirectCost: number;
+  overhead: number;
+  profit: number;
+  net: number;
+  retention: number;
+  vat: number;
+  totalToPay: number;
 }
 
 export interface PaymentStatementSummary {
@@ -50,13 +59,16 @@ export interface PaymentStatementSummary {
   paymentMode: PaymentMode;
   currency: string | null;
   totals: PaymentStatementTotals;
-  createdAt: string;
-  createdBy: string;
+  /** null si el contrato está en UF y no indica su valor. */
+  totalsClp: PaymentStatementClpTotals | null;
+  preparedAt: string;
+  preparedBy: string;
   submittedAt: string | null;
   submittedBy: string | null;
   reviewedAt: string | null;
   reviewedBy: string | null;
-  observation: string | null;
+  /** Comentario del mandante al observar. */
+  reviewComment: string | null;
 }
 
 export interface PaymentStatement extends PaymentStatementSummary {
@@ -64,6 +76,7 @@ export interface PaymentStatement extends PaymentStatementSummary {
   projectName: string;
   ownerName: string | null;
   contractorName: string | null;
+  contractMode: string | null;
   ufValue: number | null;
   overheadPct: number;
   profitPct: number;
@@ -73,7 +86,5 @@ export interface PaymentStatement extends PaymentStatementSummary {
   lines: PaymentStatementLine[];
 }
 
-export interface PaymentStatementReview {
-  decision: PaymentStatementDecision;
-  observation?: string;
-}
+/** El mandante aprueba un estado de pago enviado o lo observa con un comentario. */
+export type PaymentStatementReview = { decision: "aprobar" } | { decision: "observar"; comment: string };
