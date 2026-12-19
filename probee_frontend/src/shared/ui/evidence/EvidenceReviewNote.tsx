@@ -13,9 +13,9 @@ export function EvidenceReviewNote({ evidence }: EvidenceReviewNoteProps) {
 
   return (
     <>
-      {reviewLine && <p className="text-sm text-content-muted">{reviewLine}</p>}
+      {reviewLine && <p className="text-base md:text-sm text-content-muted">{reviewLine}</p>}
       {evidence.rejectionReason && (
-        <p className="text-sm text-red-800">{`Motivo del rechazo: ${evidence.rejectionReason}`}</p>
+        <p className="text-base md:text-sm text-red-800">{`Motivo del rechazo: ${evidence.rejectionReason}`}</p>
       )}
     </>
   );

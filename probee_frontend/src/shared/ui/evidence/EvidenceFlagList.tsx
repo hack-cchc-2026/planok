@@ -15,7 +15,7 @@ export function EvidenceFlagList({ flags }: EvidenceFlagListProps) {
       {flags.map((flag) => (
         <li
           key={flag}
-          className="flex items-start gap-2.5 rounded-xl bg-red-50 p-3 text-sm ring-1 ring-inset ring-red-600/20"
+          className="flex items-start gap-2.5 rounded-xl bg-red-50 p-3 text-base md:text-sm ring-1 ring-inset ring-red-600/20"
         >
           <ShieldAlert className="mt-0.5 h-[18px] w-[18px] shrink-0 text-red-700" aria-hidden />
           <div className="flex flex-col">

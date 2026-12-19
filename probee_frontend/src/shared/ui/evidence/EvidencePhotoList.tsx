@@ -50,7 +50,7 @@ export function EvidencePhotoList({
                     </button>
                   )
                 : <EvidencePhoto url={photo.url} alt={buildAlt(index)} />}
-              <div className="flex flex-col gap-0.5 text-sm text-content-muted">
+              <div className="flex flex-col gap-0.5 text-base md:text-sm text-content-muted">
                 <p>{`Tomada: ${formatDateTime(photo.capturedAt)}`}</p>
                 <p className="flex items-center gap-1.5">
                   <MapPin className="h-4 w-4 shrink-0" aria-hidden />

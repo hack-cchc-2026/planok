@@ -58,7 +58,7 @@ export function ReviewEvidenceCard({
         </span>
       )}
 
-      <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-content-muted">
+      <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-base md:text-sm text-content-muted">
         <span className="flex items-center gap-1.5">
           <MapPinned className="h-4 w-4 shrink-0" aria-hidden />
           {zoneName}

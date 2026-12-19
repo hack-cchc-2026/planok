@@ -21,7 +21,7 @@ export function RejectionForm({ decision }: RejectionFormProps) {
         <label htmlFor="rejection-reason" className="text-base font-semibold text-content-strong">
           Motivo del rechazo
         </label>
-        <span className="tabular text-sm text-content-muted">
+        <span className="tabular text-base md:text-sm text-content-muted">
           {`${reason.length} / ${REJECTION_REASON_MAX_LENGTH}`}
         </span>
       </div>
@@ -33,7 +33,7 @@ export function RejectionForm({ decision }: RejectionFormProps) {
         rows={3}
         required
         disabled={isSaving}
-        aria-describedby="rejection-reason-hint"
+        aria-describedby={isValid ? undefined : "rejection-reason-hint"}
         onChange={(event) => setReason(event.target.value)}
         className="w-full rounded-xl border border-line/15 bg-surface p-3 text-base text-content-strong focus-visible:outline-2 focus-visible:outline-accent md:text-sm"
       />

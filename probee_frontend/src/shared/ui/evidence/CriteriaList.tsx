@@ -14,7 +14,7 @@ export function CriteriaList({ criteria, criteriaMet }: CriteriaListProps) {
         const isMet = criteriaMet?.includes(criterion) ?? false;
 
         return (
-          <li key={criterion} className="flex items-start gap-2.5 text-sm">
+          <li key={criterion} className="flex items-start gap-2.5 text-base md:text-sm">
             {isMet
               ? <CheckCircle2 className="mt-0.5 h-[18px] w-[18px] shrink-0 text-emerald-600" aria-hidden />
               : <Circle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-content-faint" aria-hidden />}

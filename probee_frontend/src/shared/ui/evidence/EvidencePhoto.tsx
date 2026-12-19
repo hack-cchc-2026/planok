@@ -16,7 +16,7 @@ export function EvidencePhoto({ url, alt }: EvidencePhotoProps) {
       <div
         role="img"
         aria-label={alt}
-        className="flex aspect-[16/10] w-full items-center justify-center rounded-xl bg-hover/5 text-sm text-content-muted ring-1 ring-line/10"
+        className="flex aspect-[16/10] w-full items-center justify-center rounded-xl bg-hover/5 text-base md:text-sm text-content-muted ring-1 ring-line/10"
       >
         Foto no disponible
       </div>
