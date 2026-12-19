@@ -2,8 +2,10 @@ from src.modules.payment.models.payment_statement_line_model import PaymentState
 from src.modules.payment.models.payment_statement_model import PaymentStatement
 from src.shared.enums.payment_mode_enum import PaymentMode
 from src.shared.enums.payment_statement_status_enum import PaymentStatementStatus
-from src.shared.helpers.payment.round_amount_helper import round_amount
+from src.shared.helpers.payment.build_payment_statement_lines_helper import calculate_pending_amount
+from src.shared.helpers.payment.calculate_payment_statement_totals_helper import percent_of
 from src.shared.schemas.payment_statement_schemas import (
+    PaymentStatementClpTotalsSchema,
     PaymentStatementLineSchema,
     PaymentStatementSchema,
     PaymentStatementSummarySchema,
@@ -11,9 +13,11 @@ from src.shared.schemas.payment_statement_schemas import (
 )
 from src.shared.schemas.project_schema import ProjectSchema
 
+TOTAL_FIELDS = tuple(PaymentStatementTotalsSchema.model_fields)
+CLP_FIELDS = tuple(PaymentStatementClpTotalsSchema.model_fields)
+
 
 def build_payment_statement_line_schema(line: PaymentStatementLine) -> PaymentStatementLineSchema:
-    pending = max(0.0, line.contracted_amount * ((line.declared_pct or 0.0) - line.verified_pct) / 100)
     return PaymentStatementLineSchema(
         work_item_id=line.work_item_id,
         edt_code=line.edt_code,
@@ -27,9 +31,25 @@ def build_payment_statement_line_schema(line: PaymentStatementLine) -> PaymentSt
         accumulated_amount=line.accumulated_amount,
         previous_amount=line.previous_amount,
         period_amount=line.period_amount,
-        pending_amount=round_amount(pending),
+        pending_amount=calculate_pending_amount(line.contracted_amount, line.declared_pct, line.verified_pct),
         evidence_ids=list(line.evidence_ids or []),
     )
+
+
+def build_totals_schema(statement: PaymentStatement) -> PaymentStatementTotalsSchema:
+    contracted = statement.contracted_direct_cost
+    return PaymentStatementTotalsSchema(
+        **{field: getattr(statement, field) for field in TOTAL_FIELDS if field not in ("verified_pct", "declared_pct")},
+        verified_pct=percent_of(statement.verified_direct_cost, contracted),
+        declared_pct=percent_of(statement.declared_direct_cost, contracted),
+    )
+
+
+def build_clp_totals_schema(statement: PaymentStatement) -> PaymentStatementClpTotalsSchema | None:
+    values = {field: getattr(statement, f"{field}_clp") for field in CLP_FIELDS}
+    if any(value is None for value in values.values()):
+        return None
+    return PaymentStatementClpTotalsSchema(**values)
 
 
 def _summary_fields(statement: PaymentStatement) -> dict:
@@ -40,14 +60,15 @@ def _summary_fields(statement: PaymentStatement) -> dict:
         "status": PaymentStatementStatus(statement.status),
         "payment_mode": PaymentMode(statement.payment_mode),
         "currency": statement.currency,
-        "totals": PaymentStatementTotalsSchema.model_validate(statement.totals),
-        "created_at": statement.created_at,
-        "created_by": statement.created_by,
+        "totals": build_totals_schema(statement),
+        "totals_clp": build_clp_totals_schema(statement),
+        "prepared_at": statement.prepared_at,
+        "prepared_by": statement.prepared_by,
         "submitted_at": statement.submitted_at,
         "submitted_by": statement.submitted_by,
         "reviewed_at": statement.reviewed_at,
         "reviewed_by": statement.reviewed_by,
-        "observation": statement.observation,
+        "review_comment": statement.review_comment,
     }
 
 
@@ -62,6 +83,7 @@ def build_payment_statement_schema(statement: PaymentStatement, project: Project
         project_name=project.name,
         owner_name=project.contract.owner_name,
         contractor_name=project.contract.contractor_name,
+        contract_mode=project.contract.contract_mode,
         uf_value=statement.uf_value,
         overhead_pct=statement.overhead_pct,
         profit_pct=statement.profit_pct,

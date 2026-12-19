@@ -1,23 +1,24 @@
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
+from src.shared.constants.payment_constants import FULL_PCT
 from src.shared.enums.evidence_status_enum import EvidenceStatus
 from src.shared.enums.payment_mode_enum import PaymentMode
 from src.shared.enums.result_enum import Result
+from src.shared.helpers.payment.money_helper import to_decimal
 from src.shared.helpers.rules.find_current_evidence_helper import find_current_evidence
-from src.shared.helpers.rules.get_evidence_captured_at_helper import get_evidence_captured_at
 from src.shared.schemas.evidence_schema import EvidenceSchema
-
-FULL_PCT = 100.0
 
 
 @dataclass(frozen=True)
 class VerifiedProgress:
-    pct: float
+    pct: Decimal
+    # Evidencias aprobadas hasta la fecha de corte que respaldan la partida.
     evidence_ids: list[str]
 
 
-def _verified_by(evidence: EvidenceSchema, cutoff_date: date) -> bool:
+def _approved_by(evidence: EvidenceSchema, cutoff_date: date) -> bool:
     if evidence.status != EvidenceStatus.VERIFIED:
         return False
     # reviewedAt lleva la fecha de trabajo del proyecto: se compara con la fecha de corte.
@@ -30,23 +31,22 @@ def calculate_verified_progress(
     cutoff_date: date,
     payment_mode: PaymentMode,
 ) -> VerifiedProgress:
-    """Avance verificado de una partida a la fecha de corte, con las evidencias que lo respaldan.
+    """Avance verificado de una partida a la fecha de corte. Solo cuentan evidencias aprobadas por el
+    revisor hasta esa fecha; la que vale es la última (la vigente).
 
-    Solo cuentan evidencias verificadas por el revisor hasta la fecha de corte.
-    - Por hito: 100 % si la evidencia vigente (la última verificada) cumple; si no, 0 %.
-    - Parcial: el porcentaje de la última evidencia verificada que cumple (sin porcentaje, 100 %).
+    - Por hito: 100 % si la última cumple (partida cumplida); si no, 0 %.
+    - Parcial: el % de la última. Si no trae % y cumple, 100 %; si no trae % y no cumple, 0 %.
     """
-    verified = [evidence for evidence in evidences if _verified_by(evidence, cutoff_date)]
-
+    approved = [evidence for evidence in evidences if _approved_by(evidence, cutoff_date)]
+    current = find_current_evidence(approved)
+    evidence_ids = [evidence.id for evidence in approved]
+    if current is None:
+        return VerifiedProgress(Decimal(0), [])
+    complies = current.result == Result.COMPLIES
     if payment_mode == PaymentMode.MILESTONE:
-        current = find_current_evidence(verified)
-        if current is not None and current.result == Result.COMPLIES:
-            return VerifiedProgress(FULL_PCT, [current.id])
-        return VerifiedProgress(0.0, [])
-
-    complying = [evidence for evidence in verified if evidence.result == Result.COMPLIES]
-    if not complying:
-        return VerifiedProgress(0.0, [])
-    latest = max(complying, key=get_evidence_captured_at)
-    pct = latest.progress_pct if latest.progress_pct is not None else FULL_PCT
-    return VerifiedProgress(min(max(pct, 0.0), FULL_PCT), [latest.id])
+        return VerifiedProgress(FULL_PCT if complies else Decimal(0), evidence_ids)
+    if current.progress_pct is not None:
+        pct = min(max(to_decimal(current.progress_pct), Decimal(0)), FULL_PCT)
+    else:
+        pct = FULL_PCT if complies else Decimal(0)
+    return VerifiedProgress(pct, evidence_ids)

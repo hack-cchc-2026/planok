@@ -1,4 +1,4 @@
-from src.shared.helpers.payment.calculate_payment_statement_totals_helper import ContractFigures
+from src.shared.helpers.payment.calculate_payment_statement_totals_helper import UF_CURRENCY, ContractFigures
 
 
 def describe_contract_warnings(contract: ContractFigures) -> list[str]:
@@ -17,6 +17,6 @@ def describe_contract_warnings(contract: ContractFigures) -> list[str]:
     if missing:
         verb = "se calcula" if len(missing) == 1 else "se calculan"
         warnings.append(f"El contrato no indica {', '.join(missing)}: {verb} en 0 %")
-    if contract.currency == "UF" and not contract.uf_value:
-        warnings.append("El contrato no indica el valor de la UF: el total no se muestra en pesos")
+    if contract.currency == UF_CURRENCY and not contract.uf_value:
+        warnings.append("El contrato no indica el valor de la UF: los totales no se muestran en pesos")
     return warnings

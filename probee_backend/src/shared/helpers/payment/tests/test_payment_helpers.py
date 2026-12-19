@@ -1,4 +1,5 @@
 from datetime import date, datetime, timezone
+from decimal import Decimal
 
 import pytest
 
@@ -7,14 +8,12 @@ from src.shared.enums.evidence_status_enum import EvidenceStatus
 from src.shared.enums.payment_mode_enum import PaymentMode
 from src.shared.enums.result_enum import Result
 from src.shared.enums.work_item_kind_enum import WorkItemKind
-from src.shared.helpers.payment.allocate_work_item_amounts_helper import (
-    BudgetChapterCost,
-    allocate_work_item_amounts,
-)
+from src.shared.helpers.payment.allocate_work_item_amounts_helper import allocate_work_item_amounts
 from src.shared.helpers.payment.build_payment_statement_lines_helper import build_payment_statement_lines
 from src.shared.helpers.payment.calculate_payment_statement_totals_helper import (
     ContractFigures,
     calculate_payment_statement_totals,
+    convert_totals_to_clp,
 )
 from src.shared.helpers.payment.calculate_verified_progress_helper import calculate_verified_progress
 from src.shared.helpers.payment.describe_contract_warnings_helper import describe_contract_warnings
@@ -23,6 +22,12 @@ from src.shared.helpers.rules.tests.rules_support import build_evidence, build_p
 from src.shared.schemas.work_item_schema import WorkItemSchema
 
 CUTOFF = date(2027, 12, 15)
+D = Decimal
+# Edificio Mirador Los Aromos: costo directo total, GG 13 %, utilidades 7 %, retención 5 %, IVA 19 %, UF 41.000.
+MIRADOR_DIRECT_COST = D("194886.80659009755")
+MIRADOR_CONTRACT = ContractFigures(
+    overhead_pct=D(13), profit_pct=D(7), retention_pct=D(5), vat_pct=D(19), currency="UF", uf_value=D(41000)
+)
 
 
 def build_item(
@@ -65,183 +70,214 @@ def verified(
     return evidence.model_copy(update={"progress_pct": progress_pct})
 
 
+def mirador_items() -> list[WorkItemSchema]:
+    return [
+        build_item("I11", "1.1", 272, declared_pct=100),
+        build_item("I12", "1.2", 362, declared_pct=100),
+        build_item("I21", "2.1", 14, declared_pct=98),
+        build_item("H1", "9.1", 0, kind=WorkItemKind.CONTROL),
+    ]
+
+
+def mirador_amounts() -> dict[str, Decimal]:
+    return allocate_work_item_amounts(mirador_items(), MIRADOR_DIRECT_COST)
+
+
 class TestAllocateWorkItemAmounts:
-    def test_splits_each_chapter_cost_by_weight_in_cents_that_add_up(self):
-        items = [
-            build_item("P1", "3.1", 1000),
-            build_item("P2", "3.2", 2000),
-            build_item("P3", "4.1", 500),
-            build_item("H1", "9.1", 0, kind=WorkItemKind.CONTROL),
-        ]
-        chapters = [BudgetChapterCost("3", "OBRA GRUESA", 100.0), BudgetChapterCost("4", "TERMINACIONES", 10.01)]
+    def test_contracted_amount_is_the_total_direct_cost_times_the_weight(self):
+        # 194.886,81 UF × 272 / 10.000 = 5.300,92 UF; × 362 / 10.000 = 7.054,90; × 14 / 10.000 = 272,84.
+        assert mirador_amounts() == {"I11": D("5300.92"), "I12": D("7054.90"), "I21": D("272.84")}
 
-        result = allocate_work_item_amounts(items, chapters)
+    def test_skips_control_items_and_items_without_weight(self):
+        items = [build_item("P1", "1", 5000), build_item("P0", "2", 0), build_item("H1", "3", 5000, kind=WorkItemKind.CONTROL)]
 
-        assert result.amounts == {"P1": 33.33, "P2": 66.67, "P3": 10.01}
-        assert result.warnings == []
+        assert allocate_work_item_amounts(items, D(1000)) == {"P1": D("500.00")}
 
-    def test_warns_about_chapters_without_work_items(self):
-        result = allocate_work_item_amounts(
-            [build_item("P1", "3.1", 10_000)],
-            [BudgetChapterCost("3", "OBRA GRUESA", 50.0), BudgetChapterCost("8", "OBRAS EXTERIORES", 9.0)],
-        )
+    def test_amounts_add_up_to_the_direct_cost_when_weights_add_up_to_10000(self):
+        items = [build_item("A", "1", 3333), build_item("B", "2", 3333), build_item("C", "3", 3334)]
 
-        assert result.amounts == {"P1": 50.0}
-        assert result.warnings == [
-            "El capítulo 8 OBRAS EXTERIORES no tiene partidas: su costo no entra en el estado de pago"
-        ]
+        amounts = allocate_work_item_amounts(items, D("100.00"))
 
-    def test_spreads_the_whole_direct_cost_by_weight_when_a_code_does_not_match(self):
-        result = allocate_work_item_amounts(
-            [build_item("P1", None, 7500), build_item("P2", "3.1", 2500)],
-            [BudgetChapterCost("3", "OBRA GRUESA", 80.0), BudgetChapterCost("4", "TERMINACIONES", 20.0)],
-        )
-
-        assert result.amounts == {"P1": 75.0, "P2": 25.0}
-        assert len(result.warnings) == 1
-
-    def test_returns_nothing_without_budget(self):
-        assert allocate_work_item_amounts([build_item("P1", "3.1", 10_000)], []).amounts == {}
+        assert amounts == {"A": D("33.33"), "B": D("33.33"), "C": D("33.34")}
+        assert sum(amounts.values()) == D("100.00")
 
 
 class TestCalculateVerifiedProgress:
-    def test_milestone_pays_in_full_when_the_current_evidence_complies(self):
-        progress = calculate_verified_progress(
-            [verified("E1", "P1", date(2027, 12, 1))], CUTOFF, PaymentMode.MILESTONE
-        )
+    def test_milestone_pays_in_full_when_the_latest_approved_evidence_complies(self):
+        evidences = [verified("E1", "I11", date(2027, 12, 1))]
 
-        assert (progress.pct, progress.evidence_ids) == (100.0, ["E1"])
+        progress = calculate_verified_progress(evidences, CUTOFF, PaymentMode.MILESTONE)
 
-    def test_ignores_evidences_verified_after_the_cutoff_or_still_pending(self):
+        assert progress.pct == 100
+        assert progress.evidence_ids == ["E1"]
+
+    def test_milestone_pays_nothing_when_the_latest_approved_evidence_does_not_comply(self):
         evidences = [
-            verified("E1", "P1", date(2027, 12, 20)),
-            verified("E2", "P1", date(2027, 12, 1), status=EvidenceStatus.PENDING),
+            verified("E1", "I11", date(2027, 11, 1), captured_day=1),
+            verified("E2", "I11", date(2027, 12, 1), result=Result.OBSERVED, captured_day=2),
         ]
 
-        assert calculate_verified_progress(evidences, CUTOFF, PaymentMode.MILESTONE).pct == 0.0
+        assert calculate_verified_progress(evidences, CUTOFF, PaymentMode.MILESTONE).pct == 0
 
-    def test_milestone_pays_nothing_when_the_latest_verified_evidence_is_observed(self):
+    def test_milestone_ignores_the_percentage(self):
+        evidences = [verified("E1", "I11", date(2027, 12, 1), progress_pct=40)]
+
+        assert calculate_verified_progress(evidences, CUTOFF, PaymentMode.MILESTONE).pct == 100
+
+    def test_only_counts_evidences_approved_by_the_cutoff(self):
         evidences = [
-            verified("E1", "P1", date(2027, 11, 1), captured_day=1),
-            verified("E2", "P1", date(2027, 11, 5), result=Result.OBSERVED, captured_day=5),
+            verified("E1", "I11", date(2027, 12, 20)),
+            verified("E2", "I11", date(2027, 12, 1), status=EvidenceStatus.PENDING),
+            verified("E3", "I11", date(2027, 12, 1), status=EvidenceStatus.REJECTED),
         ]
 
-        assert calculate_verified_progress(evidences, CUTOFF, PaymentMode.MILESTONE).pct == 0.0
+        progress = calculate_verified_progress(evidences, CUTOFF, PaymentMode.MILESTONE)
 
-    def test_partial_pays_the_latest_complying_percentage(self):
+        assert progress.pct == 0
+        assert progress.evidence_ids == []
+
+    def test_partial_pays_the_percentage_of_the_latest_approved_evidence(self):
         evidences = [
-            verified("E1", "P1", date(2027, 10, 1), progress_pct=40, captured_day=1),
-            verified("E2", "P1", date(2027, 11, 1), progress_pct=70, captured_day=9),
-            verified("E3", "P1", date(2027, 11, 2), result=Result.OBSERVED, progress_pct=90, captured_day=10),
+            verified("E1", "I12", date(2027, 11, 1), progress_pct=80, captured_day=1),
+            verified("E2", "I12", date(2027, 12, 1), progress_pct=50, captured_day=2),
         ]
 
         progress = calculate_verified_progress(evidences, CUTOFF, PaymentMode.PARTIAL)
 
-        assert (progress.pct, progress.evidence_ids) == (70.0, ["E2"])
+        assert progress.pct == 50
+        assert progress.evidence_ids == ["E1", "E2"]
 
-    def test_partial_without_a_percentage_counts_as_complete(self):
-        progress = calculate_verified_progress(
-            [verified("E1", "P1", date(2027, 10, 1))], CUTOFF, PaymentMode.PARTIAL
-        )
+    def test_partial_without_a_percentage_counts_100_if_it_complies_and_0_if_not(self):
+        complies = [verified("E1", "I11", date(2027, 12, 1))]
+        fails = [verified("E2", "I21", date(2027, 12, 1), result=Result.OBSERVED)]
 
-        assert progress.pct == 100.0
+        assert calculate_verified_progress(complies, CUTOFF, PaymentMode.PARTIAL).pct == 100
+        assert calculate_verified_progress(fails, CUTOFF, PaymentMode.PARTIAL).pct == 0
 
 
 class TestBuildPaymentStatementLines:
-    def test_pays_the_verified_amount_minus_the_previous_statement(self):
-        items = [build_item("P2", "3.10", 5000, declared_pct=100), build_item("P1", "3.2", 5000, declared_pct=60)]
+    def test_mirador_by_milestone_pays_only_what_complies(self):
         evidences = [
-            verified("E1", "P1", date(2027, 12, 1), progress_pct=50),
-            verified("E2", "P2", date(2027, 12, 2), progress_pct=100),
+            verified("E1", "I11", date(2027, 12, 1)),
+            verified("E2", "I12", date(2027, 12, 1), result=Result.OBSERVED),
         ]
 
         lines = build_payment_statement_lines(
-            items,
-            {"P1": 200.0, "P2": 300.0},
-            evidences,
-            CUTOFF,
-            PaymentMode.PARTIAL,
-            {"P2": 120.0},
+            mirador_items(), mirador_amounts(), evidences, CUTOFF, PaymentMode.MILESTONE, {}
         )
 
-        assert [line.work_item_id for line in lines] == ["P1", "P2"]
-        first, second = lines
-        assert (first.verified_pct, first.accumulated_amount, first.period_amount, first.pending_amount) == (
-            50.0,
-            100.0,
-            100.0,
-            20.0,
-        )
-        assert (second.accumulated_amount, second.previous_amount, second.period_amount) == (300.0, 120.0, 180.0)
-        assert second.evidence_ids == ["E2"]
+        assert [(line.edt_code, line.verified_pct, line.period_amount, line.pending_amount) for line in lines] == [
+            ("1.1", 100, D("5300.92"), D("0.00")),
+            ("1.2", 0, D("0.00"), D("7054.90")),
+            ("2.1", 0, D("0.00"), D("267.38")),
+        ]
+        assert lines[0].evidence_ids == ["E1"]
 
-    def test_skips_work_items_without_an_amount(self):
+    def test_mirador_partial_pays_the_verified_percentage(self):
+        evidences = [
+            verified("E1", "I11", date(2027, 12, 1)),
+            verified("E2", "I12", date(2027, 12, 1), progress_pct=50),
+        ]
+
         lines = build_payment_statement_lines(
-            [build_item("H1", "9.1", 0, kind=WorkItemKind.CONTROL)],
-            {},
-            [],
-            CUTOFF,
-            PaymentMode.MILESTONE,
-            {},
+            mirador_items(), mirador_amounts(), evidences, CUTOFF, PaymentMode.PARTIAL, {}
         )
 
-        assert lines == []
+        assert [(line.edt_code, line.verified_pct, line.accumulated_amount, line.pending_amount) for line in lines] == [
+            ("1.1", 100, D("5300.92"), D("0.00")),
+            ("1.2", 50, D("3527.45"), D("3527.45")),
+            ("2.1", 0, D("0.00"), D("267.38")),
+        ]
+
+    def test_previous_is_what_approved_statements_paid_and_period_is_the_rest(self):
+        evidences = [verified("E2", "I12", date(2027, 12, 1), progress_pct=80)]
+
+        lines = build_payment_statement_lines(
+            mirador_items(), mirador_amounts(), evidences, CUTOFF, PaymentMode.PARTIAL, {"I12": D("3527.45")}
+        )
+
+        line = next(line for line in lines if line.work_item_id == "I12")
+        assert (line.accumulated_amount, line.previous_amount, line.period_amount) == (
+            D("5643.92"),
+            D("3527.45"),
+            D("2116.47"),
+        )
+
+    def test_declared_percentage_edited_in_the_draft_wins_over_the_gantt(self):
+        lines = build_payment_statement_lines(
+            mirador_items(), mirador_amounts(), [], CUTOFF, PaymentMode.MILESTONE, {}, {"I21": D(50)}
+        )
+
+        line = next(line for line in lines if line.work_item_id == "I21")
+        assert line.declared_pct == 50
+        assert line.pending_amount == D("136.42")
 
 
 class TestCalculatePaymentStatementTotals:
-    def test_adds_overhead_profit_retention_and_vat_over_the_period(self):
+    def test_mirador_overhead_profit_retention_vat_and_total(self):
         lines = build_payment_statement_lines(
-            [build_item("P1", "3.1", 5000, declared_pct=100), build_item("P2", "3.2", 5000, declared_pct=50)],
-            {"P1": 1000.0, "P2": 1000.0},
-            [verified("E1", "P1", date(2027, 12, 1))],
+            mirador_items(),
+            mirador_amounts(),
+            [verified("E1", "I11", date(2027, 12, 1))],
             CUTOFF,
             PaymentMode.MILESTONE,
             {},
         )
 
-        totals = calculate_payment_statement_totals(
-            lines,
-            ContractFigures(overhead_pct=13, profit_pct=7, retention_pct=5, vat_pct=19, currency="UF", uf_value=40000),
-        )
+        totals = calculate_payment_statement_totals(lines, MIRADOR_CONTRACT)
 
-        assert totals.contracted_direct_cost == 2000.0
-        assert totals.declared_direct_cost == 1500.0
-        assert totals.verified_direct_cost == 1000.0
-        assert totals.pending_direct_cost == 500.0
-        assert (totals.overhead, totals.profit, totals.net) == (130.0, 70.0, 1200.0)
-        assert (totals.retention, totals.vat, totals.total_to_pay) == (60.0, 228.0, 1368.0)
-        assert (totals.verified_pct, totals.declared_pct) == (50.0, 75.0)
-        assert totals.total_to_pay_clp == 54_720_000
+        # Neto = 5.300,92 + 13 % (689,12) + 7 % (371,06) = 6.361,10; retención 5 % = 318,06; IVA 19 % = 1.208,61.
+        assert (totals.period_direct_cost, totals.overhead, totals.profit, totals.net) == (
+            D("5300.92"),
+            D("689.12"),
+            D("371.06"),
+            D("6361.10"),
+        )
+        assert (totals.retention, totals.vat, totals.total_to_pay) == (D("318.06"), D("1208.61"), D("7251.65"))
+        assert totals.pending_direct_cost == D("7322.28")
+
+    def test_converts_the_period_totals_to_whole_pesos_with_the_uf_value(self):
+        lines = build_payment_statement_lines(
+            mirador_items(),
+            mirador_amounts(),
+            [verified("E1", "I11", date(2027, 12, 1))],
+            CUTOFF,
+            PaymentMode.MILESTONE,
+            {},
+        )
+        totals = calculate_payment_statement_totals(lines, MIRADOR_CONTRACT)
+
+        clp = convert_totals_to_clp(totals, MIRADOR_CONTRACT)
+
+        assert clp is not None
+        assert (clp.period_direct_cost, clp.total_to_pay) == (217_337_720, 297_317_650)
 
     def test_shows_no_pesos_without_a_uf_value(self):
-        totals = calculate_payment_statement_totals([], ContractFigures(currency="UF"))
+        contract = ContractFigures(currency="UF")
+        totals = calculate_payment_statement_totals([], contract)
 
-        assert totals.total_to_pay == 0.0
-        assert totals.total_to_pay_clp is None
+        assert convert_totals_to_clp(totals, contract) is None
 
 
 class TestDescribeContractWarnings:
     def test_lists_the_missing_contract_figures(self):
-        warnings = describe_contract_warnings(ContractFigures(overhead_pct=13, profit_pct=7, vat_pct=19, currency="UF"))
+        warnings = describe_contract_warnings(ContractFigures(overhead_pct=D(13), profit_pct=D(7), vat_pct=D(19), currency="UF"))
 
         assert warnings == [
             "El contrato no indica retención: se calcula en 0 %",
-            "El contrato no indica el valor de la UF: el total no se muestra en pesos",
+            "El contrato no indica el valor de la UF: los totales no se muestran en pesos",
         ]
 
 
 class TestResolveEvidenceProgress:
     def test_drops_the_percentage_in_milestone_projects(self):
-        assert resolve_evidence_progress("hito", 40, Result.COMPLIES) is None
+        assert resolve_evidence_progress(PaymentMode.MILESTONE.value, 40) is None
 
-    def test_requires_a_percentage_when_a_partial_project_evidence_complies(self):
-        assert resolve_evidence_progress("parcial", 37.456, Result.COMPLIES) == 37.46
+    def test_keeps_an_optional_percentage_from_0_to_100_in_partial_projects(self):
+        assert resolve_evidence_progress(PaymentMode.PARTIAL.value, 0) == 0
+        assert resolve_evidence_progress(PaymentMode.PARTIAL.value, 50) == 50
+        assert resolve_evidence_progress(PaymentMode.PARTIAL.value, None) is None
 
+    def test_rejects_a_percentage_out_of_range(self):
         with pytest.raises(BadRequestException):
-            resolve_evidence_progress("parcial", None, Result.COMPLIES)
-
-        with pytest.raises(BadRequestException):
-            resolve_evidence_progress("parcial", 0, Result.OBSERVED)
-
-    def test_the_percentage_is_optional_when_the_evidence_does_not_comply(self):
-        assert resolve_evidence_progress("parcial", None, Result.NOT_EXECUTED) is None
+            resolve_evidence_progress(PaymentMode.PARTIAL.value, 101)

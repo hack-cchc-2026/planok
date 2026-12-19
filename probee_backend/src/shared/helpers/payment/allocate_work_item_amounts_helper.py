@@ -1,67 +1,31 @@
-from dataclasses import dataclass, field
+from decimal import Decimal
 
 from src.shared.enums.work_item_kind_enum import WorkItemKind
-from src.shared.helpers.imports.allocate_largest_remainder_helper import allocate_largest_remainder
 from src.shared.schemas.work_item_schema import WorkItemSchema
 
 CENTS = 100
+TOTAL_BP = 10_000
 
 
-@dataclass(frozen=True)
-class BudgetChapterCost:
-    code: str
-    name: str
-    direct_cost: float
+def is_payable(work_item: WorkItemSchema) -> bool:
+    """Se pagan las partidas de pago con peso; las de control y las de peso 0 no."""
+    return work_item.kind == WorkItemKind.PAYMENT and work_item.weight_bp > 0
 
 
-@dataclass
-class WorkItemAmounts:
-    amounts: dict[str, float] = field(default_factory=dict)
-    warnings: list[str] = field(default_factory=list)
+def allocate_work_item_amounts(work_items: list[WorkItemSchema], direct_cost: Decimal) -> dict[str, Decimal]:
+    """Monto contratado de cada partida pagable = costo directo total × weight_bp / 10.000.
 
-
-def _chapter_code(work_item: WorkItemSchema) -> str | None:
-    return work_item.edt_code.split(".")[0] if work_item.edt_code else None
-
-
-def _split(total: float, work_items: list[WorkItemSchema]) -> dict[str, float]:
-    """Reparte un monto por peso, en centésimas que suman exactamente el monto."""
-    cents = allocate_largest_remainder([item.weight_bp for item in work_items], round(total * CENTS))
-    return {item.id: value / CENTS for item, value in zip(work_items, cents, strict=True)}
-
-
-def allocate_work_item_amounts(
-    work_items: list[WorkItemSchema],
-    chapters: list[BudgetChapterCost],
-) -> WorkItemAmounts:
-    """Monto contratado (costo directo) de cada partida de pago.
-
-    El peso de una partida es el costo de su capítulo repartido por duración (bloque 2), así que el
-    costo directo del capítulo se reparte entre sus partidas según su peso. Si alguna partida no
-    calza con un capítulo del presupuesto, todo el costo directo se reparte por peso entre todas.
-    """
-    payable = [item for item in work_items if item.kind == WorkItemKind.PAYMENT and item.weight_bp > 0]
-    result = WorkItemAmounts()
-    if not payable or not chapters:
-        return result
-
-    chapters_by_code = {chapter.code: chapter for chapter in chapters}
-    if any(_chapter_code(item) not in chapters_by_code for item in payable):
-        result.amounts = _split(sum(chapter.direct_cost for chapter in chapters), payable)
-        result.warnings.append(
-            "Hay partidas cuyo código no calza con un capítulo del presupuesto: "
-            "el costo directo se repartió por peso entre todas las partidas"
-        )
-        return result
-
-    for chapter in chapters:
-        chapter_items = [item for item in payable if _chapter_code(item) == chapter.code]
-        if not chapter_items:
-            if chapter.direct_cost > 0:
-                result.warnings.append(
-                    f"El capítulo {chapter.code} {chapter.name} no tiene partidas: su costo no entra en el estado de pago"
-                )
-            continue
-        result.amounts.update(_split(chapter.direct_cost, chapter_items))
-
-    return result
+    Se calcula en centésimas con enteros. Las centésimas que se pierden al truncar van a las partidas
+    con mayor resto (en empate, la primera), así, cuando los pesos suman 10.000, los montos suman
+    exactamente el costo directo y cada uno queda a menos de una centésima de la fórmula."""
+    payable = [item for item in work_items if is_payable(item)]
+    if not payable:
+        return {}
+    total_cents = int((direct_cost * CENTS).to_integral_value())
+    exact = [total_cents * item.weight_bp for item in payable]
+    cents = [value // TOTAL_BP for value in exact]
+    expected = total_cents * sum(item.weight_bp for item in payable) // TOTAL_BP
+    by_remainder = sorted(range(len(payable)), key=lambda index: (-(exact[index] % TOTAL_BP), index))
+    for index in by_remainder[: max(expected - sum(cents), 0)]:
+        cents[index] += 1
+    return {item.id: Decimal(value) / CENTS for item, value in zip(payable, cents, strict=True)}
