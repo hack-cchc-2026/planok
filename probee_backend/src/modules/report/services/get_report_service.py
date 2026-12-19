@@ -74,7 +74,7 @@ class GetReportService:
             ),
             status_counts=count_work_items_by_status(dashboard.statuses),
             late_work_items=dashboard.late_work_items,
-            findings=build_report_findings(evidences, work_items),
+            findings=build_report_findings(evidences, work_items, current_evidences),
             backing_evidences=list_backing_evidences(
                 work_items, dashboard.statuses, current_evidences
             ),

@@ -15,7 +15,7 @@ class TestBuildReportFindings:
             update={"flags": [Flag.REPEATED_PHOTO, Flag.NO_LOCATION]}
         )
 
-        findings = build_report_findings([evidence], [build_work_item("P01")])
+        findings = build_report_findings([evidence], [build_work_item("P01")], {})
 
         result = [(finding.kind, finding.flag, finding.explanation) for finding in findings]
         assert result == [
@@ -29,16 +29,26 @@ class TestBuildReportFindings:
             update={"criteria_met": ["One"]}
         )
 
-        findings = build_report_findings([evidence], [build_work_item("P01")])
+        findings = build_report_findings([evidence], [build_work_item("P01")], {})
 
         result = [(finding.kind, finding.flag, finding.explanation) for finding in findings]
         assert result == [(ReportFindingKind.OBSERVED, None, "Cumple 1 de 2 criterios.")]
 
     @pytest.mark.unit
-    def test_ignores_observed_evidences_that_are_not_pending(self):
+    def test_reports_the_current_verified_observed_evidence(self):
         evidence = build_evidence("E1", "P01", EvidenceStatus.VERIFIED, Result.OBSERVED)
 
-        findings = build_report_findings([evidence], [build_work_item("P01")])
+        findings = build_report_findings([evidence], [build_work_item("P01")], {"P01": evidence})
+
+        assert [(finding.kind, finding.evidence_id) for finding in findings] == [
+            (ReportFindingKind.OBSERVED, "E1")
+        ]
+
+    @pytest.mark.unit
+    def test_ignores_observed_evidences_that_are_neither_pending_nor_current(self):
+        evidence = build_evidence("E1", "P01", EvidenceStatus.VERIFIED, Result.OBSERVED)
+
+        findings = build_report_findings([evidence], [build_work_item("P01")], {})
 
         assert findings == []
 
@@ -46,6 +56,6 @@ class TestBuildReportFindings:
     def test_falls_back_to_the_work_item_id_when_the_work_item_is_unknown(self):
         evidence = build_evidence("E1", "P99").model_copy(update={"flags": [Flag.OUT_OF_ZONE]})
 
-        findings = build_report_findings([evidence], [])
+        findings = build_report_findings([evidence], [], {})
 
         assert findings[0].work_item_name == "P99"

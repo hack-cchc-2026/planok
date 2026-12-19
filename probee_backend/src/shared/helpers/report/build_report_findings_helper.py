@@ -10,6 +10,7 @@ from src.shared.schemas.work_item_schema import WorkItemSchema
 def build_report_findings(
     evidences: list[EvidenceSchema],
     work_items: list[WorkItemSchema],
+    current_evidences: dict[str, EvidenceSchema],
 ) -> list[ReportFindingSchema]:
     work_items_by_id = {work_item.id: work_item for work_item in work_items}
     findings = []
@@ -27,7 +28,11 @@ def build_report_findings(
                     explanation=FLAG_EXPLANATIONS[flag],
                 )
             )
-        if evidence.result == Result.OBSERVED and evidence.status == EvidenceStatus.PENDING:
+        current_evidence = current_evidences.get(evidence.work_item_id)
+        is_current = current_evidence is not None and current_evidence.id == evidence.id
+        is_pending = evidence.status == EvidenceStatus.PENDING
+
+        if evidence.result == Result.OBSERVED and (is_pending or is_current):
             criteria_count = len(work_item.criteria) if work_item is not None else 0
             findings.append(
                 ReportFindingSchema(
@@ -35,7 +40,9 @@ def build_report_findings(
                     evidence_id=evidence.id,
                     work_item_id=evidence.work_item_id,
                     work_item_name=work_item_name,
-                    explanation=f"Cumple {len(evidence.criteria_met)} de {criteria_count} criterios.",
+                    explanation=(
+                        f"Cumple {len(evidence.criteria_met)} de {criteria_count} criterios."
+                    ),
                 )
             )
     return findings
