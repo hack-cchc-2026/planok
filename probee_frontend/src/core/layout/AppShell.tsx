@@ -46,14 +46,16 @@ export function AppShell({ children }: AppShellProps) {
   // El modo demo trabaja en memoria con un solo proyecto: crear proyectos necesita el servidor.
   const canCreateProject = DATA_MODE === "live" && hasPermission(user?.permissions, "plan", "write");
   const canChangeProjectStatus = DATA_MODE === "live" && hasPermission(user?.permissions, "plan", "approve");
+  const canChoosePaymentMode = DATA_MODE === "live" && hasPermission(user?.permissions, "budget", "write");
   const projectSelection = useMemo(
     () => ({
       ...selection,
       canCreateProject,
       canChangeProjectStatus,
+      canChoosePaymentMode,
       openCreateProject: () => setIsCreateProjectOpen(true),
     }),
-    [selection, canCreateProject, canChangeProjectStatus],
+    [selection, canCreateProject, canChangeProjectStatus, canChoosePaymentMode],
   );
   const hasSelectedProject = projectSelection.selectedProject !== null;
   const { data } = useShellData(user !== null && hasSelectedProject);

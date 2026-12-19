@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import type { ProjectFormValues } from "@/shared/lib/project-selection";
-import type { ProjectSummary } from "@/types";
+import type { PaymentMode, ProjectSummary } from "@/types";
 
 import { Button } from "../Button";
 import { Modal } from "../Modal";
@@ -19,6 +19,8 @@ interface ProjectFormModalProps {
   project?: ProjectSummary | null;
   onClose: () => void;
   onSubmit: (values: ProjectFormValues) => Promise<unknown>;
+  /** Quien tiene «Presupuesto y pagos: preparar» elige cómo se pagan las partidas. */
+  canChoosePaymentMode?: boolean;
 }
 
 function valuesFor(project: ProjectSummary | null | undefined): ProjectFormValues {
@@ -28,6 +30,7 @@ function valuesFor(project: ProjectSummary | null | undefined): ProjectFormValue
     startDate: project?.startDate ?? "",
     endDate: project?.endDate ?? "",
     cutoffDate: project?.cutoffDate ?? "",
+    ...(project ? { paymentMode: project.paymentMode ?? "hito" } : {}),
   };
 }
 
@@ -35,7 +38,7 @@ const INPUT_CLASS
   = "h-11 w-full rounded-xl border border-line/15 bg-surface px-3 text-base text-content-strong outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30 disabled:opacity-60 md:text-sm";
 const LABEL_CLASS = "text-sm font-semibold text-content-strong";
 
-export function ProjectFormModal({ isOpen, project, onClose, onSubmit }: ProjectFormModalProps) {
+export function ProjectFormModal({ isOpen, project, onClose, onSubmit, canChoosePaymentMode = false }: ProjectFormModalProps) {
   const isEditing = Boolean(project);
   const [values, setValues] = useState<ProjectFormValues>(() => valuesFor(project));
   const [isSaving, setIsSaving] = useState(false);
@@ -178,6 +181,23 @@ export function ProjectFormModal({ isOpen, project, onClose, onSubmit }: Project
               onChange={(event) => update("cutoffDate", event.target.value)}
               className={INPUT_CLASS}
             />
+          </div>
+        )}
+
+        {isEditing && canChoosePaymentMode && (
+          <div className="flex flex-col gap-2">
+            <label htmlFor="project-payment-mode" className={LABEL_CLASS}>Modo de pago</label>
+            <select
+              id="project-payment-mode"
+              value={values.paymentMode}
+              disabled={isSaving}
+              onChange={(event) => update("paymentMode", event.target.value as PaymentMode)}
+              className={INPUT_CLASS}
+            >
+              <option value="hito">Por hito: la partida se paga entera cuando se verifica</option>
+              <option value="parcial">Por avance parcial: se paga el % que verifica el auditor</option>
+            </select>
+            <p className="text-sm text-content-muted">Se fija al preparar el primer estado de pago.</p>
           </div>
         )}
 

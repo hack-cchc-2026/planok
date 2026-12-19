@@ -1,4 +1,4 @@
-import type { ProjectChanges, ProjectSummary } from "@/types";
+import type { PaymentMode, ProjectChanges, ProjectSummary } from "@/types";
 
 export interface ProjectFormValues {
   name: string;
@@ -6,6 +6,8 @@ export interface ProjectFormValues {
   startDate: string;
   endDate: string;
   cutoffDate: string;
+  /** Solo lo elige quien prepara los estados de pago; se fija con el primero. */
+  paymentMode?: PaymentMode;
 }
 
 function optional(value: string): string | null {
@@ -32,6 +34,9 @@ export function buildProjectChanges(project: ProjectSummary, values: ProjectForm
     if (next !== current)
       changes[key] = next;
   }
+
+  if (values.paymentMode && values.paymentMode !== (project.paymentMode ?? "hito"))
+    changes.paymentMode = values.paymentMode;
 
   return changes;
 }

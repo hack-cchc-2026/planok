@@ -9,6 +9,8 @@ export interface ProjectSelectionContextValue extends ProjectSelection {
   canCreateProject: boolean;
   /** Quien tiene plan:approve puede activar y archivar proyectos. */
   canChangeProjectStatus: boolean;
+  /** Quien tiene budget:write elige el modo de pago del proyecto (hasta el primer estado de pago). */
+  canChoosePaymentMode?: boolean;
   openCreateProject: () => void;
 }
 
