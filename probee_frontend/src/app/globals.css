@@ -6,21 +6,21 @@
 
 :root {
   color-scheme: light;
-  --canvas: 241 244 249;
+  --canvas: 246 244 239;
   --surface: 255 255 255;
   --panel: 255 255 255;
   --elevated: 255 255 255;
   --line: 15 23 42;
-  --hover: 37 99 235;
+  --hover: 194 65 12;
   --content-strong: 15 23 42;
   --content: 51 65 91;
   --content-muted: 90 105 133;
   --content-faint: 113 128 156;
-  --accent: 37 99 235;
-  --accent-strong: 29 78 216;
+  --accent: 194 65 12;
+  --accent-strong: 154 52 18;
   --on-accent: 255 255 255;
-  --selection-bg: 191 211 254;
-  --selection-fg: 23 37 84;
+  --selection-bg: 254 200 163;
+  --selection-fg: 67 20 7;
   --scrollbar-thumb: 195 202 214;
   --scrollbar-thumb-hover: 139 149 167;
 }
@@ -37,10 +37,10 @@
   --content: 199 211 238;
   --content-muted: 159 176 214;
   --content-faint: 114 134 176;
-  --accent: 96 142 250;
-  --accent-strong: 37 99 235;
+  --accent: 248 133 63;
+  --accent-strong: 242 107 29;
   --on-accent: 244 247 255;
-  --selection-bg: 96 142 250;
+  --selection-bg: 248 133 63;
   --selection-fg: 244 247 255;
   --scrollbar-thumb: 22 34 63;
   --scrollbar-thumb-hover: 34 52 92;
@@ -117,10 +117,10 @@
 
   .blueprint-grid {
     background-image:
-      linear-gradient(to right, rgb(37 99 235 / 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(37 99 235 / 0.07) 1px, transparent 1px),
-      linear-gradient(to right, rgb(37 99 235 / 0.035) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(37 99 235 / 0.035) 1px, transparent 1px);
+      linear-gradient(to right, rgb(194 65 12 / 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(194 65 12 / 0.07) 1px, transparent 1px),
+      linear-gradient(to right, rgb(194 65 12 / 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(194 65 12 / 0.035) 1px, transparent 1px);
     background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
   }
 }
