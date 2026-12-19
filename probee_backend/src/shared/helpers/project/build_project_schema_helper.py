@@ -1,6 +1,7 @@
 from src.modules.project.models.project_model import Project
 from src.shared.enums.project_status_enum import ProjectStatus
 from src.shared.schemas.geofence_schema import GeofenceSchema
+from src.shared.schemas.project_contract_schema import ProjectContractSchema
 from src.shared.schemas.project_schema import ProjectSchema
 
 
@@ -17,5 +18,16 @@ def build_project_schema(project: Project) -> ProjectSchema:
             lat=project.geofence_lat,
             lon=project.geofence_lon,
             radius_m=project.geofence_radius_m,
+        ),
+        contract=ProjectContractSchema(
+            owner_name=project.owner_name,
+            contractor_name=project.contractor_name,
+            contract_mode=project.contract_mode,
+            retention_pct=project.retention_pct,
+            currency=project.currency,
+            uf_value=project.uf_value,
+            vat_pct=project.vat_pct,
+            overhead_pct=project.overhead_pct,
+            profit_pct=project.profit_pct,
         ),
     )

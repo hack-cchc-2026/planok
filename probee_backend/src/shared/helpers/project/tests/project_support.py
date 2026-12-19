@@ -4,6 +4,11 @@ from types import SimpleNamespace
 from src.shared.enums.project_status_enum import ProjectStatus
 from src.shared.helpers.seed.load_seed_data_helper import load_seed_data
 
+CONTRACT_FIELDS = (
+    "owner_name", "contractor_name", "contract_mode", "retention_pct",
+    "currency", "uf_value", "vat_pct", "overhead_pct", "profit_pct",
+)
+
 
 def build_project_model(**overrides) -> SimpleNamespace:
     """Proyecto como lo entrega el repositorio (fila de projects), con los datos de la semilla."""
@@ -17,6 +22,7 @@ def build_project_model(**overrides) -> SimpleNamespace:
         "address": None,
         "start_date": None,
         "end_date": None,
+        **{field: None for field in CONTRACT_FIELDS},
         "geofence_lat": seed_project.geofence.lat,
         "geofence_lon": seed_project.geofence.lon,
         "geofence_radius_m": seed_project.geofence.radius_m,
