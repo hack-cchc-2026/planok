@@ -111,6 +111,16 @@ describe("ReportView", () => {
     expect(within(pageTwo).getByText(/se calculó con los datos al momento de generarlo/)).toBeInTheDocument();
   });
 
+  it("marks a late work item that is also in review", () => {
+    render(<ReportView />);
+
+    const pageTwo = screen.getByRole("article", { name: "Página 2: respaldo" });
+    const lateItem = within(pageTwo).getByText("Butacas de las filas A a F").closest("li");
+
+    expect(lateItem).not.toBeNull();
+    expect(within(lateItem as HTMLElement).getByText("Atrasada · en revisión")).toBeInTheDocument();
+  });
+
   it("gives a thumbnail to the four most recent backing evidences and lists the rest", () => {
     const extraBackings = ["P90", "P91", "P92"].map((workItemId, index) => ({
       ...BASE_BACKING,

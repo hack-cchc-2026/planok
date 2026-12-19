@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 
 import { useDataSource } from "@/shared/lib/data-source";
 import { Button, Modal, StatusChip } from "@/shared/ui";
-import type { Evidence, Result, WorkItem, WorkItemStatus, Zone } from "@/types";
+import type { Evidence, Result, WorkItem, WorkItemStatus, WorkItemStatusNote, Zone } from "@/types";
 
 import { useAuditPhotos } from "../hooks";
 import {
@@ -25,6 +25,7 @@ interface AuditModalContentProps {
   workItem: WorkItem;
   zone: Zone | undefined;
   status: WorkItemStatus;
+  statusNotes?: readonly WorkItemStatusNote[];
   onClose: () => void;
 }
 
@@ -32,7 +33,7 @@ interface AuditModalProps extends Omit<AuditModalContentProps, "isOpen" | "workI
   workItem: WorkItem | null;
 }
 
-function AuditModalContent({ isOpen, workItem, zone, status, onClose }: AuditModalContentProps) {
+function AuditModalContent({ isOpen, workItem, zone, status, statusNotes, onClose }: AuditModalContentProps) {
   const dataSource = useDataSource();
   const { photos, isPreparing, error: photoError, addFiles, removePhoto } = useAuditPhotos();
   const [result, setResult] = useState<Result | null>(null);
@@ -117,7 +118,7 @@ function AuditModalContent({ isOpen, workItem, zone, status, onClose }: AuditMod
       isOpen={isOpen}
       title={workItem.name}
       description={`${workItem.id} · ${zone?.name ?? "Sin recinto"}`}
-      headerExtra={<StatusChip status={status} className="mt-1 w-fit" />}
+      headerExtra={<StatusChip status={status} notes={statusNotes} className="mt-1 w-fit" />}
       onClose={onClose}
       footer={footer}
     >

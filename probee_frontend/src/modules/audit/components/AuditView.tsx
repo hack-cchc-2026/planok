@@ -50,12 +50,14 @@ export function AuditView() {
         zones={overview.zones}
         workItems={overview.workItems}
         statuses={dashboard.statuses}
+        statusNotes={dashboard.statusNotes}
         onSelect={selectWorkItem}
       />
       <AuditModal
         workItem={selectedWorkItem}
         zone={overview.zones.find((zone) => zone.id === selectedWorkItem?.zoneId)}
         status={selectedWorkItem ? dashboard.statuses[selectedWorkItem.id] ?? "pendiente" : "pendiente"}
+        statusNotes={selectedWorkItem ? dashboard.statusNotes[selectedWorkItem.id] : undefined}
         onClose={() => selectWorkItem(null)}
       />
     </div>

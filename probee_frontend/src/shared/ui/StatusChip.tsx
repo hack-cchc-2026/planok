@@ -8,12 +8,13 @@ import {
 } from "lucide-react";
 
 import {
-  WORK_ITEM_STATUS_LABELS,
+  describeWorkItemStatus,
+  NO_STATUS_NOTES,
   WORK_ITEM_STATUS_TONES,
   type StatusTone,
 } from "../lib/constants";
 import { cn } from "../lib/utils";
-import type { WorkItemStatus } from "@/types";
+import type { WorkItemStatus, WorkItemStatusNote } from "@/types";
 
 const STATUS_ICONS: Record<WorkItemStatus, LucideIcon> = {
   cumplida: CheckCircle2,
@@ -32,10 +33,11 @@ const TONE_CLASSES: Record<StatusTone, string> = {
 
 interface StatusChipProps {
   status: WorkItemStatus;
+  notes?: readonly WorkItemStatusNote[];
   className?: string;
 }
 
-export function StatusChip({ status, className }: StatusChipProps) {
+export function StatusChip({ status, notes = NO_STATUS_NOTES, className }: StatusChipProps) {
   const Icon = STATUS_ICONS[status];
   const tone = WORK_ITEM_STATUS_TONES[status];
 
@@ -48,7 +50,7 @@ export function StatusChip({ status, className }: StatusChipProps) {
       )}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-      {WORK_ITEM_STATUS_LABELS[status]}
+      {describeWorkItemStatus(status, notes)}
     </span>
   );
 }

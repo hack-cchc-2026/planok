@@ -72,6 +72,7 @@ export function DashboardView() {
         <FindingsCard findings={findings} />
         <LateWorkItemsCard
           lateWorkItems={lateWorkItems}
+          statusNotes={dashboard.statusNotes}
           zones={overview.zones}
           selectedZoneId={selectedZoneId}
           onZoneChange={setSelectedZoneId}

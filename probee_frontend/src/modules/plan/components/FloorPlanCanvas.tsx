@@ -7,7 +7,7 @@ import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 
 import { Button } from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
-import type { WorkItem, WorkItemStatus, Zone } from "@/types";
+import type { WorkItem, WorkItemStatus, WorkItemStatusNote, Zone } from "@/types";
 
 import {
   FALLBACK_MARKER_POSITION,
@@ -33,6 +33,7 @@ interface FloorPlanCanvasProps {
   zones: Zone[];
   workItems: WorkItem[];
   statuses: Record<string, WorkItemStatus>;
+  statusNotes: Record<string, WorkItemStatusNote[]>;
   selectedZoneId: string | null;
   selectedWorkItemId: string | null;
   visibleWorkItemIds: ReadonlySet<string> | null;
@@ -44,6 +45,7 @@ export function FloorPlanCanvas({
   zones,
   workItems,
   statuses,
+  statusNotes,
   selectedZoneId,
   selectedWorkItemId,
   visibleWorkItemIds,
@@ -190,6 +192,7 @@ export function FloorPlanCanvas({
                         workItemId={workItem.id}
                         name={workItem.name}
                         status={statuses[workItem.id] ?? "pendiente"}
+                        statusNotes={statusNotes[workItem.id]}
                         x={rect.left + relativePosition.x * rect.width}
                         y={rect.top + relativePosition.y * rect.height}
                         isSelected={workItem.id === selectedWorkItemId}

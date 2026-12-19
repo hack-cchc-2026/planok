@@ -67,6 +67,13 @@
   ],
   "lateWorkItems": [
     {
+      "workItemId": "P03",
+      "zoneId": "z-stalls",
+      "name": "Butacas de las filas A a F",
+      "plannedDate": "2026-12-15",
+      "daysLate": 3
+    },
+    {
       "workItemId": "P04",
       "zoneId": "z-stalls",
       "name": "Luminarias de platea",
@@ -91,7 +98,7 @@
   "statuses": {
     "P01": "cumplida",
     "P02": "pendiente",
-    "P03": "en_revision",
+    "P03": "atrasada",
     "P04": "atrasada",
     "P05": "cumplida",
     "P06": "atrasada",
@@ -104,5 +111,8 @@
     "P13": "cumplida",
     "P14": "pendiente",
     "P15": "pendiente"
+  },
+  "statusNotes": {
+    "P03": ["en_revision"]
   }
 }

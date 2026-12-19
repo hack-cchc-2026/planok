@@ -55,7 +55,7 @@ export function ReportContent() {
         <ReportStatusCounts statusCounts={report.statusCounts} />
       </ReportPage>
       <ReportPage label="Página 2: respaldo" startsOnNewPage>
-        <ReportLateItems lateWorkItems={report.lateWorkItems} zones={report.zones} />
+        <ReportLateItems lateWorkItems={report.lateWorkItems} statusNotes={report.statusNotes} zones={report.zones} />
         <ReportFindings findings={report.findings} />
         <ReportBackingEvidence backingEvidences={report.backingEvidences} />
         <ReportFooterNote simulatedToday={report.simulatedToday} />

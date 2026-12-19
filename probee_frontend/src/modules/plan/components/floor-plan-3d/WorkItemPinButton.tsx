@@ -1,12 +1,12 @@
 import { AlertTriangle, Check, CircleDashed, Clock3, Eye, type LucideIcon } from "lucide-react";
 
 import {
+  describeWorkItemStatus,
   STATUS_TONE_HEX,
-  WORK_ITEM_STATUS_LABELS,
   WORK_ITEM_STATUS_TONES,
 } from "@/shared/lib/constants";
 import { cn } from "@/shared/lib/utils";
-import type { WorkItemStatus } from "@/types";
+import type { WorkItemStatus, WorkItemStatusNote } from "@/types";
 
 const PIN_ICONS: Record<WorkItemStatus, LucideIcon> = {
   cumplida: Check,
@@ -20,6 +20,7 @@ interface WorkItemPinButtonProps {
   workItemId: string;
   name: string;
   status: WorkItemStatus;
+  statusNotes?: readonly WorkItemStatusNote[];
   isSelected: boolean;
   isDimmed: boolean;
   onSelect: (workItemId: string) => void;
@@ -29,19 +30,21 @@ export function WorkItemPinButton({
   workItemId,
   name,
   status,
+  statusNotes,
   isSelected,
   isDimmed,
   onSelect,
 }: WorkItemPinButtonProps) {
   const Icon = PIN_ICONS[status];
   const color = STATUS_TONE_HEX[WORK_ITEM_STATUS_TONES[status]];
+  const statusLabel = describeWorkItemStatus(status, statusNotes);
 
   return (
     <button
       type="button"
       onClick={() => onSelect(workItemId)}
-      aria-label={`${name}: ${WORK_ITEM_STATUS_LABELS[status]}`}
-      title={`${name} · ${WORK_ITEM_STATUS_LABELS[status]}`}
+      aria-label={`${name}: ${statusLabel}`}
+      title={`${name} · ${statusLabel}`}
       disabled={isDimmed}
       className={cn(
         "group flex flex-col items-center gap-0.5 outline-none transition-opacity duration-200",
