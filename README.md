@@ -220,7 +220,7 @@ Prefijo `/api/v1`. Los roles viajan en los headers `X-Role` y `X-Name`.
 | `POST` | `/seed/reset` | Listo | Restablece la semilla. Responde 404 salvo con `ENABLE_DEMO_RESET=true`. |
 | `POST` | `/evidences` | Pendiente | Registra una evidencia (multipart, 1 a 3 fotos). |
 | `PATCH` | `/evidences/{id}` | Pendiente | Confirma o rechaza (solo Revisor). |
-| `GET` | `/report` | Pendiente | Datos del informe imprimible. |
+| `GET` | `/report` | Listo | Datos del informe imprimible: avance, curva, recintos, atrasadas, hallazgos y evidencia de respaldo (Mandante y Revisor). |
 
 Los errores responden `400` con `{ "error": "...", "field": "..." }` y un mensaje en español. Un rol sin permiso recibe `403`.
 
@@ -256,7 +256,7 @@ Escenarios cubiertos por las pruebas del backend sobre la semilla:
 | `probee-base` | Modelo, migraciones, semilla, reglas, lectura, roles, Plano (2D, 3D y kanban) y Panel | Listo |
 | `probee-auditar` | Captura de fotos, huellas, ubicación y `POST /evidences` | Pendiente |
 | `probee-revision` | Revisión, confirmar y rechazar | Pendiente |
-| `probee-informe` | Informe imprimible en dos páginas A4 | Pendiente |
+| `probee-informe` | Informe imprimible en dos páginas A4 | En curso (backend listo, falta el frontend) |
 | Despliegue | EC2 con Caddy, HTTPS y S3 real | Pendiente |
 | Extras | Visión por computador que solo sugiere, plano propio y auditor externo | Si sobra tiempo |
 
