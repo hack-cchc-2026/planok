@@ -134,3 +134,32 @@ export interface ActivityEntry {
   details: Record<string, unknown>;
   createdAt: string;
 }
+
+export type LlmProvider = "platform" | "bedrock" | "anthropic" | "openai" | "gemini";
+
+export interface LlmProviderOption {
+  provider: LlmProvider;
+  label: string;
+  defaultModel: string | null;
+  requiresApiKey: boolean;
+}
+
+export interface TenantLlmSettings {
+  provider: LlmProvider;
+  model: string;
+  region: string;
+  baseUrl: string;
+  hasApiKey: boolean;
+  apiKeyHint: string;
+  effectiveModel: string | null;
+  isReady: boolean;
+  options: LlmProviderOption[];
+}
+
+export interface UpdateTenantLlmInput {
+  provider: LlmProvider;
+  model: string;
+  region: string;
+  baseUrl: string;
+  apiKey?: string;
+}

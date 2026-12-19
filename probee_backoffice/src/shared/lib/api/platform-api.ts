@@ -1,4 +1,6 @@
 import type {
+  TenantLlmSettings,
+  UpdateTenantLlmInput,
   ActivityEntry,
   McpInfo,
   PlatformIntegrations,
@@ -112,6 +114,18 @@ export class PlatformApi {
     if (filters.before)
       params.set("before", String(filters.before));
     return this.request(`/tenants/${encodeURIComponent(tenantId)}/activity?${params.toString()}`);
+  }
+
+  getTenantLlm(tenantId: string): Promise<TenantLlmSettings> {
+    return this.request(`/tenants/${encodeURIComponent(tenantId)}/llm`);
+  }
+
+  updateTenantLlm(tenantId: string, input: UpdateTenantLlmInput): Promise<TenantLlmSettings> {
+    return this.request(`/tenants/${encodeURIComponent(tenantId)}/llm`, { method: "PUT", body: input });
+  }
+
+  testTenantLlm(tenantId: string): Promise<{ ok: boolean; message: string }> {
+    return this.request(`/tenants/${encodeURIComponent(tenantId)}/llm/test`, { method: "POST" });
   }
 
   listAdmins(): Promise<PlatformAdmin[]> {
