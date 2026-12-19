@@ -6,8 +6,9 @@ import { ApiError, UNEXPECTED_ERROR_MESSAGE, useApi } from "@/shared/lib/api";
 import { useAsyncData } from "@/shared/lib/hooks";
 import { SecondarySidebarPortal } from "@/shared/lib/layout";
 import { cn } from "@/shared/lib/utils";
-import { Button, EmptyState, ErrorState, Modal, PageSkeleton } from "@/shared/ui";
+import { EmptyState, ErrorState, Modal, PageSkeleton } from "@/shared/ui";
 import { SidebarToggleIcon } from "@/shared/ui/icons";
+import { useToast } from "@/shared/ui/toast";
 import type {
   AssistantConversation,
   AssistantConversationSummary,
@@ -17,12 +18,7 @@ import { buildMessageForm, canSendMessage } from "../lib/build-message-form";
 import { AssistantComposer } from "./AssistantComposer";
 import { ConversationsSidebar } from "./ConversationsSidebar";
 import { MessageBubble, ThinkingBubble } from "./MessageBubble";
-
-const SUGGESTIONS = [
-  "¿Cómo va el avance de la obra?",
-  "¿Qué partidas están atrasadas?",
-  "¿Qué evidencias están pendientes de revisión?",
-];
+import { SuggestionCards } from "./SuggestionCards";
 
 export function AssistantView() {
   const api = useApi();
@@ -44,6 +40,20 @@ export function AssistantView() {
     return { status, list };
   }, [api]);
   const { data, error: loadError, isLoading, reload } = useAsyncData(load);
+  const { showToast } = useToast();
+  const hasWarnedRef = useRef(false);
+  const isAssistantUnavailable = data !== null && !data.status.isAvailable;
+
+  useEffect(() => {
+    if (!isAssistantUnavailable || hasWarnedRef.current)
+      return;
+
+    hasWarnedRef.current = true;
+    showToast({
+      title: "El asistente no está configurado",
+      message: "Puedes escribir, pero no recibirás respuestas del modelo.",
+    });
+  }, [isAssistantUnavailable, showToast]);
 
   useEffect(() => {
     if (data)
@@ -109,7 +119,7 @@ export function AssistantView() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 py-4 md:px-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 pt-4 md:px-6 md:py-4">
       {!isSidebarHidden && (
         <SecondarySidebarPortal>
           <ConversationsSidebar {...sidebarProps} onCollapse={() => setIsSidebarHidden(true)} />
@@ -123,9 +133,10 @@ export function AssistantView() {
           type="button"
           onClick={() => setIsHistoryOpen(true)}
           aria-label="Abrir el panel de conversaciones"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line/15 bg-elevated text-content-muted shadow-sm outline-none transition-colors duration-150 hover:border-line/25 hover:text-content-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:hidden"
+          className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line/15 bg-elevated pl-3.5 pr-4 text-base font-medium text-content-strong shadow-sm outline-none transition-colors duration-150 hover:border-line/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:hidden"
         >
-          <SidebarToggleIcon className="h-[18px] w-[18px]" />
+          <SidebarToggleIcon className="h-[18px] w-[18px] text-content-muted" />
+          Conversaciones
         </button>
         {isSidebarHidden && (
           <button
@@ -138,24 +149,13 @@ export function AssistantView() {
           </button>
         )}
       </div>
-      {!data.status.isAvailable && (
-        <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-base text-amber-900 md:text-sm">
-          El asistente no está configurado en este servidor. Puedes escribir, pero no recibirás respuestas del modelo.
-        </p>
-      )}
       <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4">
         <div className="flex-1">
           {!conversation && !isSending
             ? (
-                <div className="flex flex-col items-center gap-4 pt-6 md:pt-12">
+                <div className="flex flex-col items-center gap-4 pt-2 md:gap-6 md:pt-16">
                   <EmptyState icon={Bot} title="¿En qué te ayudo?" message="Puedes adjuntar fotos, PDF o planos DWG y DXF." />
-                  <div className="flex flex-wrap justify-center gap-2">
-                    {SUGGESTIONS.map((suggestion) => (
-                      <Button key={suggestion} variant="secondary" size="sm" onClick={() => void send(suggestion)}>
-                        {suggestion}
-                      </Button>
-                    ))}
-                  </div>
+                  <SuggestionCards onSelect={(prompt) => void send(prompt)} />
                 </div>
               )
             : (
@@ -166,7 +166,7 @@ export function AssistantView() {
               )}
           <div ref={endRef} />
         </div>
-        <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-canvas from-70% to-transparent pt-4 md:bottom-0 md:pb-4">
+        <div className="sticky bottom-0 bg-gradient-to-t from-canvas from-70% to-transparent pt-4 md:pb-4">
           <AssistantComposer
             text={text}
             files={files}
