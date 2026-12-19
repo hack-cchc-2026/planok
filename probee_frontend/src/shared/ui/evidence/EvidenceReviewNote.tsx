@@ -1,0 +1,22 @@
+import { EVIDENCE_STATUS_LABELS } from "@/shared/lib/constants";
+import { formatDateTime } from "@/shared/lib/format";
+import type { Evidence } from "@/types";
+
+interface EvidenceReviewNoteProps {
+  evidence: Evidence;
+}
+
+export function EvidenceReviewNote({ evidence }: EvidenceReviewNoteProps) {
+  const reviewLine = evidence.reviewedBy && evidence.reviewedAt
+    ? `${EVIDENCE_STATUS_LABELS[evidence.status]} por ${evidence.reviewedBy} · ${formatDateTime(evidence.reviewedAt)}`
+    : null;
+
+  return (
+    <>
+      {reviewLine && <p className="text-sm text-content-muted">{reviewLine}</p>}
+      {evidence.rejectionReason && (
+        <p className="text-sm text-red-800">{`Motivo del rechazo: ${evidence.rejectionReason}`}</p>
+      )}
+    </>
+  );
+}

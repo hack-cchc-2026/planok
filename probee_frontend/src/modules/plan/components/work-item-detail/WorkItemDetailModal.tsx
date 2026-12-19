@@ -8,10 +8,10 @@ import { formatShortDate } from "@/shared/lib/format";
 import { useSession } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { Button, EmptyState, Modal, StatusChip } from "@/shared/ui";
+import { CriteriaList } from "@/shared/ui/evidence";
 import type { Evidence, Geofence, WorkItem, WorkItemStatus, Zone } from "@/types";
 
 import { describeDueDate } from "../../lib";
-import { CriteriaList } from "./CriteriaList";
 import { EvidenceCard } from "./EvidenceCard";
 
 interface WorkItemDetailContentProps {
