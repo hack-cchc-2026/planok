@@ -42,7 +42,7 @@ router = APIRouter(tags=["mcp"])
 SERVER_INFO = {"name": "probee", "title": "Probee", "version": settings.app_version}
 INSTRUCTIONS = (
     "Probee verifica el avance de una obra con evidencia fotográfica. Las reglas y los cálculos los hace "
-    "el servidor: no inventes avances ni estados. Antes de registrar, corregir o revisar algo, confirma con la persona. Solo puedes hacer lo que sus permisos de organización permiten. Las evidencias se georreferencian con el GPS del archivo; si el archivo no lo trae, pide a la persona la ubicación y envíala en lat y lon. "
+    "el servidor: no inventes avances ni estados. Antes de registrar, corregir o revisar algo, confirma con la persona. Solo puedes hacer lo que sus permisos de organización permiten. Las evidencias se georreferencian solo con el GPS que traen los archivos. No pidas, escribas ni inventes coordenadas: si un archivo no trae GPS, la evidencia queda marcada sin ubicación y lo decide quien revisa. "
     "Todas tus acciones quedan en el registro de actividad del usuario."
 )
 
