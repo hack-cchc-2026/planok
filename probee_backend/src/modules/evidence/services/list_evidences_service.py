@@ -11,9 +11,10 @@ class ListEvidencesService:
 
     async def execute(
         self,
+        tenant_id: str,
         status: EvidenceStatus | None = None,
         work_item_id: str | None = None,
     ) -> list[EvidenceSchema]:
-        evidences = await self.list_evidences_repository.execute(status, work_item_id)
+        evidences = await self.list_evidences_repository.execute(tenant_id, status, work_item_id)
 
         return [EvidenceSchema.model_validate(evidence) for evidence in evidences]
