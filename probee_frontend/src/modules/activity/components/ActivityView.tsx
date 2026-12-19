@@ -1,15 +1,21 @@
 "use client";
 
-import { History } from "lucide-react";
-import { useCallback, useState } from "react";
+import { History, SearchX } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+
 import { ApiError, UNEXPECTED_ERROR_MESSAGE, useApi } from "@/shared/lib/api";
-import { formatDateTime } from "@/shared/lib/format";
 import { useAsyncData } from "@/shared/lib/hooks";
 import { hasPermission } from "@/shared/lib/permissions";
 import { useSession } from "@/shared/lib/session";
-import { Badge, Button, Card, EmptyState, ErrorState, PageHeader, PageSkeleton } from "@/shared/ui";
+import { Button, EmptyState, ErrorState, PageSkeleton } from "@/shared/ui";
 import type { ActivityEntry, TenantUserSummary } from "@/types";
-import { CHANNEL_LABELS, STATUS_LABELS, STATUS_TONES } from "../lib/activity-labels";
+
+import { filterActivity, type ActivityStatusFilter } from "../lib/filter-activity";
+import { groupActivityByDay } from "../lib/group-activity-by-day";
+import { summarizeActivity } from "../lib/summarize-activity";
+import { ActivityEntryRow } from "./ActivityEntryRow";
+import { ActivitySummaryCards } from "./ActivitySummaryCards";
+import { ActivityToolbar } from "./ActivityToolbar";
 
 const PAGE_SIZE = 50;
 
@@ -17,21 +23,28 @@ export function ActivityView() {
   const api = useApi();
   const { user } = useSession();
   const canSeeEveryone = hasPermission(user?.permissions, "users", "read");
-  const [userId, setUserId] = useState<string>("");
-  const [channel, setChannel] = useState<string>("");
+  const [userId, setUserId] = useState("");
+  const [channel, setChannel] = useState("");
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<ActivityStatusFilter>("");
   const [extra, setExtra] = useState<ActivityEntry[]>([]);
   const [hasMore, setHasMore] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
 
   const buildPath = useCallback(
     (before?: number) => {
       const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
+
       if (userId)
         params.set("userId", userId);
+
       if (channel)
         params.set("channel", channel);
+
       if (before)
         params.set("before", String(before));
+
       return `/activity?${params.toString()}`;
     },
     [userId, channel],
@@ -42,84 +55,96 @@ export function ActivityView() {
       api<ActivityEntry[]>(buildPath()),
       canSeeEveryone ? api<TenantUserSummary[]>("/users") : Promise.resolve([]),
     ]);
+
     setExtra([]);
     setHasMore(entries.length === PAGE_SIZE);
+
     return { entries, users };
   }, [api, buildPath, canSeeEveryone]);
+
   const { data, error, isLoading, reload } = useAsyncData(load);
+  const entries = useMemo(() => [...(data?.entries ?? []), ...extra], [data, extra]);
+  const visibleEntries = useMemo(() => filterActivity(entries, query, status), [entries, query, status]);
+  const groups = useMemo(() => groupActivityByDay(visibleEntries, new Date()), [visibleEntries]);
+  const summary = useMemo(() => summarizeActivity(entries), [entries]);
 
   async function loadMore() {
-    const all = [...(data?.entries ?? []), ...extra];
-    const last = all[all.length - 1];
-    if (!last)
+    const lastEntry = entries[entries.length - 1];
+
+    if (!lastEntry)
       return;
+
+    setIsLoadingMore(true);
     setMoreError(null);
+
     try {
-      const next = await api<ActivityEntry[]>(buildPath(last.id));
+      const next = await api<ActivityEntry[]>(buildPath(lastEntry.id));
+
       setExtra((current) => [...current, ...next]);
       setHasMore(next.length === PAGE_SIZE);
     } catch (caughtError) {
       setMoreError(caughtError instanceof ApiError ? caughtError.message : UNEXPECTED_ERROR_MESSAGE);
+    } finally {
+      setIsLoadingMore(false);
     }
   }
 
   if (isLoading && !data)
     return <PageSkeleton />;
+
   if (error)
     return <ErrorState message={error} onRetry={reload} />;
+
   if (!data)
     return null;
 
-  const entries = [...data.entries, ...extra];
-  const selectClasses = "min-h-11 rounded-xl border border-line/20 bg-surface px-3 text-base text-content-strong md:text-sm";
-
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-8">
-      <PageHeader
-        title="Actividad"
-        description={canSeeEveryone
-          ? "Todo lo que hace cada persona en la web, con el asistente o con agentes MCP."
-          : "Todo lo que hiciste en la web, con el asistente o con agentes MCP."}
+    <div className="flex w-full flex-col gap-6 px-4 py-4 md:px-6 md:py-6">
+      <ActivityToolbar
+        query={query}
+        userId={userId}
+        channel={channel}
+        status={status}
+        users={data.users}
+        canSeeEveryone={canSeeEveryone}
+        onQueryChange={setQuery}
+        onUserChange={setUserId}
+        onChannelChange={setChannel}
+        onStatusChange={setStatus}
       />
-      <div className="flex flex-wrap gap-3">
-        {canSeeEveryone && (
-          <label className="flex flex-col gap-1 text-sm font-medium text-content-strong">
-            Persona
-            <select value={userId} onChange={(event) => setUserId(event.target.value)} className={selectClasses}>
-              <option value="">Todas</option>
-              {data.users.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          </label>
-        )}
-        <label className="flex flex-col gap-1 text-sm font-medium text-content-strong">
-          Canal
-          <select value={channel} onChange={(event) => setChannel(event.target.value)} className={selectClasses}>
-            <option value="">Todos</option>
-            {Object.entries(CHANNEL_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-      </div>
-      <Card>
-        {entries.length === 0
-          ? <EmptyState icon={History} title="Sin actividad" message="Cuando haya acciones registradas, aparecerán aquí." />
-          : (
-              <ul className="divide-y divide-line/[0.06]">
-                {entries.map((entry) => (
-                  <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium text-content-strong">{entry.summary}</p>
-                      <p className="text-sm text-content-muted">{`${entry.userName} · ${formatDateTime(entry.createdAt)}`}</p>
-                    </div>
-                    <Badge tone="brand">{CHANNEL_LABELS[entry.channel]}</Badge>
-                    <Badge tone={STATUS_TONES[entry.status]}>{STATUS_LABELS[entry.status]}</Badge>
-                  </li>
-                ))}
-              </ul>
-            )}
-      </Card>
-      {moreError && <p role="alert" className="text-sm text-red-700">{moreError}</p>}
+      <ActivitySummaryCards summary={summary} canSeeEveryone={canSeeEveryone} />
+      {entries.length === 0 && (
+        <EmptyState icon={History} title="Sin actividad" message="Cuando haya acciones registradas, aparecerán aquí." />
+      )}
+      {entries.length > 0 && groups.length === 0 && (
+        <EmptyState icon={SearchX} title="Sin resultados" message="Ninguna acción coincide con la búsqueda o los filtros." />
+      )}
+      {groups.map((group) => (
+        <section key={group.dayKey} aria-labelledby={`day-${group.dayKey}`} className="flex flex-col gap-3">
+          <h2 id={`day-${group.dayKey}`} className="flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.08em] text-content-faint">
+            {group.label}
+            <span className="tabular rounded-full bg-hover/[0.07] px-2 py-0.5 text-sm font-semibold normal-case tracking-normal text-content-muted">
+              {group.entries.length}
+            </span>
+          </h2>
+          <ol className="flex flex-col">
+            {group.entries.map((entry) => (
+              <ActivityEntryRow key={entry.id} entry={entry} showPerson={canSeeEveryone} />
+            ))}
+          </ol>
+        </section>
+      ))}
+      {moreError && (
+        <p role="alert" className="text-base text-red-700 md:text-sm">
+          {moreError}
+        </p>
+      )}
       {hasMore && entries.length > 0 && (
-        <div><Button variant="secondary" onClick={() => void loadMore()}>Ver más</Button></div>
+        <div className="flex justify-center">
+          <Button variant="secondary" disabled={isLoadingMore} onClick={() => void loadMore()}>
+            {isLoadingMore ? "Cargando…" : "Ver actividad anterior"}
+          </Button>
+        </div>
       )}
     </div>
   );
