@@ -1,5 +1,8 @@
 import {
+  Bot,
   Camera,
+  History,
+  PlugZap,
   ClipboardCheck,
   FileText,
   LayoutDashboard,
@@ -21,14 +24,20 @@ const NAV_DEFINITIONS: NavDefinition[] = [
   { label: "Auditar", href: "/audit", icon: Camera, isAvailable: false, module: "evidence", action: "write" },
   { label: "Revisión", href: "/review", icon: ClipboardCheck, isAvailable: false, module: "review", action: "read" },
   { label: "Informe", href: "/report", icon: FileText, isAvailable: false, module: "report", action: "read" },
+  { label: "Asistente", href: "/assistant", icon: Bot, isAvailable: true, module: "assistant", action: "read" },
+  { label: "Agentes MCP", href: "/connections", icon: PlugZap, isAvailable: true, module: "mcp", action: "read" },
 ];
 
+// Visible para todas las personas: cada una ve al menos su propio registro.
+const ACTIVITY_ITEM: NavItem = { label: "Actividad", href: "/activity", icon: History, isAvailable: true };
+
 export function buildNavigationItems(permissions: Permissions | undefined): NavItem[] {
-  return NAV_DEFINITIONS
+  const items = NAV_DEFINITIONS
     .filter((item) => hasPermission(permissions, item.module, item.action))
     .map(({ label, href, icon, isAvailable }) => ({ label, href, icon, isAvailable }));
+  return items.length > 0 ? [...items, ACTIVITY_ITEM] : [];
 }
 
 export function resolveHomePath(permissions: Permissions | undefined): string | null {
-  return buildNavigationItems(permissions).find((item) => item.isAvailable)?.href ?? null;
+  return buildNavigationItems(permissions).find((item) => item.isAvailable && item.href !== ACTIVITY_ITEM.href)?.href ?? null;
 }
