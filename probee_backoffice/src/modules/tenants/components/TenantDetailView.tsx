@@ -8,6 +8,9 @@ import { useAsyncData } from "@/shared/lib/hooks";
 import { Badge, ErrorState, LoadingState, PageHeader } from "@/shared/ui";
 import type { Tenant, TenantUser } from "@/types/platform";
 import { TenantAccessCard } from "./TenantAccessCard";
+import { TenantActivityCard } from "./TenantActivityCard";
+import { TenantAssistantCard } from "./TenantAssistantCard";
+import { TenantMcpCard } from "./TenantMcpCard";
 import { TenantSettingsCard } from "./TenantSettingsCard";
 import { TenantUsersCard } from "./TenantUsersCard";
 
@@ -58,6 +61,16 @@ export function TenantDetailView({ tenantId }: { tenantId: string }) {
               <TenantAccessCard tenant={data.tenant} />
             </div>
           </div>
+          <div className="grid gap-6 xl:grid-cols-2">
+            <TenantAssistantCard
+              key={`assistant-${data.tenant.id}`}
+              api={api}
+              tenant={data.tenant}
+              onTenantChange={(tenant: Tenant) => setData({ ...data, tenant })}
+            />
+            <TenantMcpCard api={api} tenant={data.tenant} users={data.users} />
+          </div>
+          <TenantActivityCard api={api} tenantId={data.tenant.id} users={data.users} />
         </>
       )}
     </div>
