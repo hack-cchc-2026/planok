@@ -7,6 +7,17 @@ WEB_ACTIONS: dict[tuple[str, str], tuple[str, str | None]] = {
     ("POST", "/evidences"): ("Registró una evidencia", "evidence"),
     ("PATCH", "/evidences/{evidence_id}"): ("Revisó una evidencia", "review"),
     ("POST", "/documents"): ("Subió un documento", "plan"),
+    ("POST", "/projects/{project_id}/payment-statements"): ("Preparó un estado de pago", "budget"),
+    ("POST", "/projects/{project_id}/payment-statements/{statement_id}/recalculate"): (
+        "Recalculó un estado de pago",
+        "budget",
+    ),
+    ("POST", "/projects/{project_id}/payment-statements/{statement_id}/submit"): ("Envió un estado de pago", "budget"),
+    ("POST", "/projects/{project_id}/payment-statements/{statement_id}/review"): (
+        "Aprobó u observó un estado de pago",
+        "budget",
+    ),
+    ("DELETE", "/projects/{project_id}/payment-statements/{statement_id}"): ("Eliminó un estado de pago", "budget"),
     ("POST", "/users"): ("Creó un usuario", "users"),
     ("PATCH", "/users/{user_id}"): ("Cambió un usuario", "users"),
     ("PUT", "/users/{user_id}/permissions"): ("Cambió permisos de un usuario", "users"),

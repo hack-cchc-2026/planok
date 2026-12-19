@@ -17,3 +17,6 @@ STATEMENT_NOT_REVIEWABLE_MESSAGE = "Solo se puede aprobar u observar un estado d
 OBSERVATION_REQUIRED_MESSAGE = "Escribe qué hay que corregir para observar el estado de pago"
 PAYMENT_MODE_LOCKED_MESSAGE = "El modo de pago no se puede cambiar: el proyecto ya tiene estados de pago"
 PROGRESS_REQUIRED_MESSAGE = "En este proyecto se paga por avance parcial: indica el porcentaje de avance (1 a 100)"
+PAYMENTS_ARCHIVED_MESSAGE = "El proyecto está archivado: no se pueden preparar ni cambiar estados de pago"
+PAYMENTS_NEED_ACTIVE_PROJECT_MESSAGE = "Activa el proyecto antes de preparar un estado de pago"
+MISSING_DECLARED_PROGRESS_MESSAGE = "{count} partidas no traen avance declarado en la Carta Gantt: se toman como 0 %"
