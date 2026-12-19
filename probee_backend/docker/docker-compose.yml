@@ -1,0 +1,57 @@
+name: probee
+services:
+  probee-postgres:
+    image: pgvector/pgvector:pg16
+    container_name: probee-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT_HOST}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - probee-network
+
+  probee-backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: probee-backend
+    container_name: probee-backend
+    ports:
+      - "${APP_PORT}:8000"
+    env_file:
+      - ../.env
+    environment:
+      - DB_HOST=probee-postgres
+      - DB_PORT=5432
+    depends_on:
+      probee-postgres:
+        condition: service_healthy
+    volumes:
+      - ../logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000${API_PREFIX}/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - probee-network
+
+volumes:
+  postgres_data:
+    name: probee_postgres_data
+
+networks:
+  probee-network:
+    name: probee-network

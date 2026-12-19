@@ -1,0 +1,42 @@
+import type { Actor } from "@/types";
+
+import { ApiError } from "./api-error";
+import {
+  CONNECTION_ERROR_MESSAGE,
+  UNEXPECTED_ERROR_MESSAGE,
+} from "./api-error-messages";
+
+export const ROLE_HEADER = "X-Role";
+export const NAME_HEADER = "X-Name";
+
+interface ErrorBody {
+  error?: string;
+}
+
+export async function requestJson<T>(
+  path: string,
+  actor: Actor | null,
+): Promise<T> {
+  const headers: Record<string, string> = {};
+
+  if (actor) {
+    headers[ROLE_HEADER] = actor.role;
+    headers[NAME_HEADER] = actor.name;
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(path, { headers, cache: "no-store" });
+  } catch {
+    throw new ApiError(0, CONNECTION_ERROR_MESSAGE);
+  }
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as ErrorBody;
+
+    throw new ApiError(response.status, body.error ?? UNEXPECTED_ERROR_MESSAGE);
+  }
+
+  return (await response.json()) as T;
+}

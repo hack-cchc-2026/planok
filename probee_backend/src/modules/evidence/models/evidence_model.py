@@ -1,0 +1,33 @@
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from src.core.base_model import BaseModel
+from src.modules.evidence.models.evidence_photo_model import EvidencePhoto
+
+
+class Evidence(BaseModel):
+    __tablename__ = "evidences"
+
+    id: Mapped[str] = mapped_column(String(50), primary_key=True)
+    work_item_id: Mapped[str] = mapped_column(ForeignKey("work_items.id"), index=True)
+    auditor: Mapped[str] = mapped_column(String(40))
+
+    result: Mapped[str] = mapped_column(String(20))
+    criteria_met: Mapped[list] = mapped_column(JSONB)
+    comment: Mapped[str] = mapped_column(String(200), default="")
+    flags: Mapped[list] = mapped_column(JSONB)
+
+    status: Mapped[str] = mapped_column(String(20), index=True)
+    registered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reviewed_by: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    photos: Mapped[list[EvidencePhoto]] = relationship(
+        order_by=EvidencePhoto.position,
+        lazy="selectin",
+        cascade="all, delete-orphan",
+    )

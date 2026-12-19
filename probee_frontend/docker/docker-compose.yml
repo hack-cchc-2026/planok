@@ -1,0 +1,33 @@
+name: probee
+services:
+  probee-frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        NEXT_PUBLIC_DATA_SOURCE: ${NEXT_PUBLIC_DATA_SOURCE}
+    image: probee-frontend
+    container_name: probee-frontend
+    ports:
+      - "${FRONTEND_PORT}:3000"
+    env_file:
+      - ../.env
+    environment:
+      - NODE_ENV=production
+      - BACKEND_URL=http://probee-backend:8000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - probee-network
+
+# La red la crea el compose del backend (probee_backend/docker/docker-compose.yml).
+# El backend debe estar levantado para que esta red exista.
+networks:
+  probee-network:
+    external: true
+    name: probee-network

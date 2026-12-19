@@ -1,0 +1,234 @@
+{
+  "project": {
+    "id": "auditorium",
+    "name": "Auditorio (obra simulada)",
+    "simulatedToday": "2026-12-18",
+    "geofence": {
+      "lat": -33.4489,
+      "lon": -70.6693,
+      "radiusM": 150.0
+    }
+  },
+  "zones": [
+    {
+      "id": "z-access",
+      "name": "Acceso",
+      "floorPlan": {
+        "left": 370.0,
+        "top": 534.0,
+        "width": 260.0,
+        "height": 118.0
+      }
+    },
+    {
+      "id": "z-booth",
+      "name": "Cabina t\u00e9cnica",
+      "floorPlan": {
+        "left": 650.0,
+        "top": 534.0,
+        "width": 270.0,
+        "height": 118.0
+      }
+    },
+    {
+      "id": "z-exits",
+      "name": "Salidas de emergencia",
+      "floorPlan": {
+        "left": 80.0,
+        "top": 534.0,
+        "width": 270.0,
+        "height": 118.0
+      }
+    },
+    {
+      "id": "z-stage",
+      "name": "Escenario",
+      "floorPlan": {
+        "left": 200.0,
+        "top": 52.0,
+        "width": 600.0,
+        "height": 150.0
+      }
+    },
+    {
+      "id": "z-stalls",
+      "name": "Platea",
+      "floorPlan": {
+        "left": 80.0,
+        "top": 222.0,
+        "width": 840.0,
+        "height": 292.0
+      }
+    }
+  ],
+  "workItems": [
+    {
+      "id": "P01",
+      "zoneId": "z-access",
+      "name": "Puertas de acceso principales",
+      "weightPct": 8,
+      "plannedDate": "2026-12-10",
+      "criteria": [
+        "Alineadas",
+        "Cierre y manilla funcionan",
+        "Hoja sin da\u00f1os"
+      ]
+    },
+    {
+      "id": "P02",
+      "zoneId": "z-access",
+      "name": "Se\u00f1al\u00e9tica de ingreso",
+      "weightPct": 3,
+      "plannedDate": "2026-12-18",
+      "criteria": [
+        "Visible desde la entrada",
+        "Fijada firme"
+      ]
+    },
+    {
+      "id": "P03",
+      "zoneId": "z-stalls",
+      "name": "Butacas de las filas A a F",
+      "weightPct": 12,
+      "plannedDate": "2026-12-15",
+      "criteria": [
+        "Fijas al piso",
+        "Numeraci\u00f3n visible",
+        "Asiento abate sin trabarse"
+      ]
+    },
+    {
+      "id": "P04",
+      "zoneId": "z-stalls",
+      "name": "Luminarias de platea",
+      "weightPct": 7,
+      "plannedDate": "2026-12-16",
+      "criteria": [
+        "Fijas al cielo",
+        "Sin luminarias quebradas"
+      ]
+    },
+    {
+      "id": "P05",
+      "zoneId": "z-stalls",
+      "name": "Alfombra o piso",
+      "weightPct": 9,
+      "plannedDate": "2026-12-14",
+      "criteria": [
+        "Sin ondulaciones",
+        "Bordes terminados"
+      ]
+    },
+    {
+      "id": "P06",
+      "zoneId": "z-stalls",
+      "name": "Difusores de climatizaci\u00f3n",
+      "weightPct": 6,
+      "plannedDate": "2026-12-17",
+      "criteria": [
+        "Fijos",
+        "Sin da\u00f1o visible"
+      ]
+    },
+    {
+      "id": "P07",
+      "zoneId": "z-stage",
+      "name": "Pantalla o proyector",
+      "weightPct": 8,
+      "plannedDate": "2026-12-19",
+      "criteria": [
+        "Instalada firme",
+        "Sin da\u00f1os visibles"
+      ]
+    },
+    {
+      "id": "P08",
+      "zoneId": "z-stage",
+      "name": "Parlantes",
+      "weightPct": 7,
+      "plannedDate": "2026-12-19",
+      "criteria": [
+        "Fijos",
+        "Cableado ordenado"
+      ]
+    },
+    {
+      "id": "P09",
+      "zoneId": "z-stage",
+      "name": "Cortinas o tel\u00f3n",
+      "weightPct": 5,
+      "plannedDate": "2026-12-21",
+      "criteria": [
+        "Corre sin trabarse",
+        "Sin rasgaduras"
+      ]
+    },
+    {
+      "id": "P10",
+      "zoneId": "z-stage",
+      "name": "Luminarias de escenario",
+      "weightPct": 6,
+      "plannedDate": "2026-12-21",
+      "criteria": [
+        "Fijas",
+        "Orientadas al escenario"
+      ]
+    },
+    {
+      "id": "P11",
+      "zoneId": "z-stage",
+      "name": "Tomacorrientes",
+      "weightPct": 4,
+      "plannedDate": "2026-12-17",
+      "criteria": [
+        "Con tapa",
+        "Sin cables expuestos"
+      ]
+    },
+    {
+      "id": "P12",
+      "zoneId": "z-booth",
+      "name": "Puerta y mesa de control",
+      "weightPct": 6,
+      "plannedDate": "2026-12-22",
+      "criteria": [
+        "Puerta cierra con llave",
+        "Mesa estable"
+      ]
+    },
+    {
+      "id": "P13",
+      "zoneId": "z-exits",
+      "name": "Puertas de emergencia",
+      "weightPct": 10,
+      "plannedDate": "2026-12-11",
+      "criteria": [
+        "Barra antip\u00e1nico",
+        "Abre hacia afuera",
+        "Sin obst\u00e1culos"
+      ]
+    },
+    {
+      "id": "P14",
+      "zoneId": "z-exits",
+      "name": "Se\u00f1al\u00e9tica de evacuaci\u00f3n",
+      "weightPct": 5,
+      "plannedDate": "2026-12-23",
+      "criteria": [
+        "Visible desde la platea",
+        "Iluminada"
+      ]
+    },
+    {
+      "id": "P15",
+      "zoneId": "z-exits",
+      "name": "Extintores",
+      "weightPct": 4,
+      "plannedDate": "2026-12-23",
+      "criteria": [
+        "A la altura correcta",
+        "Con se\u00f1al"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+.venv
+.worktrees
+.kiro
+.pytest_cache
+__pycache__
+*.py[cod]
+logs
+test
+requirements-dev.txt
+README.md
