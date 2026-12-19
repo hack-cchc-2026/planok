@@ -251,12 +251,12 @@ class TestListAndDefaultProject:
             {
                 "id": "auditorium", "name": "Auditorio (obra simulada)", "status": "activo", "cutoffDate": "2026-12-18",
                 "address": None, "startDate": None, "endDate": None, "today": "2026-12-18",
-                "workItemCount": 15, "actualProgress": 27.0, "plannedProgress": 59.0,
+                "workItemCount": 15, "actualProgress": 27.0, "plannedProgress": 59.0, "paymentMode": "hito",
             },
             {
                 "id": "p2", "name": "Bodega", "status": "borrador", "cutoffDate": None,
                 "address": "Ruta 5", "startDate": None, "endDate": None, "today": "2026-12-19",
-                "workItemCount": 0, "actualProgress": 0.0, "plannedProgress": 0.0,
+                "workItemCount": 0, "actualProgress": 0.0, "plannedProgress": 0.0, "paymentMode": "hito",
             },
         ]
 
