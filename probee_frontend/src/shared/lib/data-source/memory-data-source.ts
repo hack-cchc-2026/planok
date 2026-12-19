@@ -3,6 +3,7 @@ import type {
   Evidence,
   EvidenceFilters,
   ProjectOverview,
+  Report,
 } from "@/types";
 
 import type { DataSource } from "./data-source";
@@ -10,6 +11,7 @@ import { MEMORY_CREATE_EVIDENCE_MESSAGE, MEMORY_REVIEW_EVIDENCE_MESSAGE } from "
 import dashboardFixture from "./fixtures/dashboard.json";
 import evidencesFixture from "./fixtures/evidences.json";
 import projectOverviewFixture from "./fixtures/project-overview.json";
+import reportFixture from "./fixtures/report.json";
 
 export class MemoryDataSource implements DataSource {
   async getProjectOverview(): Promise<ProjectOverview> {
@@ -30,6 +32,10 @@ export class MemoryDataSource implements DataSource {
 
   async getDashboard(): Promise<Dashboard> {
     return dashboardFixture as Dashboard;
+  }
+
+  async getReport(): Promise<Report> {
+    return reportFixture as Report;
   }
 
   async createEvidence(): Promise<Evidence> {
