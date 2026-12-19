@@ -44,6 +44,8 @@ export interface Tenant {
   enabledModules: ModuleKey[];
   createdAt: string;
   userCount: number;
+  assistantInstructions: string;
+  mcpUrl: string;
 }
 
 export interface CreateTenantInput {
@@ -57,6 +59,7 @@ export interface UpdateTenantInput {
   name?: string;
   isActive?: boolean;
   enabledModules?: ModuleKey[];
+  assistantInstructions?: string;
 }
 
 export interface TenantUser {
@@ -93,4 +96,41 @@ export interface CreatePlatformAdminInput {
   name: string;
   email: string;
   password: string;
+}
+
+export interface PlatformIntegrations {
+  assistantProvider: "bedrock" | "disabled";
+  assistantModel: string | null;
+  storageBackend: "local" | "s3";
+  publicBaseUrl: string;
+  oauthIssuer: string;
+  mcpScopes: string[];
+}
+
+export interface McpConnection {
+  userId: string;
+  clientId: string;
+  clientName: string;
+  scope: string;
+  connectedAt: string;
+  lastUsedAt: string;
+}
+
+export interface McpInfo {
+  mcpUrl: string;
+  scopes: string[];
+  connections: McpConnection[];
+}
+
+export interface ActivityEntry {
+  id: number;
+  userId: string | null;
+  userName: string;
+  userEmail: string;
+  channel: "web" | "assistant" | "mcp";
+  action: string;
+  summary: string;
+  status: "success" | "denied" | "error";
+  details: Record<string, unknown>;
+  createdAt: string;
 }

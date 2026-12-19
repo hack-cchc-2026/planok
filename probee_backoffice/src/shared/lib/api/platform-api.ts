@@ -1,4 +1,7 @@
 import type {
+  ActivityEntry,
+  McpInfo,
+  PlatformIntegrations,
   CreatePlatformAdminInput,
   CreateTenantInput,
   CreateTenantUserInput,
@@ -90,6 +93,25 @@ export class PlatformApi {
       `/tenants/${encodeURIComponent(tenantId)}/users/${encodeURIComponent(userId)}/permissions`,
       { method: "PUT", body: { permissions } },
     );
+  }
+
+  getIntegrations(): Promise<PlatformIntegrations> {
+    return this.request("/integrations");
+  }
+
+  getTenantMcp(tenantId: string): Promise<McpInfo> {
+    return this.request(`/tenants/${encodeURIComponent(tenantId)}/mcp`);
+  }
+
+  listTenantActivity(tenantId: string, filters: { userId?: string; channel?: string; before?: number } = {}): Promise<ActivityEntry[]> {
+    const params = new URLSearchParams({ limit: "50" });
+    if (filters.userId)
+      params.set("userId", filters.userId);
+    if (filters.channel)
+      params.set("channel", filters.channel);
+    if (filters.before)
+      params.set("before", String(filters.before));
+    return this.request(`/tenants/${encodeURIComponent(tenantId)}/activity?${params.toString()}`);
   }
 
   listAdmins(): Promise<PlatformAdmin[]> {
