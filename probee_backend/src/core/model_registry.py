@@ -9,6 +9,8 @@ from src.modules.project.models.budget_item_model import BudgetItem  # noqa: F40
 from src.modules.project.models.project_document_model import ProjectDocument  # noqa: F401
 from src.modules.project.models.project_model import Project  # noqa: F401
 from src.modules.project.models.work_item_model import WorkItem  # noqa: F401
+from src.modules.project.models.plan_sheet_model import PlanSheet  # noqa: F401
+from src.modules.project.models.sheet_layer_model import SheetLayer  # noqa: F401
 from src.modules.project.models.zone_model import Zone  # noqa: F401
 from src.modules.tenant.models.tenant_model import Tenant  # noqa: F401
 from src.modules.tenant_user.models.tenant_user_model import TenantUser  # noqa: F401

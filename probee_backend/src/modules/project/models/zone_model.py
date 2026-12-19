@@ -14,6 +14,11 @@ class Zone(BaseModel):
             name="fk_zones_project",
             ondelete="CASCADE",
         ),
+        ForeignKeyConstraint(
+            ["tenant_id", "project_id", "sheet_id"],
+            ["plan_sheets.tenant_id", "plan_sheets.project_id", "plan_sheets.id"],
+            name="fk_zones_sheet",
+        ),
     )
 
     tenant_id: Mapped[str] = mapped_column(
@@ -23,4 +28,6 @@ class Zone(BaseModel):
     project_id: Mapped[str] = mapped_column(String(50), primary_key=True)
     id: Mapped[str] = mapped_column(String(50), primary_key=True)
     name: Mapped[str] = mapped_column(String(100))
+    # Rectángulo en porcentaje de la lámina (o del dibujo del auditorio, que no tiene lámina).
     floor_plan: Mapped[dict] = mapped_column(JSONB)
+    sheet_id: Mapped[str | None] = mapped_column(String(50), nullable=True)
