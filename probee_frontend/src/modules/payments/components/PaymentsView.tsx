@@ -52,7 +52,9 @@ function PaymentsContent() {
     ? selectedId
     : statements[0]?.id ?? null;
 
-  const prepareButton = canPrepare && isActive
+  // Solo uno abierto a la vez: el siguiente se prepara cuando el mandante aprueba el actual.
+  const hasOpenStatement = statements.some((statement) => statement.status !== "aprobado");
+  const prepareButton = canPrepare && isActive && !hasOpenStatement
     ? (
         <Button onClick={() => setIsPrepareOpen(true)} className="print:hidden">
           <Plus className="h-5 w-5" aria-hidden />
