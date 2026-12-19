@@ -1,11 +1,11 @@
 "use client";
 
 import { Cpu } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, type PlatformApi, UNEXPECTED_ERROR_MESSAGE } from "@/shared/lib/api";
 import { useAsyncData } from "@/shared/lib/hooks";
 import { Badge, Button, Card, Field, FormError } from "@/shared/ui";
-import type { LlmProvider } from "@/types/platform";
+import type { LlmModelOption, LlmProvider, TenantLlmModels } from "@/types/platform";
 
 const KEY_HINTS: Record<LlmProvider, string> = {
   platform: "",
@@ -26,6 +26,44 @@ export function TenantLlmCard({ api, tenantId }: { api: PlatformApi; tenantId: s
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [catalog, setCatalog] = useState<TenantLlmModels | null>(null);
+  const [isLoadingModels, setIsLoadingModels] = useState(false);
+  // Los valores del formulario se leen al consultar; así escribir no dispara una consulta por tecla.
+  const form = useRef({ provider, region, baseUrl, apiKey });
+  form.current = { provider, region, baseUrl, apiKey };
+  const lastRequest = useRef(0);
+
+  const loadModels = useCallback(async () => {
+    const current = form.current;
+    if (current.provider === "platform") {
+      setCatalog(null);
+      return;
+    }
+    const requestId = ++lastRequest.current;
+    setIsLoadingModels(true);
+    try {
+      const result = await api.listTenantLlmModels(tenantId, {
+        provider: current.provider,
+        region: current.region.trim(),
+        baseUrl: current.baseUrl.trim(),
+        apiKey: current.apiKey ? current.apiKey : undefined,
+      });
+      if (requestId === lastRequest.current)
+        setCatalog(result);
+    } catch (caughtError) {
+      if (requestId === lastRequest.current) {
+        setCatalog({
+          models: [],
+          source: "catalog",
+          code: "request_failed",
+          message: caughtError instanceof ApiError ? caughtError.message : UNEXPECTED_ERROR_MESSAGE,
+        });
+      }
+    } finally {
+      if (requestId === lastRequest.current)
+        setIsLoadingModels(false);
+    }
+  }, [api, tenantId]);
 
   useEffect(() => {
     if (!data)
@@ -34,7 +72,17 @@ export function TenantLlmCard({ api, tenantId }: { api: PlatformApi; tenantId: s
     setModel(data.model);
     setRegion(data.region);
     setBaseUrl(data.baseUrl);
-  }, [data]);
+    form.current = { provider: data.provider, region: data.region, baseUrl: data.baseUrl, apiKey: "" };
+    void loadModels();
+  }, [data, loadModels]);
+
+  const modelOptions = useMemo<LlmModelOption[]>(() => {
+    const listed = catalog?.models ?? [];
+    // El modelo guardado siempre aparece, aunque el proveedor ya no lo liste.
+    if (model && !listed.some((item) => item.id === model))
+      return [{ id: model, label: `${model} (actual)` }, ...listed];
+    return listed;
+  }, [catalog, model]);
 
   if (!data)
     return <Card className="p-5 text-sm text-content-muted">Cargando modelo…</Card>;
@@ -102,9 +150,13 @@ export function TenantLlmCard({ api, tenantId }: { api: PlatformApi; tenantId: s
             id="llm-provider"
             value={provider}
             onChange={(event) => {
-              setProvider(event.target.value as LlmProvider);
+              const next = event.target.value as LlmProvider;
+              setProvider(next);
               setModel("");
               setApiKey("");
+              setCatalog(null);
+              form.current = { provider: next, region, baseUrl, apiKey: "" };
+              void loadModels();
             }}
             className="min-h-11 rounded-xl border border-line/20 bg-surface px-3 text-base text-content-strong md:text-sm"
           >
@@ -112,18 +164,37 @@ export function TenantLlmCard({ api, tenantId }: { api: PlatformApi; tenantId: s
           </select>
         </div>
         {provider !== "platform" && (
-          <Field
-            id="llm-model"
-            label="Modelo"
-            value={model}
-            maxLength={120}
-            onChange={(event) => setModel(event.target.value)}
-            placeholder={option?.defaultModel ?? ""}
-            hint={`Vacío: ${option?.defaultModel ?? "predeterminado"}.`}
-          />
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="llm-model" className="text-sm font-medium text-content-strong">Modelo</label>
+            <div className="flex gap-2">
+              <select
+                id="llm-model"
+                value={model}
+                onChange={(event) => setModel(event.target.value)}
+                disabled={isLoadingModels}
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-line/20 bg-surface px-3 text-base text-content-strong md:text-sm"
+              >
+                <option value="">{`Predeterminado${option?.defaultModel ? ` (${option.defaultModel})` : ""}`}</option>
+                {modelOptions.map((item) => <option key={item.id} value={item.id}>{item.label === item.id ? item.id : `${item.label} · ${item.id}`}</option>)}
+              </select>
+              <Button variant="secondary" onClick={() => void loadModels()} disabled={isLoadingModels} aria-label="Actualizar lista de modelos">
+                {isLoadingModels ? "Cargando…" : "Actualizar"}
+              </Button>
+            </div>
+            <p className="text-xs text-content-muted">
+              {isLoadingModels
+                ? "Consultando los modelos del proveedor…"
+                : catalog?.source === "live"
+                  ? `${catalog.models.length} modelos disponibles, consultados en el proveedor.`
+                  : "Lista reducida. Se completa con los modelos reales del proveedor al conectar."}
+            </p>
+            {catalog?.message && catalog.source === "catalog" && (
+              <p role="status" className="text-xs text-amber-700">{catalog.message}</p>
+            )}
+          </div>
         )}
         {provider === "bedrock" && (
-          <Field id="llm-region" label="Región" value={region} onChange={(event) => setRegion(event.target.value)} placeholder="us-east-1" />
+          <Field id="llm-region" label="Región" value={region} onChange={(event) => setRegion(event.target.value)} onBlur={() => void loadModels()} placeholder="us-east-1" />
         )}
         {(provider === "openai" || provider === "anthropic" || provider === "gemini") && (
           <Field
@@ -131,6 +202,7 @@ export function TenantLlmCard({ api, tenantId }: { api: PlatformApi; tenantId: s
             label="URL base (opcional)"
             value={baseUrl}
             onChange={(event) => setBaseUrl(event.target.value)}
+            onBlur={() => void loadModels()}
             placeholder={provider === "openai" ? "https://api.openai.com/v1" : ""}
             hint={provider === "openai" ? "Para proveedores compatibles con OpenAI (Azure, Groq, OpenRouter, etc.). Solo https." : "Solo si usas un proxy propio. Solo https."}
           />
@@ -143,6 +215,10 @@ export function TenantLlmCard({ api, tenantId }: { api: PlatformApi; tenantId: s
             autoComplete="off"
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
+            onBlur={() => {
+              if (apiKey)
+                void loadModels();
+            }}
             placeholder={keepsSavedKey ? `Guardada (termina en ${data.apiKeyHint || "••••"})` : ""}
             hint={keepsSavedKey ? "Déjala vacía para conservar la clave guardada." : KEY_HINTS[provider]}
           />

@@ -1,7 +1,7 @@
 import { ApiError } from "./api-error";
 import {
   CONNECTION_ERROR_MESSAGE,
-  UNEXPECTED_ERROR_MESSAGE,
+  messageForStatus,
 } from "./api-error-messages";
 import { HTTP_STATUS } from "./http-status";
 
@@ -46,7 +46,7 @@ export async function requestJson<T>(path: string, options: RequestOptions = {})
       onUnauthorized?.();
     throw new ApiError(
       response.status,
-      errorBody.error ?? UNEXPECTED_ERROR_MESSAGE,
+      errorBody.error ?? messageForStatus(response.status),
       errorBody.field,
     );
   }

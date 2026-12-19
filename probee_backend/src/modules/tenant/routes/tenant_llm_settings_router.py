@@ -8,6 +8,8 @@ from src.modules.tenant.repositories.save_tenant_repository import SaveTenantRep
 from src.modules.tenant.services.tenant_llm_settings_service import TenantLlmSettingsService
 from src.shared.schemas.platform_principal_schema import PlatformPrincipalSchema
 from src.shared.schemas.tenant_llm_schemas import (
+    ListTenantLlmModelsSchema,
+    TenantLlmModelsSchema,
     TenantLlmSettingsSchema,
     TenantLlmTestResultSchema,
     UpdateTenantLlmSettingsSchema,
@@ -46,3 +48,13 @@ async def test_tenant_llm_settings(
     session: AsyncSession = Depends(get_session),
 ) -> TenantLlmTestResultSchema:
     return await _service(session).test(tenant_id)
+
+
+@router.post("/platform/tenants/{tenant_id}/llm/models", response_model=TenantLlmModelsSchema, status_code=status.HTTP_200_OK)
+async def list_tenant_llm_models(
+    tenant_id: str,
+    request: ListTenantLlmModelsSchema,
+    principal: PlatformPrincipalSchema = Depends(get_current_platform_admin),
+    session: AsyncSession = Depends(get_session),
+) -> TenantLlmModelsSchema:
+    return await _service(session).list_models(tenant_id, request)

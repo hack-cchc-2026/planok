@@ -163,3 +163,30 @@ export interface UpdateTenantLlmInput {
   baseUrl: string;
   apiKey?: string;
 }
+
+export interface TenantLlmTestResult {
+  ok: boolean;
+  message: string;
+  code: string;
+  detail: string;
+}
+
+export interface LlmModelOption {
+  id: string;
+  label: string;
+}
+
+export interface TenantLlmModels {
+  models: LlmModelOption[];
+  /** "live": viene del proveedor. "catalog": lista mínima de respaldo. */
+  source: "live" | "catalog";
+  message: string;
+  code: string;
+}
+
+export interface ListTenantLlmModelsInput {
+  provider: LlmProvider;
+  region: string;
+  baseUrl: string;
+  apiKey?: string;
+}

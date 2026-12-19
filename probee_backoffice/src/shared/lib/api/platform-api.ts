@@ -1,5 +1,8 @@
 import type {
+  ListTenantLlmModelsInput,
+  TenantLlmModels,
   TenantLlmSettings,
+  TenantLlmTestResult,
   UpdateTenantLlmInput,
   ActivityEntry,
   McpInfo,
@@ -124,7 +127,11 @@ export class PlatformApi {
     return this.request(`/tenants/${encodeURIComponent(tenantId)}/llm`, { method: "PUT", body: input });
   }
 
-  testTenantLlm(tenantId: string): Promise<{ ok: boolean; message: string }> {
+  listTenantLlmModels(tenantId: string, input: ListTenantLlmModelsInput): Promise<TenantLlmModels> {
+    return this.request(`/tenants/${encodeURIComponent(tenantId)}/llm/models`, { method: "POST", body: input });
+  }
+
+  testTenantLlm(tenantId: string): Promise<TenantLlmTestResult> {
     return this.request(`/tenants/${encodeURIComponent(tenantId)}/llm/test`, { method: "POST" });
   }
 

@@ -9,10 +9,16 @@ import base64
 import json
 import logging
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 
-from src.core.clients.llm_client import LlmUnavailableError
+from src.core.clients.llm_errors import (
+    build_error,
+    classify_http_error,
+    classify_network_error,
+    empty_response_error,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -34,30 +40,20 @@ def _tool_result_text(result: dict) -> str:
     return "\n".join(parts)
 
 
-def _raise_for_status(provider: str, response: httpx.Response) -> None:
-    if response.status_code < 400:
-        return
-    logger.error("LLM provider error: provider=%s status=%s", provider, response.status_code)
-    body = response.text.lower()
-    is_key_error = "api key" in body or "api_key" in body or "invalid_api_key" in body or "authentication" in body
-    if response.status_code in (401, 403) or (response.status_code == 400 and is_key_error):
-        raise LlmUnavailableError("La clave del modelo no es válida o no tiene acceso. Revísala en el backoffice.")
-    if response.status_code == 404:
-        raise LlmUnavailableError("El modelo configurado no existe para este proveedor. Revísalo en el backoffice.")
-    if response.status_code == 429:
-        raise LlmUnavailableError("El modelo está con mucha demanda o sin cuota. Intenta en un momento.")
-    raise LlmUnavailableError("El modelo no pudo responder. Intenta de nuevo.")
-
-
-async def _post(provider: str, url: str, headers: dict, body: dict) -> dict:
+async def _post(provider: str, model: str, url: str, headers: dict, body: dict) -> dict:
     try:
         async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
             response = await client.post(url, headers=headers, json=body)
     except httpx.HTTPError as error:
         logger.error("LLM provider unreachable: provider=%s error_type=%s", provider, type(error).__name__)
-        raise LlmUnavailableError("No se pudo conectar con el proveedor del modelo.") from error
-    _raise_for_status(provider, response)
-    return response.json()
+        raise classify_network_error(provider, model, error, urlparse(url).netloc) from error
+    if response.status_code >= 400:
+        logger.error("LLM provider error: provider=%s status=%s", provider, response.status_code)
+        raise classify_http_error(provider, model, response.status_code, response.text)
+    try:
+        return response.json()
+    except ValueError as error:
+        raise build_error(provider, model, "invalid_response", "el servidor respondió algo que no es JSON.", "Si usas una URL base propia, revisa que apunte a la API del proveedor.") from error
 
 
 def _tool_names_by_id(messages: list[dict]) -> dict[str, str]:
@@ -114,13 +110,15 @@ def to_anthropic_request(model: str, system: str, messages: list[dict], tools: l
     return request
 
 
-def from_anthropic_response(data: dict) -> dict:
+def from_anthropic_response(data: dict, model: str = "") -> dict:
     content = []
     for block in data.get("content", []):
         if block.get("type") == "text":
             content.append({"text": block.get("text", "")})
         elif block.get("type") == "tool_use":
             content.append({"toolUse": {"toolUseId": block["id"], "name": block["name"], "input": block.get("input") or {}}})
+    if not content:
+        raise empty_response_error("anthropic", model, data.get("stop_reason"))
     stop = "tool_use" if data.get("stop_reason") == "tool_use" else "end_turn"
     return {"message": {"role": "assistant", "content": content}, "stopReason": stop, "usage": data.get("usage", {})}
 
@@ -134,11 +132,12 @@ class AnthropicLlmClient:
     async def converse(self, system: str, messages: list[dict], tools: list[dict], max_tokens: int) -> dict:
         data = await _post(
             "anthropic",
+            self.model,
             f"{self.base_url}/v1/messages",
             {"x-api-key": self.api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
             to_anthropic_request(self.model, system, messages, tools, max_tokens),
         )
-        return from_anthropic_response(data)
+        return from_anthropic_response(data, self.model)
 
 
 # ---------------------------------------------------------------- OpenAI y compatibles (Chat Completions)
@@ -189,7 +188,7 @@ def to_openai_request(model: str, system: str, messages: list[dict], tools: list
     return request
 
 
-def from_openai_response(data: dict) -> dict:
+def from_openai_response(data: dict, model: str = "") -> dict:
     choice = (data.get("choices") or [{}])[0]
     message = choice.get("message") or {}
     content: list[dict] = []
@@ -201,6 +200,8 @@ def from_openai_response(data: dict) -> dict:
         except json.JSONDecodeError:
             arguments = {}
         content.append({"toolUse": {"toolUseId": call["id"], "name": call["function"]["name"], "input": arguments if isinstance(arguments, dict) else {}}})
+    if not content:
+        raise empty_response_error("openai", model, choice.get("finish_reason"))
     has_tools = any("toolUse" in block for block in content)
     return {"message": {"role": "assistant", "content": content}, "stopReason": "tool_use" if has_tools else "end_turn", "usage": data.get("usage", {})}
 
@@ -214,11 +215,12 @@ class OpenAiLlmClient:
     async def converse(self, system: str, messages: list[dict], tools: list[dict], max_tokens: int) -> dict:
         data = await _post(
             "openai",
+            self.model,
             f"{self.base_url}/chat/completions",
             {"authorization": f"Bearer {self.api_key}", "content-type": "application/json"},
             to_openai_request(self.model, system, messages, tools, max_tokens),
         )
-        return from_openai_response(data)
+        return from_openai_response(data, self.model)
 
 
 # ---------------------------------------------------------------- Gemini (generateContent)
@@ -270,7 +272,7 @@ def to_gemini_request(system: str, messages: list[dict], tools: list[dict], max_
     return request
 
 
-def from_gemini_response(data: dict) -> dict:
+def from_gemini_response(data: dict, model: str = "") -> dict:
     candidate = (data.get("candidates") or [{}])[0]
     content: list[dict] = []
     for index, part in enumerate((candidate.get("content") or {}).get("parts") or []):
@@ -284,8 +286,9 @@ def from_gemini_response(data: dict) -> dict:
             if part.get("thoughtSignature"):
                 tool_use["thoughtSignature"] = part["thoughtSignature"]
             content.append({"toolUse": tool_use})
-    if not content and candidate.get("finishReason") not in (None, "STOP"):
-        raise LlmUnavailableError("El modelo no entregó una respuesta. Reformula la pregunta.")
+    if not content:
+        block_reason = (data.get("promptFeedback") or {}).get("blockReason")
+        raise empty_response_error("gemini", model, block_reason or candidate.get("finishReason"))
     has_tools = any("toolUse" in block for block in content)
     return {"message": {"role": "assistant", "content": content}, "stopReason": "tool_use" if has_tools else "end_turn", "usage": data.get("usageMetadata", {})}
 
@@ -299,11 +302,12 @@ class GeminiLlmClient:
     async def converse(self, system: str, messages: list[dict], tools: list[dict], max_tokens: int) -> dict:
         data = await _post(
             "gemini",
+            self.model,
             f"{self.base_url}/models/{self.model}:generateContent",
             {"x-goog-api-key": self.api_key, "content-type": "application/json"},
             to_gemini_request(system, messages, tools, max_tokens),
         )
-        return from_gemini_response(data)
+        return from_gemini_response(data, self.model)
 
 
 # ---------------------------------------------------------------- Bedrock con clave de API (REST Converse)
@@ -346,6 +350,7 @@ class BedrockApiKeyLlmClient:
     async def converse(self, system: str, messages: list[dict], tools: list[dict], max_tokens: int) -> dict:
         data = await _post(
             "bedrock",
+            self.model,
             f"https://bedrock-runtime.{self.region}.amazonaws.com/model/{self.model}/converse",
             {"authorization": f"Bearer {self.api_key}", "content-type": "application/json"},
             to_bedrock_rest_request(system, messages, tools, max_tokens),
