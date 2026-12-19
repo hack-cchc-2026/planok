@@ -52,6 +52,12 @@ from src.modules.project.routes.get_project_overview_router import (
 )
 from src.modules.project.routes.list_projects_router import router as list_projects_router
 from src.modules.project.routes.update_project_router import router as update_project_router
+from src.modules.project_import.routes.apply_import_router import router as apply_import_router
+from src.modules.project_import.routes.get_import_proposal_router import router as get_import_proposal_router
+from src.modules.project_import.routes.list_project_documents_router import router as list_project_documents_router
+from src.modules.project_import.routes.upload_project_documents_router import (
+    router as upload_project_documents_router,
+)
 from src.modules.report.routes.get_report_router import router as get_report_router
 from src.modules.seed.routes.reset_seed_router import router as reset_seed_router
 from src.modules.tenant.routes.create_tenant_router import router as create_tenant_router
@@ -98,6 +104,10 @@ api_router.include_router(list_projects_router)
 api_router.include_router(create_project_router)
 api_router.include_router(get_project_overview_router)
 api_router.include_router(update_project_router)
+api_router.include_router(upload_project_documents_router)
+api_router.include_router(get_import_proposal_router)
+api_router.include_router(apply_import_router)
+api_router.include_router(list_project_documents_router)
 api_router.include_router(list_evidences_router)
 api_router.include_router(create_evidence_router)
 api_router.include_router(read_photo_router)
