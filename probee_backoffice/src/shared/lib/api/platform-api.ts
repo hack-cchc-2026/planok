@@ -1,0 +1,106 @@
+import type {
+  CreatePlatformAdminInput,
+  CreateTenantInput,
+  CreateTenantUserInput,
+  ModuleCatalogItem,
+  Permissions,
+  PlatformAdmin,
+  PlatformAdminProfile,
+  Tenant,
+  TenantUser,
+  UpdateTenantInput,
+  UpdateTenantUserInput,
+} from "@/types/platform";
+import { requestJson, type RequestOptions } from "./request-json";
+
+// El route handler /api/* reenvía solo hacia /api/v1/platform/* del backend.
+const API_BASE_PATH = "/api";
+
+interface LoginResponse {
+  accessToken: string;
+  expiresIn: number;
+  admin: PlatformAdminProfile;
+}
+
+export function loginPlatformAdmin(email: string, password: string): Promise<LoginResponse> {
+  return requestJson(`${API_BASE_PATH}/auth/login`, {
+    method: "POST",
+    body: { email: email.trim(), password },
+  });
+}
+
+export class PlatformApi {
+  private readonly token: string;
+  private readonly onUnauthorized: () => void;
+
+  constructor(token: string, onUnauthorized: () => void) {
+    this.token = token;
+    this.onUnauthorized = onUnauthorized;
+  }
+
+  private request<T>(path: string, options: Omit<RequestOptions, "token" | "onUnauthorized"> = {}): Promise<T> {
+    return requestJson<T>(`${API_BASE_PATH}${path}`, {
+      ...options,
+      token: this.token,
+      onUnauthorized: this.onUnauthorized,
+    });
+  }
+
+  listModules(): Promise<ModuleCatalogItem[]> {
+    return this.request("/modules");
+  }
+
+  listTenants(): Promise<Tenant[]> {
+    return this.request("/tenants");
+  }
+
+  getTenant(tenantId: string): Promise<Tenant> {
+    return this.request(`/tenants/${encodeURIComponent(tenantId)}`);
+  }
+
+  createTenant(input: CreateTenantInput): Promise<Tenant> {
+    return this.request("/tenants", { method: "POST", body: input });
+  }
+
+  updateTenant(tenantId: string, input: UpdateTenantInput): Promise<Tenant> {
+    return this.request(`/tenants/${encodeURIComponent(tenantId)}`, { method: "PATCH", body: input });
+  }
+
+  loadDemoData(tenantId: string): Promise<void> {
+    return this.request(`/tenants/${encodeURIComponent(tenantId)}/demo-data`, { method: "POST" });
+  }
+
+  listTenantUsers(tenantId: string): Promise<TenantUser[]> {
+    return this.request(`/tenants/${encodeURIComponent(tenantId)}/users`);
+  }
+
+  createTenantUser(tenantId: string, input: CreateTenantUserInput): Promise<TenantUser> {
+    return this.request(`/tenants/${encodeURIComponent(tenantId)}/users`, { method: "POST", body: input });
+  }
+
+  updateTenantUser(tenantId: string, userId: string, input: UpdateTenantUserInput): Promise<TenantUser> {
+    return this.request(
+      `/tenants/${encodeURIComponent(tenantId)}/users/${encodeURIComponent(userId)}`,
+      { method: "PATCH", body: input },
+    );
+  }
+
+  replaceTenantUserPermissions(tenantId: string, userId: string, permissions: Permissions): Promise<TenantUser> {
+    return this.request(
+      `/tenants/${encodeURIComponent(tenantId)}/users/${encodeURIComponent(userId)}/permissions`,
+      { method: "PUT", body: { permissions } },
+    );
+  }
+
+  listAdmins(): Promise<PlatformAdmin[]> {
+    return this.request("/admins");
+  }
+
+  createAdmin(input: CreatePlatformAdminInput): Promise<PlatformAdmin> {
+    return this.request("/admins", { method: "POST", body: input });
+  }
+
+  updateAdmin(adminId: string, input: { isActive?: boolean; name?: string; password?: string }): Promise<PlatformAdmin> {
+    return this.request(`/admins/${encodeURIComponent(adminId)}`, { method: "PATCH", body: input });
+  }
+}
