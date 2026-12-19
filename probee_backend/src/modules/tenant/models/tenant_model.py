@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, String
+from sqlalchemy import Boolean, DateTime, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -16,3 +16,5 @@ class Tenant(BaseModel):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     enabled_modules: Mapped[list] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Instrucciones extra del asistente para esta organización (se configuran en el backoffice).
+    assistant_instructions: Mapped[str] = mapped_column(Text, default="")
