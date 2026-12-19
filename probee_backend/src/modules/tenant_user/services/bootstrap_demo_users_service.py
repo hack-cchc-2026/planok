@@ -21,7 +21,7 @@ DEMO_USERS: list[dict] = [
         "email": "admin@demo.probee.cl",
         "name": "Administración Demo",
         "permissions": {
-            "plan": ["read", "write"],
+            "plan": ["read", "write", "approve"],
             "evidence": ["read", "write"],
             "review": ["read", "approve"],
             "dashboard": ["read"],

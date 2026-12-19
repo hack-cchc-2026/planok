@@ -9,6 +9,7 @@ MODULE_CATALOG: dict[Module, dict] = {
         "actions": {
             PermissionAction.READ: "Ver el plano, las partidas y los documentos",
             PermissionAction.WRITE: "Subir planos y documentos",
+            PermissionAction.APPROVE: "Aprobar el plan y restablecer los datos de ejemplo",
         },
     },
     Module.EVIDENCE: {

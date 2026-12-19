@@ -219,7 +219,7 @@ Prefijo `/api/v1`. Los roles viajan en los headers `X-Role` y `X-Name`.
 | `GET` | `/projects/current` | Listo | Proyecto, recintos y partidas. |
 | `GET` | `/evidences?status=&workItemId=` | Listo | Evidencias con filtros. |
 | `GET` | `/dashboard` | Listo | Avance real y plan, desviación, curva y atrasadas. |
-| `POST` | `/seed/reset` | Listo | Restablece la semilla. Responde 404 salvo con `ENABLE_DEMO_RESET=true`. |
+| `POST` | `/seed/reset` | Listo | Restablece la semilla. Responde 404 salvo con `ENABLE_DEMO_RESET=true`; con el flag activo exige el permiso `plan:approve` y queda en el registro de actividad. |
 | `POST` | `/evidences` | Pendiente | Registra una evidencia (multipart, 1 a 3 fotos). |
 | `PATCH` | `/evidences/{id}` | Pendiente | Confirma o rechaza (solo Revisor). |
 | `GET` | `/report` | Listo | Datos del informe imprimible: avance, curva, recintos, atrasadas, hallazgos y evidencia de respaldo (Mandante y Revisor). |

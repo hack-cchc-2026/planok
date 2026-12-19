@@ -126,7 +126,7 @@ Los de la sección 5 del documento original, sin cambios. Con hoy 2026-12-18: pl
 - [ ] T8: ubicación nula se guarda con `sin_ubicacion` y el flujo continúa.
 - [ ] El servidor recalcula el hash y las banderas, sin confiar en el cliente.
 - [ ] Un rol sin permiso recibe 403 (Mandante no puede crear, confirmar ni rechazar; solo el Revisor confirma o rechaza).
-- [x] `POST /seed/reset` responde 404 salvo con `ENABLE_DEMO_RESET=true`.
+- [x] `POST /seed/reset` responde 404 salvo con `ENABLE_DEMO_RESET=true`; con el flag activo exige `plan:approve` (403 sin él) y queda en el registro de actividad.
 - [x] Variables de entorno sin secretos en el código.
 
 ### Frontend
