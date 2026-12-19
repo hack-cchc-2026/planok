@@ -1,9 +1,10 @@
-import { formatLongDate } from "@/shared/lib/format";
+import { formatLongDate, formatShortDate } from "@/shared/lib/format";
 import { Badge, BrandMark } from "@/shared/ui";
 import type { PaymentStatement } from "@/types";
 
 import {
   currencyLabel,
+  formatClp,
   PAYMENT_MODE_SHORT_LABELS,
   PAYMENT_STATEMENT_STATUS_LABELS,
   PAYMENT_STATEMENT_STATUS_TONES,
@@ -17,12 +18,13 @@ export function PaymentStatementHeader({ statement }: PaymentStatementHeaderProp
   const fields = [
     ["Fecha de corte", formatLongDate(statement.cutoffDate)],
     ["Mandante", statement.ownerName ?? "Sin informar"],
-    ["Contratista", statement.contractorName ?? "Sin informar"],
+    ["Constructora", statement.contractorName ?? "Sin informar"],
+    ["Contrato", statement.contractMode ?? "Sin informar"],
     ["Modo de pago", PAYMENT_MODE_SHORT_LABELS[statement.paymentMode]],
     [
       "Moneda",
       statement.currency === "UF" && statement.ufValue
-        ? `UF (valor $ ${new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 }).format(statement.ufValue)})`
+        ? `UF (valor ${formatClp(statement.ufValue)})`
         : currencyLabel(statement.currency),
     ],
   ] as const;
@@ -49,6 +51,10 @@ export function PaymentStatementHeader({ statement }: PaymentStatementHeaderProp
             <dd className="font-medium text-content-strong">{value}</dd>
           </div>
         ))}
+        <div className="flex gap-1.5">
+          <dt className="text-content-muted">Preparó:</dt>
+          <dd className="font-medium text-content-strong">{`${statement.preparedBy}, ${formatShortDate(statement.preparedAt.slice(0, 10))}`}</dd>
+        </div>
       </dl>
     </header>
   );

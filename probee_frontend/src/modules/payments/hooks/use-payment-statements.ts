@@ -13,12 +13,12 @@ export function usePaymentStatements() {
   return useAsyncData(load);
 }
 
-export function usePaymentStatement(statementId: string | null) {
+export function usePaymentStatement(number: number | null) {
   const dataSource = useDataSource();
   const load = useCallback(
-    () => dataSource.getPaymentStatement(statementId ?? ""),
-    [dataSource, statementId],
+    () => dataSource.getPaymentStatement(number ?? 0),
+    [dataSource, number],
   );
 
-  return useAsyncData(load, statementId !== null);
+  return useAsyncData(load, number !== null);
 }

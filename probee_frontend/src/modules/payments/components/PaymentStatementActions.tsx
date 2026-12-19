@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Loader2, MessageSquareWarning, Printer, RefreshCw, Send, Trash2 } from "lucide-react";
+import { Check, Loader2, MessageSquareWarning, Printer, RefreshCw, Send } from "lucide-react";
 import { useState } from "react";
 
 import { useDataSource } from "@/shared/lib/data-source";
@@ -17,7 +17,7 @@ interface PaymentStatementActionsProps {
   canApprove: boolean;
 }
 
-type ActionKey = "recalculate" | "submit" | "approve" | "delete";
+type ActionKey = "recalculate" | "submit" | "approve";
 
 export function PaymentStatementActions({ statement, canPrepare, canApprove }: PaymentStatementActionsProps) {
   const dataSource = useDataSource();
@@ -58,7 +58,7 @@ export function PaymentStatementActions({ statement, canPrepare, canApprove }: P
       {actions.canSubmit && (
         <Button
           disabled={isBusy}
-          onClick={() => run("submit", () => dataSource.submitPaymentStatement(statement.id), `${label} enviado al mandante`)}
+          onClick={() => run("submit", () => dataSource.submitPaymentStatement(statement.number), `${label} enviado al mandante`)}
         >
           {icon("submit", Send)}
           Enviar al mandante
@@ -70,7 +70,7 @@ export function PaymentStatementActions({ statement, canPrepare, canApprove }: P
             disabled={isBusy}
             onClick={() => run(
               "approve",
-              () => dataSource.reviewPaymentStatement(statement.id, { decision: "aprobar" }),
+              () => dataSource.reviewPaymentStatement(statement.number, { decision: "aprobar" }),
               `${label} aprobado`,
             )}
           >
@@ -87,7 +87,7 @@ export function PaymentStatementActions({ statement, canPrepare, canApprove }: P
         <Button
           variant="secondary"
           disabled={isBusy}
-          onClick={() => run("recalculate", () => dataSource.recalculatePaymentStatement(statement.id), `${label} recalculado`)}
+          onClick={() => run("recalculate", () => dataSource.recalculatePaymentStatement(statement.number), `${label} recalculado`)}
         >
           {icon("recalculate", RefreshCw)}
           Recalcular
@@ -97,25 +97,11 @@ export function PaymentStatementActions({ statement, canPrepare, canApprove }: P
         <Printer className="h-5 w-5" aria-hidden />
         Imprimir
       </Button>
-      {actions.canDelete && (
-        <Button
-          variant="ghost"
-          disabled={isBusy}
-          onClick={() => {
-            if (window.confirm(`¿Eliminar el ${label.toLowerCase()}? Se podrá preparar de nuevo.`))
-              void run("delete", () => dataSource.deletePaymentStatement(statement.id), `${label} eliminado`);
-          }}
-        >
-          {icon("delete", Trash2)}
-          Eliminar
-        </Button>
-      )}
-
       <ObservePaymentStatementModal
         isOpen={isObserveOpen}
         onClose={() => setIsObserveOpen(false)}
-        onSubmit={async (observation) => {
-          await dataSource.reviewPaymentStatement(statement.id, { decision: "observar", observation });
+        onSubmit={async (comment) => {
+          await dataSource.reviewPaymentStatement(statement.number, { decision: "observar", comment });
           showToast({ title: `${label} observado`, tone: "success" });
         }}
       />

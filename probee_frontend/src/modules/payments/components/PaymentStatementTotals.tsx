@@ -1,6 +1,6 @@
 import { formatDecimal } from "@/shared/lib/format";
 import { Card } from "@/shared/ui";
-import type { PaymentStatement } from "@/types";
+import type { PaymentStatement, PaymentStatementClpTotals } from "@/types";
 
 import { currencyLabel, formatAmount, formatClp } from "../lib";
 
@@ -8,16 +8,29 @@ interface PaymentStatementTotalsProps {
   statement: PaymentStatement;
 }
 
+type ClpKey = keyof PaymentStatementClpTotals;
+
+/** El signo menos solo si hay algo que restar (sin "-0,00"). */
+function negative(amount: number): number {
+  return amount === 0 ? 0 : -amount;
+}
+
 export function PaymentStatementTotals({ statement }: PaymentStatementTotalsProps) {
-  const { totals, currency } = statement;
+  const { totals, totalsClp, currency } = statement;
   const money = (amount: number) => formatAmount(amount, currency);
-  const rows: [string, number, boolean?][] = [
-    ["Costo directo verificado en este período", totals.periodDirectCost],
-    [`Gastos generales (${formatDecimal(statement.overheadPct)} %)`, totals.overhead],
-    [`Utilidades (${formatDecimal(statement.profitPct)} %)`, totals.profit],
-    ["Neto del período", totals.net, true],
-    [`Retención (${formatDecimal(statement.retentionPct)} %)`, -totals.retention === 0 ? 0 : -totals.retention],
-    [`IVA (${formatDecimal(statement.vatPct)} %)`, totals.vat],
+  const showsClp = totalsClp !== null && currency !== "CLP";
+  const rows: { label: string; amount: number; clpKey: ClpKey; isStrong?: boolean; isNegative?: boolean }[] = [
+    { label: "Costo directo verificado en este período", amount: totals.periodDirectCost, clpKey: "periodDirectCost" },
+    { label: `Gastos generales (${formatDecimal(statement.overheadPct)} %)`, amount: totals.overhead, clpKey: "overhead" },
+    { label: `Utilidades (${formatDecimal(statement.profitPct)} %)`, amount: totals.profit, clpKey: "profit" },
+    { label: "Neto del período", amount: totals.net, clpKey: "net", isStrong: true },
+    { label: `IVA (${formatDecimal(statement.vatPct)} %)`, amount: totals.vat, clpKey: "vat" },
+    {
+      label: `Retención (${formatDecimal(statement.retentionPct)} %)`,
+      amount: totals.retention,
+      clpKey: "retention",
+      isNegative: true,
+    },
   ];
 
   return (
@@ -25,31 +38,48 @@ export function PaymentStatementTotals({ statement }: PaymentStatementTotalsProp
       <Card className="flex flex-col gap-3 p-4 print:break-inside-avoid print:p-3 print:shadow-none md:p-5">
         <h2 className="text-lg font-semibold text-content-strong print:text-sm md:text-base">A pagar en este estado</h2>
         <table className="w-full text-sm print:text-[11px]">
+          {showsClp && (
+            <thead className="text-content-muted">
+              <tr>
+                <th className="py-1 pr-3 text-left font-medium" />
+                <th className="py-1 text-right font-medium">{currencyLabel(currency)}</th>
+                <th className="py-1 pl-3 text-right font-medium">Pesos</th>
+              </tr>
+            </thead>
+          )}
           <tbody>
-            {rows.map(([label, amount, isStrong]) => (
-              <tr key={label} className={isStrong ? "border-t border-line/15 font-semibold" : undefined}>
-                <td className="py-1 pr-3 text-content">{label}</td>
-                <td className="tabular py-1 text-right text-content-strong">{money(amount)}</td>
+            {rows.map((row) => (
+              <tr key={row.label} className={row.isStrong ? "border-t border-line/15 font-semibold" : undefined}>
+                <td className="py-1 pr-3 text-content">{row.label}</td>
+                <td className="tabular py-1 text-right text-content-strong">
+                  {money(row.isNegative ? negative(row.amount) : row.amount)}
+                </td>
+                {showsClp && (
+                  <td className="tabular py-1 pl-3 text-right text-content-muted">
+                    {formatClp(row.isNegative ? negative(totalsClp[row.clpKey]) : totalsClp[row.clpKey])}
+                  </td>
+                )}
               </tr>
             ))}
             <tr className="border-t-2 border-line/25 text-base font-semibold print:text-xs">
               <td className="py-1.5 pr-3 text-content-strong">{`Total a pagar (${currencyLabel(currency)})`}</td>
               <td className="tabular py-1.5 text-right text-content-strong">{money(totals.totalToPay)}</td>
+              {showsClp && (
+                <td className="tabular py-1.5 pl-3 text-right text-content-strong">{formatClp(totalsClp.totalToPay)}</td>
+              )}
             </tr>
-            {totals.totalToPayClp !== null && currency !== "CLP" && (
-              <tr>
-                <td className="py-1 pr-3 text-content-muted">Equivalente en pesos</td>
-                <td className="tabular py-1 text-right text-content-muted">{formatClp(totals.totalToPayClp)}</td>
-              </tr>
-            )}
           </tbody>
         </table>
+        <p className="text-xs text-content-muted print:text-[9px]">
+          Total a pagar = neto + IVA − retención.
+          {showsClp && statement.ufValue !== null && ` Pesos con UF de ${formatClp(statement.ufValue)}.`}
+        </p>
       </Card>
 
       <Card className="flex flex-col gap-3 p-4 print:break-inside-avoid print:p-3 print:shadow-none md:p-5">
         <h2 className="text-lg font-semibold text-content-strong print:text-sm md:text-base">Declarado contra verificado</h2>
         <p className="text-sm text-content-muted print:text-[11px]">
-          Se paga solo lo verificado en terreno. Lo declarado que falta verificar queda por verificar.
+          Se paga solo lo verificado con evidencias aprobadas. Lo declarado que falta verificar queda por verificar.
         </p>
         <dl className="grid grid-cols-2 gap-3 text-sm print:text-[11px]">
           <Figure label="Contratado (costo directo)" value={money(totals.contractedDirectCost)} />

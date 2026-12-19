@@ -35,7 +35,7 @@ function PaymentsContent() {
   const dataSource = useDataSource();
   const selection = useProjectSelectionContext();
   const { data: statements, error, reload } = usePaymentStatements();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const [isPrepareOpen, setIsPrepareOpen] = useState(false);
   const canPrepare = hasPermission(user?.permissions, "budget", "write");
   const canApprove = hasPermission(user?.permissions, "budget", "approve");
@@ -48,9 +48,9 @@ function PaymentsContent() {
   if (!statements)
     return <PageSkeleton />;
 
-  const activeId = statements.some((statement) => statement.id === selectedId)
-    ? selectedId
-    : statements[0]?.id ?? null;
+  const activeNumber = statements.some((statement) => statement.number === selectedNumber)
+    ? selectedNumber
+    : statements[0]?.number ?? null;
 
   // Solo uno abierto a la vez: el siguiente se prepara cuando el mandante aprueba el actual.
   const hasOpenStatement = statements.some((statement) => statement.status !== "aprobado");
@@ -80,15 +80,17 @@ function PaymentsContent() {
               title="Aún no hay estados de pago"
               message={canPrepare
                 ? isActive
-                  ? "Prepara el primero: se calcula con el presupuesto importado y las evidencias verificadas."
+                  ? "Prepara el primero: se calcula con el presupuesto importado y las evidencias aprobadas."
                   : "El proyecto debe estar activo para preparar estados de pago."
                 : "Cuando la constructora prepare uno, aparecerá aquí."}
             />
           )
         : (
             <>
-              <PaymentStatementList statements={statements} selectedId={activeId} onSelect={setSelectedId} />
-              {activeId && <PaymentStatementPanel statementId={activeId} canPrepare={canPrepare} canApprove={canApprove} />}
+              <PaymentStatementList statements={statements} selectedNumber={activeNumber} onSelect={setSelectedNumber} />
+              {activeNumber !== null && (
+                <PaymentStatementPanel number={activeNumber} canPrepare={canPrepare} canApprove={canApprove} />
+              )}
             </>
           )}
 
@@ -98,7 +100,7 @@ function PaymentsContent() {
         onClose={() => setIsPrepareOpen(false)}
         onSubmit={async (cutoffDate) => {
           const created = await dataSource.createPaymentStatement(cutoffDate);
-          setSelectedId(created.id);
+          setSelectedNumber(created.number);
         }}
       />
     </div>

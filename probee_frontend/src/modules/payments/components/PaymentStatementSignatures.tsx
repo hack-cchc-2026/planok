@@ -8,7 +8,7 @@ interface PaymentStatementSignaturesProps {
 export function PaymentStatementSignatures({ statement }: PaymentStatementSignaturesProps) {
   const reviewLabel = statement.status === "observado" ? "Observado por" : "Aprobado por (mandante)";
   const entries = [
-    ["Preparado por", statement.createdBy, statement.createdAt],
+    ["Preparado por (constructora)", statement.preparedBy, statement.preparedAt],
     ["Enviado por", statement.submittedBy, statement.submittedAt],
     [reviewLabel, statement.reviewedBy, statement.reviewedAt],
   ] as const;

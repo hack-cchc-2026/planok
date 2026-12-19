@@ -9,20 +9,22 @@ import { PaymentStatementTotals } from "./PaymentStatementTotals";
 
 interface PaymentStatementDocumentProps {
   statement: PaymentStatement;
+  /** Borrador u observado y la persona prepara estados de pago. */
+  canEditDeclared?: boolean;
 }
 
 /** El estado de pago como se imprime: encabezado y totales en la primera hoja A4, detalle después. */
-export function PaymentStatementDocument({ statement }: PaymentStatementDocumentProps) {
+export function PaymentStatementDocument({ statement, canEditDeclared = false }: PaymentStatementDocumentProps) {
   return (
     <article aria-label={`Estado de pago N° ${statement.number}`} className="flex flex-col gap-4 print:gap-2.5">
       <PaymentStatementHeader statement={statement} />
 
-      {statement.observation && (
+      {statement.reviewComment && (
         <div className="flex gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800 print:text-[11px]">
           <MessageSquareWarning className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <p>
             <span className="font-semibold">Observación del mandante: </span>
-            {statement.observation}
+            {statement.reviewComment}
           </p>
         </div>
       )}
@@ -41,7 +43,7 @@ export function PaymentStatementDocument({ statement }: PaymentStatementDocument
       )}
 
       <PaymentStatementSignatures statement={statement} />
-      <PaymentStatementLines statement={statement} />
+      <PaymentStatementLines statement={statement} canEditDeclared={canEditDeclared} />
     </article>
   );
 }

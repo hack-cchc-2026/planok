@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PaymentStatementLine } from "@/types";
 
-import { formatAmount, groupLinesByChapter, resolveStatementActions } from ".";
+import { formatAmount, formatClp, groupLinesByChapter, isEditableStatus, parseDeclaredPct, resolveStatementActions } from ".";
 
 function line(overrides: Partial<PaymentStatementLine>): PaymentStatementLine {
   return {
@@ -28,6 +28,25 @@ describe("formatAmount", () => {
   it("shows UF with two Chilean decimals and pesos without decimals", () => {
     expect(formatAmount(1442.5, "UF")).toBe("1.442,50");
     expect(formatAmount(1234567.4, "CLP")).toBe("$ 1.234.567");
+    expect(formatAmount(0.5, "UF")).toBe("0,50");
+  });
+
+  it("shows pesos with a thousands separator and no decimals", () => {
+    expect(formatClp(297317650)).toBe("$ 297.317.650");
+    expect(formatClp(41000)).toBe("$ 41.000");
+    expect(formatClp(-13040460)).toBe("-$ 13.040.460");
+  });
+});
+
+describe("parseDeclaredPct", () => {
+  it("reads a decimal comma and accepts only 0 to 100", () => {
+    expect(parseDeclaredPct("45,5")).toBe(45.5);
+    expect(parseDeclaredPct("0")).toBe(0);
+    expect(parseDeclaredPct("100")).toBe(100);
+    expect(parseDeclaredPct("101")).toBeNull();
+    expect(parseDeclaredPct("-1")).toBeNull();
+    expect(parseDeclaredPct("")).toBeNull();
+    expect(parseDeclaredPct("abc")).toBeNull();
   });
 });
 
@@ -51,14 +70,19 @@ describe("resolveStatementActions", () => {
       canRecalculate: true,
       canSubmit: true,
       canReview: false,
-      canDelete: true,
     });
     expect(resolveStatementActions("enviado", { canPrepare: true, canApprove: true })).toEqual({
       canRecalculate: false,
       canSubmit: false,
       canReview: true,
-      canDelete: false,
     });
     expect(resolveStatementActions("aprobado", { canPrepare: true, canApprove: true }).canReview).toBe(false);
+    expect(resolveStatementActions("observado", { canPrepare: true, canApprove: false }).canSubmit).toBe(true);
+  });
+
+  it("an approved statement can no longer be changed", () => {
+    expect(isEditableStatus("aprobado")).toBe(false);
+    expect(isEditableStatus("enviado")).toBe(false);
+    expect(isEditableStatus("borrador")).toBe(true);
   });
 });
