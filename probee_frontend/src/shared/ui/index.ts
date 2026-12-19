@@ -6,6 +6,7 @@ export { Card } from "./Card";
 export { CardHeader } from "./CardHeader";
 export { EmptyState } from "./EmptyState";
 export { ErrorState } from "./ErrorState";
+export { Modal } from "./Modal";
 export { PageHeader } from "./PageHeader";
 export { PageSkeleton } from "./PageSkeleton";
 export { ProgressBar } from "./ProgressBar";

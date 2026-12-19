@@ -1,3 +1,4 @@
+export { EVIDENCE_STATUS_LABELS, RESULT_LABELS } from "./evidence";
 export { FLAG_DESCRIPTIONS, FLAG_LABELS } from "./flags";
 export {
   ROLE_DESCRIPTIONS,

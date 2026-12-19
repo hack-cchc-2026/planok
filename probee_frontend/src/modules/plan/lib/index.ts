@@ -4,7 +4,6 @@ export {
   MAIN_PLAN_NODE_ID,
   type PlanTreeNode,
 } from "./build-plan-tree";
-export { calculateZoneSummary, type ZoneSummary } from "./calculate-zone-summary";
 export { calculateZoneTone } from "./calculate-zone-tone";
 export { describeDueDate } from "./describe-due-date";
 export { filterWorkItems } from "./filter-work-items";

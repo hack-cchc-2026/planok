@@ -18,13 +18,14 @@ import { KanbanBoard } from "./kanban/KanbanBoard";
 import { PlanMapView } from "./PlanMapView";
 import { PlanSidebar } from "./plan-sidebar/PlanSidebar";
 import { PlanToolbar } from "./plan-toolbar/PlanToolbar";
+import { WorkItemDetailModal } from "./work-item-detail";
 
 export function PlanView() {
   const { data, error, isLoading, reload } = usePlanData();
   const controls = usePlanControls();
   const [selectedWorkItemId, setSelectedWorkItemId] = useState<string | null>(null);
   const requestedWorkItemId = useSearchParams().get("workItem");
-  const { setZoneId, setView } = controls;
+  const { setView } = controls;
 
   const latestEvidences = useMemo(
     () => findLatestEvidences(data?.evidences ?? []),
@@ -39,10 +40,9 @@ export function PlanView() {
     if (!requestedWorkItem)
       return;
 
-    setZoneId(requestedWorkItem.zoneId);
     setSelectedWorkItemId(requestedWorkItem.id);
     setView("plan");
-  }, [data, requestedWorkItemId, setZoneId, setView]);
+  }, [data, requestedWorkItemId, setView]);
 
   const tree = useMemo(
     () => (data
@@ -95,22 +95,10 @@ export function PlanView() {
   }
 
   const { overview, dashboard } = data;
-  const zoneWorkItems = sortedWorkItems.filter((workItem) => workItem.zoneId === controls.zoneId);
+  const selectedWorkItem = overview.workItems.find((workItem) => workItem.id === selectedWorkItemId) ?? null;
 
-  function handleSelectZone(zoneId: string | null) {
-    controls.setZoneId(zoneId);
-    setSelectedWorkItemId(null);
-  }
-
-  function handleSelectWorkItem(workItemId: string) {
-    const workItem = overview.workItems.find((candidate) => candidate.id === workItemId);
-
-    if (!workItem)
-      return;
-
-    controls.setZoneId(workItem.zoneId);
-    setSelectedWorkItemId(workItemId);
-    controls.setView("plan");
+  function handleMapZoneClick(zoneId: string) {
+    controls.setZoneId(controls.zoneId === zoneId ? null : zoneId);
   }
 
   return (
@@ -120,7 +108,7 @@ export function PlanView() {
           <PlanSidebar
             tree={tree}
             selectedZoneId={controls.zoneId}
-            onSelectZone={handleSelectZone}
+            onSelectZone={controls.setZoneId}
             onCollapse={() => controls.setIsSidebarHidden(true)}
           />
         </SecondarySidebarPortal>
@@ -136,7 +124,7 @@ export function PlanView() {
           view={controls.view}
           isSidebarHidden={controls.isSidebarHidden}
           onQueryChange={controls.setQuery}
-          onZoneChange={handleSelectZone}
+          onZoneChange={controls.setZoneId}
           onStatusChange={controls.setStatus}
           onSortChange={controls.setSort}
           onViewChange={controls.setView}
@@ -152,23 +140,31 @@ export function PlanView() {
                 latestEvidences={latestEvidences}
                 visibleStatus={controls.status}
                 simulatedToday={overview.project.simulatedToday}
-                onOpen={handleSelectWorkItem}
+                onOpen={setSelectedWorkItemId}
               />
             )
           : (
               <PlanMapView
                 overview={overview}
                 statuses={dashboard.statuses}
-                latestEvidences={latestEvidences}
-                zoneWorkItems={zoneWorkItems}
                 visibleWorkItemIds={visibleWorkItemIds}
                 selectedZoneId={controls.zoneId}
                 selectedWorkItemId={selectedWorkItemId}
-                onSelectZone={handleSelectZone}
-                onSelectWorkItem={handleSelectWorkItem}
+                onSelectZone={handleMapZoneClick}
+                onSelectWorkItem={setSelectedWorkItemId}
               />
             )}
       </div>
+
+      <WorkItemDetailModal
+        workItem={selectedWorkItem}
+        status={selectedWorkItem ? dashboard.statuses[selectedWorkItem.id] ?? "pendiente" : "pendiente"}
+        zone={overview.zones.find((zone) => zone.id === selectedWorkItem?.zoneId)}
+        evidences={data.evidences.filter((evidence) => evidence.workItemId === selectedWorkItemId)}
+        geofence={overview.project.geofence}
+        simulatedToday={overview.project.simulatedToday}
+        onClose={() => setSelectedWorkItemId(null)}
+      />
     </>
   );
 }
