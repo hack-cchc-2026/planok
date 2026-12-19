@@ -153,12 +153,22 @@ class TestCreateEvidenceService:
         assert evidence.progress_pct == 40
 
     @pytest.mark.unit
-    async def test_a_partial_payment_project_needs_the_progress_percentage(self):
-        service, create_repository, _ = build_service()
+    async def test_in_a_partial_payment_project_the_progress_percentage_is_optional(self):
+        service, _, _ = build_service()
         service.find_project_repository.execute.return_value.payment_mode = "parcial"
 
+        evidence = await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(build_noise_image_bytes(21))]))
+
+        assert evidence.progress_pct is None
+
+    @pytest.mark.unit
+    async def test_a_progress_percentage_over_100_is_rejected(self):
+        service, create_repository, _ = build_service()
+        service.find_project_repository.execute.return_value.payment_mode = "parcial"
+        upload = build_upload([build_uploaded_photo(build_noise_image_bytes(21))]).model_copy(update={"progress_pct": 140})
+
         with pytest.raises(BadRequestException) as error:
-            await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(build_noise_image_bytes(21))]))
+            await service.execute(ACTOR, PROJECT_ID, upload)
 
         assert error.value.field == "progressPct"
         create_repository.execute.assert_not_awaited()

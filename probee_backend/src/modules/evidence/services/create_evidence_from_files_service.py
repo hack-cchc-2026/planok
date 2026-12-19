@@ -72,7 +72,7 @@ class CreateEvidenceFromFilesService:
         if project_model is None:
             raise NotFoundException(PROJECT_NOT_FOUND_MESSAGE)
         ensure_project_accepts_evidence(project_model.status)
-        progress_pct = resolve_evidence_progress(getattr(project_model, "payment_mode", None), request.progress_pct, request.result)
+        progress_pct = resolve_evidence_progress(getattr(project_model, "payment_mode", None), request.progress_pct)
         project = build_project_schema(project_model)
 
         work_items = {
