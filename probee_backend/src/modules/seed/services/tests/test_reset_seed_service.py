@@ -15,7 +15,7 @@ class TestResetSeedService:
         reset_seed_service = ResetSeedService(load_seed_service)
 
         with pytest.raises(NotFoundException):
-            await reset_seed_service.execute()
+            await reset_seed_service.execute("tenant-1")
 
         load_seed_service.execute.assert_not_awaited()
 
@@ -25,6 +25,6 @@ class TestResetSeedService:
         load_seed_service = AsyncMock()
         reset_seed_service = ResetSeedService(load_seed_service)
 
-        await reset_seed_service.execute()
+        await reset_seed_service.execute("tenant-1")
 
-        load_seed_service.execute.assert_awaited_once()
+        load_seed_service.execute.assert_awaited_once_with("tenant-1")
