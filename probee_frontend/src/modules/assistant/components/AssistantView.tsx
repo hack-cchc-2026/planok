@@ -1,25 +1,20 @@
 "use client";
 
-import { Bot, Paperclip, Send, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Bot } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, UNEXPECTED_ERROR_MESSAGE, useApi } from "@/shared/lib/api";
 import { useAsyncData } from "@/shared/lib/hooks";
 import { SecondarySidebarPortal } from "@/shared/lib/layout";
 import { cn } from "@/shared/lib/utils";
-import { Button, Card, EmptyState, ErrorState, Modal, PageSkeleton } from "@/shared/ui";
+import { Button, EmptyState, ErrorState, Modal, PageSkeleton } from "@/shared/ui";
 import { SidebarToggleIcon } from "@/shared/ui/icons";
 import type {
   AssistantConversation,
   AssistantConversationSummary,
   AssistantStatus,
 } from "@/types";
-import {
-  ACCEPTED_FILE_TYPES,
-  buildMessageForm,
-  canSendMessage,
-  MAX_ATTACHMENTS,
-  MAX_MESSAGE_LENGTH,
-} from "../lib/build-message-form";
+import { buildMessageForm, canSendMessage } from "../lib/build-message-form";
+import { AssistantComposer } from "./AssistantComposer";
 import { ConversationsSidebar } from "./ConversationsSidebar";
 import { MessageBubble, ThinkingBubble } from "./MessageBubble";
 
@@ -39,7 +34,6 @@ export function AssistantView() {
   const [error, setError] = useState<string | null>(null);
   const [isSidebarHidden, setIsSidebarHidden] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -87,18 +81,6 @@ export function AssistantView() {
       setError(caughtError instanceof ApiError ? caughtError.message : UNEXPECTED_ERROR_MESSAGE);
     } finally {
       setIsSending(false);
-    }
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void send(text);
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      void send(text);
     }
   }
 
@@ -161,78 +143,40 @@ export function AssistantView() {
           El asistente no está configurado en este servidor. Puedes escribir, pero no recibirás respuestas del modelo.
         </p>
       )}
-      <div className="flex min-h-[60vh] flex-1 flex-col">
-        <Card className="flex min-h-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            {!conversation && !isSending
-              ? (
-                  <div className="flex flex-col items-center gap-4">
-                    <EmptyState icon={Bot} title="¿En qué te ayudo?" message="Puedes adjuntar fotos, PDF o planos DWG y DXF." />
-                    <div className="flex flex-wrap justify-center gap-2">
-                      {SUGGESTIONS.map((suggestion) => (
-                        <Button key={suggestion} variant="secondary" size="sm" onClick={() => void send(suggestion)}>
-                          {suggestion}
-                        </Button>
-                      ))}
-                    </div>
+      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4">
+        <div className="flex-1">
+          {!conversation && !isSending
+            ? (
+                <div className="flex flex-col items-center gap-4 pt-6 md:pt-12">
+                  <EmptyState icon={Bot} title="¿En qué te ayudo?" message="Puedes adjuntar fotos, PDF o planos DWG y DXF." />
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {SUGGESTIONS.map((suggestion) => (
+                      <Button key={suggestion} variant="secondary" size="sm" onClick={() => void send(suggestion)}>
+                        {suggestion}
+                      </Button>
+                    ))}
                   </div>
-                )
-              : (
-                  <ol className="flex flex-col gap-4" aria-live="polite">
-                    {conversation?.messages.map((message) => <MessageBubble key={message.id} message={message} />)}
-                    {isSending && <ThinkingBubble />}
-                  </ol>
-                )}
-            <div ref={endRef} />
-          </div>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-2 border-t border-line/[0.08] p-3">
-            {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-            {files.length > 0 && (
-              <ul className="flex flex-wrap gap-2">
-                {files.map((file, index) => (
-                  <li key={`${file.name}-${index}`} className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1 text-xs text-content-strong">
-                    {file.name}
-                    <button type="button" aria-label={`Quitar ${file.name}`} onClick={() => setFiles((current) => current.filter((_, position) => position !== index))}>
-                      <X className="h-3.5 w-3.5" aria-hidden />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="flex items-end gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept={ACCEPTED_FILE_TYPES}
-                className="sr-only"
-                aria-label="Adjuntar archivos"
-                onChange={(event) => {
-                  const selected = Array.from(event.target.files ?? []);
-                  setFiles((current) => [...current, ...selected].slice(0, MAX_ATTACHMENTS));
-                  event.target.value = "";
-                }}
-              />
-              <Button type="button" variant="ghost" size="icon" aria-label="Adjuntar archivo" onClick={() => fileInputRef.current?.click()}>
-                <Paperclip className="h-5 w-5" aria-hidden />
-              </Button>
-              <label htmlFor="assistant-text" className="sr-only">Mensaje</label>
-              <textarea
-                id="assistant-text"
-                rows={2}
-                value={text}
-                maxLength={MAX_MESSAGE_LENGTH}
-                onChange={(event) => setText(event.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Escribe tu mensaje"
-                className="min-h-12 flex-1 resize-none rounded-xl border border-line/20 bg-surface px-3.5 py-2.5 text-base text-content-strong placeholder:text-content-faint md:text-sm"
-              />
-              <Button type="submit" size="icon" aria-label="Enviar" disabled={!canSendMessage(text, files, isSending)}>
-                <Send className="h-5 w-5" aria-hidden />
-              </Button>
-            </div>
-          </form>
-        </Card>
+                </div>
+              )
+            : (
+                <ol className="flex flex-col gap-4" aria-live="polite">
+                  {conversation?.messages.map((message) => <MessageBubble key={message.id} message={message} />)}
+                  {isSending && <ThinkingBubble />}
+                </ol>
+              )}
+          <div ref={endRef} />
+        </div>
+        <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-canvas from-70% to-transparent pt-4 md:bottom-0 md:pb-4">
+          <AssistantComposer
+            text={text}
+            files={files}
+            error={error}
+            canSend={canSendMessage(text, files, isSending)}
+            onTextChange={setText}
+            onFilesChange={setFiles}
+            onSubmit={() => void send(text)}
+          />
+        </div>
       </div>
     </div>
   );
