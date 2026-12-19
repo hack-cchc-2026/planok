@@ -1,0 +1,108 @@
+{
+  "actualProgress": 27,
+  "plannedProgress": 59,
+  "deviationPoints": -32,
+  "deviationDays": 1.2,
+  "curve": [
+    {
+      "day": "2026-12-10",
+      "planned": 8,
+      "actual": 8
+    },
+    {
+      "day": "2026-12-11",
+      "planned": 18,
+      "actual": 8
+    },
+    {
+      "day": "2026-12-12",
+      "planned": 18,
+      "actual": 18
+    },
+    {
+      "day": "2026-12-14",
+      "planned": 27,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-15",
+      "planned": 39,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-16",
+      "planned": 46,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-17",
+      "planned": 56,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-18",
+      "planned": 59,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-19",
+      "planned": 74,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-21",
+      "planned": 85,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-22",
+      "planned": 91,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-23",
+      "planned": 100,
+      "actual": 27
+    }
+  ],
+  "lateWorkItems": [
+    {
+      "workItemId": "P04",
+      "zoneId": "z-stalls",
+      "name": "Luminarias de platea",
+      "plannedDate": "2026-12-16",
+      "daysLate": 2
+    },
+    {
+      "workItemId": "P06",
+      "zoneId": "z-stalls",
+      "name": "Difusores de climatizaci\u00f3n",
+      "plannedDate": "2026-12-17",
+      "daysLate": 1
+    },
+    {
+      "workItemId": "P11",
+      "zoneId": "z-stage",
+      "name": "Tomacorrientes",
+      "plannedDate": "2026-12-17",
+      "daysLate": 1
+    }
+  ],
+  "statuses": {
+    "P01": "cumplida",
+    "P02": "pendiente",
+    "P03": "en_revision",
+    "P04": "atrasada",
+    "P05": "cumplida",
+    "P06": "atrasada",
+    "P07": "en_revision",
+    "P08": "en_revision",
+    "P09": "en_revision",
+    "P10": "pendiente",
+    "P11": "atrasada",
+    "P12": "pendiente",
+    "P13": "cumplida",
+    "P14": "pendiente",
+    "P15": "pendiente"
+  }
+}

@@ -1,0 +1,118 @@
+export type Role = "auditor" | "revisor" | "mandante";
+
+export type Result = "cumple" | "observado" | "no_ejecutado";
+
+export type EvidenceStatus = "pendiente" | "verificada" | "rechazada";
+
+export type Flag =
+  | "foto_repetida"
+  | "fuera_de_zona"
+  | "foto_antigua"
+  | "sin_ubicacion";
+
+export type WorkItemStatus =
+  | "cumplida"
+  | "observada"
+  | "en_revision"
+  | "atrasada"
+  | "pendiente";
+
+export interface Actor {
+  role: Role;
+  name: string;
+}
+
+export interface Geofence {
+  lat: number;
+  lon: number;
+  radiusM: number;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  simulatedToday: string;
+  geofence: Geofence;
+}
+
+export interface FloorPlan {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface Zone {
+  id: string;
+  name: string;
+  floorPlan: FloorPlan;
+}
+
+export interface WorkItem {
+  id: string;
+  zoneId: string;
+  name: string;
+  weightPct: number;
+  plannedDate: string;
+  criteria: string[];
+}
+
+export interface ProjectOverview {
+  project: Project;
+  zones: Zone[];
+  workItems: WorkItem[];
+}
+
+export interface Photo {
+  url: string;
+  hash: string;
+  perceptualHash: string | null;
+  lat: number | null;
+  lon: number | null;
+  capturedAt: string;
+}
+
+export interface Evidence {
+  id: string;
+  workItemId: string;
+  auditor: string;
+  photos: Photo[];
+  result: Result;
+  criteriaMet: string[];
+  comment: string;
+  flags: Flag[];
+  status: EvidenceStatus;
+  registeredAt: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+}
+
+export interface EvidenceFilters {
+  status?: EvidenceStatus;
+  workItemId?: string;
+}
+
+export interface CurvePoint {
+  day: string;
+  planned: number;
+  actual: number;
+}
+
+export interface LateWorkItem {
+  workItemId: string;
+  zoneId: string;
+  name: string;
+  plannedDate: string;
+  daysLate: number;
+}
+
+export interface Dashboard {
+  actualProgress: number;
+  plannedProgress: number;
+  deviationPoints: number;
+  deviationDays: number;
+  curve: CurvePoint[];
+  lateWorkItems: LateWorkItem[];
+  statuses: Record<string, WorkItemStatus>;
+}
