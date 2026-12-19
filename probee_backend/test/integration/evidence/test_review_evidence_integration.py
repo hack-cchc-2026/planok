@@ -25,6 +25,7 @@ from src.shared.enums.evidence_status_enum import EvidenceStatus
 from src.shared.enums.work_item_status_enum import WorkItemStatus
 from src.core.guards.tests.role_headers_support import principal_for
 from src.shared.constants.tenant_constants import DEMO_TENANT_ID
+from src.shared.schemas.dashboard_schema import DashboardSchema
 from src.shared.schemas.evidence_schema import EvidenceSchema
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
 
@@ -62,16 +63,20 @@ async def read_evidence(session_factory: async_sessionmaker[AsyncSession], evide
         return EvidenceSchema.model_validate(evidence_model)
 
 
-async def read_statuses(session_factory: async_sessionmaker[AsyncSession]) -> dict[str, WorkItemStatus]:
+async def read_dashboard(session_factory: async_sessionmaker[AsyncSession]) -> DashboardSchema:
     async with session_factory() as session:
         get_dashboard_service = GetDashboardService(
             FindProjectRepository(session),
             ListWorkItemsRepository(session),
             ListEvidencesRepository(session),
         )
-        dashboard = await get_dashboard_service.execute(DEMO_TENANT_ID)
+        return await get_dashboard_service.execute(DEMO_TENANT_ID)
 
-        return dashboard.statuses
+
+async def read_statuses(session_factory: async_sessionmaker[AsyncSession]) -> dict[str, WorkItemStatus]:
+    dashboard = await read_dashboard(session_factory)
+
+    return dashboard.statuses
 
 
 class TestReviewEvidenceIntegration:
@@ -100,12 +105,14 @@ class TestReviewEvidenceIntegration:
         ) == (WorkItemStatus.IN_REVIEW, WorkItemStatus.COMPLETED)
 
     @pytest.mark.integration
-    async def test_verifying_an_observed_evidence_marks_the_work_item_observed(self, seeded_session_factory):
+    async def test_verifying_an_observed_evidence_keeps_the_overdue_work_item_late(
+        self, seeded_session_factory
+    ):
         await review(seeded_session_factory, PENDING_OBSERVED_EVIDENCE_ID, EvidenceStatus.VERIFIED)
 
-        statuses = await read_statuses(seeded_session_factory)
+        dashboard = await read_dashboard(seeded_session_factory)
 
-        assert statuses[PENDING_OBSERVED_WORK_ITEM_ID] == WorkItemStatus.OBSERVED
+        assert dashboard.statuses[PENDING_OBSERVED_WORK_ITEM_ID] == WorkItemStatus.LATE
 
     @pytest.mark.integration
     async def test_reopening_returns_the_work_item_to_review_and_clears_the_review(self, seeded_session_factory):

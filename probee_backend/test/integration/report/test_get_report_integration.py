@@ -56,6 +56,7 @@ class TestGetReportIntegration:
         report = await build_report(seeded_session_factory)
 
         assert [(item.work_item_id, item.days_late) for item in report.late_work_items] == [
+            ("P03", 3),
             ("P04", 2),
             ("P06", 1),
             ("P11", 1),

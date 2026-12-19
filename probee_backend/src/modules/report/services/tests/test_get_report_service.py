@@ -69,8 +69,14 @@ class TestGetReportService:
 
         report = await service.execute("t1", "Marta")
 
-        assert [item.work_item_id for item in report.late_work_items] == ["P04", "P06", "P11"]
-        assert report.status_counts[WorkItemStatus.COMPLETED] == 3
+        assert [item.work_item_id for item in report.late_work_items] == ["P03", "P04", "P06", "P11"]
+        assert report.status_counts == {
+            WorkItemStatus.COMPLETED: 3,
+            WorkItemStatus.OBSERVED: 0,
+            WorkItemStatus.IN_REVIEW: 3,
+            WorkItemStatus.LATE: 4,
+            WorkItemStatus.PENDING: 5,
+        }
         assert sum(report.status_counts.values()) == len(seed.work_items)
 
     @pytest.mark.unit
@@ -90,7 +96,9 @@ class TestGetReportService:
         report = await service.execute("t1", "Marta")
 
         tones = {zone.zone_id: zone.tone for zone in report.zones}
+        late_counts = {zone.zone_id: zone.late_count for zone in report.zones}
         assert (tones["z-stalls"], tones["z-access"]) == (ZoneTone.RED, ZoneTone.GREEN)
+        assert late_counts["z-stalls"] == 3
 
     @pytest.mark.unit
     async def test_raises_not_found_without_a_project(self):

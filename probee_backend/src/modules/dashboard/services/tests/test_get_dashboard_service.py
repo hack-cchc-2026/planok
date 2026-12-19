@@ -46,8 +46,9 @@ class TestGetDashboardService:
         assert dashboard.actual_progress == 27
         assert dashboard.deviation_points == -32
         assert dashboard.deviation_days == 1.2
-        assert [item.work_item_id for item in dashboard.late_work_items] == ["P04", "P06", "P11"]
+        assert [item.work_item_id for item in dashboard.late_work_items] == ["P03", "P04", "P06", "P11"]
         assert dashboard.statuses["P13"] == WorkItemStatus.COMPLETED
+        assert dashboard.statuses["P03"] == WorkItemStatus.LATE
 
     @pytest.mark.unit
     async def test_raises_not_found_without_a_project(self):
