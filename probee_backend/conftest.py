@@ -7,6 +7,7 @@ os.environ.update(
         "API_PREFIX": "/api/v1",
         "LOG_LEVEL": "INFO",
         "CORS_ORIGINS": "http://localhost:3010",
+        "ENABLE_DEMO_RESET": "false",
         "DB_USER": "postgres",
         "DB_PASSWORD": "postgres",
         "DB_NAME": "probee_test",

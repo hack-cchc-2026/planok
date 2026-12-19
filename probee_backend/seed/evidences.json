@@ -1,0 +1,177 @@
+[
+  {
+    "id": "E1",
+    "workItemId": "P01",
+    "auditor": "Nico",
+    "photos": [
+      {
+        "url": "/seed-photos/E1.svg",
+        "hash": "7c317f79b0c7e9ab5e7e6c91ae62e2381c7472a989fe20433e671e6d2cd51663",
+        "perceptualHash": null,
+        "lat": -33.4486,
+        "lon": -70.6693,
+        "capturedAt": "2026-12-09T15:00:00-03:00"
+      }
+    ],
+    "result": "cumple",
+    "criteriaMet": [
+      "Alineadas",
+      "Cierre y manilla funcionan",
+      "Hoja sin daños"
+    ],
+    "comment": "",
+    "flags": [],
+    "status": "verificada",
+    "registeredAt": "2026-12-09T15:05:00-03:00",
+    "reviewedBy": "Dani",
+    "reviewedAt": "2026-12-10T09:00:00-03:00"
+  },
+  {
+    "id": "E2",
+    "workItemId": "P13",
+    "auditor": "Gus",
+    "photos": [
+      {
+        "url": "/seed-photos/E2.svg",
+        "hash": "bb9fcc93ef0e76c149bfe5176b8be708f228739a641f504ea6ccb1c5eae5eea5",
+        "perceptualHash": null,
+        "lat": -33.4485,
+        "lon": -70.6693,
+        "capturedAt": "2026-12-11T15:00:00-03:00"
+      }
+    ],
+    "result": "cumple",
+    "criteriaMet": [
+      "Barra antipánico",
+      "Abre hacia afuera",
+      "Sin obstáculos"
+    ],
+    "comment": "",
+    "flags": [],
+    "status": "verificada",
+    "registeredAt": "2026-12-11T15:05:00-03:00",
+    "reviewedBy": "Dani",
+    "reviewedAt": "2026-12-12T09:00:00-03:00"
+  },
+  {
+    "id": "E3",
+    "workItemId": "P05",
+    "auditor": "Dani",
+    "photos": [
+      {
+        "url": "/seed-photos/E3.svg",
+        "hash": "09e1ed8a1c9548f8d9a8e5d5051f220530d251a9ad5b95916ccf2becb7ab9006",
+        "perceptualHash": null,
+        "lat": -33.4487,
+        "lon": -70.6693,
+        "capturedAt": "2026-12-13T15:00:00-03:00"
+      }
+    ],
+    "result": "cumple",
+    "criteriaMet": [
+      "Sin ondulaciones",
+      "Bordes terminados"
+    ],
+    "comment": "",
+    "flags": [],
+    "status": "verificada",
+    "registeredAt": "2026-12-13T15:05:00-03:00",
+    "reviewedBy": "Dani",
+    "reviewedAt": "2026-12-14T09:00:00-03:00"
+  },
+  {
+    "id": "E4",
+    "workItemId": "P03",
+    "auditor": "Nico",
+    "photos": [
+      {
+        "url": "/seed-photos/E4.svg",
+        "hash": "e5db5e5bc62afcc62613419a7829a34baaf27424cb610995969b42cb1d13614f",
+        "perceptualHash": null,
+        "lat": -33.4486,
+        "lon": -70.6693,
+        "capturedAt": "2026-12-17T16:00:00-03:00"
+      }
+    ],
+    "result": "observado",
+    "criteriaMet": [
+      "Fijas al piso"
+    ],
+    "comment": "",
+    "flags": [],
+    "status": "pendiente",
+    "registeredAt": "2026-12-17T16:05:00-03:00"
+  },
+  {
+    "id": "E5",
+    "workItemId": "P07",
+    "auditor": "Gus",
+    "photos": [
+      {
+        "url": "/seed-photos/E5.svg",
+        "hash": "4bca6f8d5afd9006766e0f01edcada8bf28e84909a3f32c7f7d87feeca2e335a",
+        "perceptualHash": null,
+        "lat": -33.4309,
+        "lon": -70.6693,
+        "capturedAt": "2026-12-18T10:00:00-03:00"
+      }
+    ],
+    "result": "cumple",
+    "criteriaMet": [
+      "Instalada firme",
+      "Sin daños visibles"
+    ],
+    "comment": "",
+    "flags": [],
+    "status": "pendiente",
+    "registeredAt": "2026-12-18T10:05:00-03:00"
+  },
+  {
+    "id": "E6",
+    "workItemId": "P08",
+    "auditor": "Dani",
+    "photos": [
+      {
+        "url": "/seed-photos/E6.svg",
+        "hash": "4bca6f8d5afd9006766e0f01edcada8bf28e84909a3f32c7f7d87feeca2e335a",
+        "perceptualHash": null,
+        "lat": -33.4486,
+        "lon": -70.6693,
+        "capturedAt": "2026-12-18T10:10:00-03:00"
+      }
+    ],
+    "result": "cumple",
+    "criteriaMet": [
+      "Fijos",
+      "Cableado ordenado"
+    ],
+    "comment": "",
+    "flags": [],
+    "status": "pendiente",
+    "registeredAt": "2026-12-18T10:15:00-03:00"
+  },
+  {
+    "id": "E7",
+    "workItemId": "P09",
+    "auditor": "Nico",
+    "photos": [
+      {
+        "url": "/seed-photos/E7.svg",
+        "hash": "7e290c1bfc607ac6fd7d1711ff1ea5f3fe727dc098fd3592bd46928d08009b48",
+        "perceptualHash": null,
+        "lat": -33.4486,
+        "lon": -70.6693,
+        "capturedAt": "2026-12-12T10:00:00-03:00"
+      }
+    ],
+    "result": "cumple",
+    "criteriaMet": [
+      "Corre sin trabarse",
+      "Sin rasgaduras"
+    ],
+    "comment": "",
+    "flags": [],
+    "status": "pendiente",
+    "registeredAt": "2026-12-18T11:00:00-03:00"
+  }
+]

@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     api_prefix: str
     log_level: str
     cors_origins_raw: str = Field(alias="CORS_ORIGINS")
+    enable_demo_reset: bool
 
     db_user: str
     db_password: str
