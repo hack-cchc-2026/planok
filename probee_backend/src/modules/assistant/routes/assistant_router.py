@@ -3,9 +3,13 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.clients.llm_client import get_llm_client
+from src.core.clients.tenant_llm_factory import (
+    describe_tenant_llm,
+    get_llm_client_for_tenant,
+    is_tenant_llm_ready,
+)
 from src.core.clients.storage_client import get_storage_client
-from src.core.config import settings
+from src.modules.tenant.repositories.find_tenant_repository import FindTenantRepository
 from src.core.database import get_session
 from src.core.exceptions.not_found_exception import NotFoundException
 from src.core.guards.require_permission_guard import require_permission
@@ -35,12 +39,16 @@ require_assistant = require_permission(Module.ASSISTANT, PermissionAction.READ)
 
 
 @router.get("/assistant/status", response_model=AssistantStatusSchema, status_code=status.HTTP_200_OK)
-async def assistant_status(principal: TenantPrincipalSchema = Depends(require_assistant)) -> AssistantStatusSchema:
-    is_available = settings.assistant_provider != "disabled"
+async def assistant_status(
+    principal: TenantPrincipalSchema = Depends(require_assistant),
+    session: AsyncSession = Depends(get_session),
+) -> AssistantStatusSchema:
+    tenant = await FindTenantRepository(session).execute(principal.tenant_id)
+    is_available = is_tenant_llm_ready(tenant)
     return AssistantStatusSchema(
         is_available=is_available,
         can_write=principal.has_permission(Module.ASSISTANT, PermissionAction.WRITE),
-        model=settings.bedrock_model_id if is_available else None,
+        model=describe_tenant_llm(tenant)[1] if is_available else None,
         accepted_files=["jpg", "png", "webp", "gif", "pdf", "dwg", "dxf"],
     )
 
@@ -71,7 +79,7 @@ async def get_conversation(
     conversation = await AssistantConversationRepository(session).find(principal.tenant_id, principal.user_id, conversation_id)
     if conversation is None:
         raise NotFoundException("No se encontró la conversación")
-    service = AssistantService(session, get_llm_client(), get_storage_client())
+    service = AssistantService(session, get_llm_client_for_tenant(None), get_storage_client())
     return service.build_view(conversation, principal.tenant_id, datetime.now(timezone.utc))
 
 
@@ -115,5 +123,6 @@ async def send_message(
         )
         for upload in files
     ]
-    service = AssistantService(session, get_llm_client(), get_storage_client())
+    tenant = await FindTenantRepository(session).execute(principal.tenant_id)
+    service = AssistantService(session, get_llm_client_for_tenant(tenant), get_storage_client())
     return await service.send_message(principal, conversation_id or None, text, attachments, now)
