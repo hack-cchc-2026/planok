@@ -35,6 +35,36 @@ class Settings(BaseSettings):
     # Contraseña de los usuarios de ejemplo de la organización demo. Vacía: no se crean.
     demo_user_password: str
 
+    # URL pública (la del frontend, que reenvía /mcp, /oauth y /.well-known al backend).
+    # Se usa como issuer de OAuth y para armar la URL del servidor MCP de cada organización.
+    public_base_url: str
+
+    # Archivos: "local" guarda en disco (storage_local_dir); "s3" usa el bucket con el rol de IAM.
+    storage_backend: str = Field(pattern="^(local|s3)$")
+    storage_local_dir: str
+    storage_bucket: str
+    storage_endpoint_url: str
+    aws_region: str
+
+    # Asistente: "bedrock" usa Amazon Bedrock (Converse) con el rol de IAM; "disabled" lo apaga.
+    assistant_provider: str = Field(pattern="^(bedrock|disabled)$")
+    bedrock_model_id: str
+    assistant_max_tokens: int = Field(gt=0, le=8192)
+
+    # Orígenes de navegador aceptados por el servidor MCP (además de public_base_url), separados por coma.
+    mcp_allowed_origins_raw: str = Field(alias="MCP_ALLOWED_ORIGINS")
+
+    @computed_field
+    @property
+    def public_base(self) -> str:
+        return self.public_base_url.rstrip("/")
+
+    @computed_field
+    @property
+    def mcp_allowed_origins(self) -> list[str]:
+        extra = [origin.strip() for origin in self.mcp_allowed_origins_raw.split(",") if origin.strip()]
+        return [self.public_base, *extra]
+
     @computed_field
     @property
     def cors_origins(self) -> list[str]:

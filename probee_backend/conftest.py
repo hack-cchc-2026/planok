@@ -19,5 +19,15 @@ os.environ.update(
         "PLATFORM_ADMIN_PASSWORD": "",
         "PLATFORM_ADMIN_NAME": "",
         "DEMO_USER_PASSWORD": "",
+        "PUBLIC_BASE_URL": "http://localhost:3010",
+        "STORAGE_BACKEND": "local",
+        "STORAGE_LOCAL_DIR": "/tmp/probee-test-storage",
+        "STORAGE_BUCKET": "",
+        "STORAGE_ENDPOINT_URL": "",
+        "AWS_REGION": "us-east-1",
+        "ASSISTANT_PROVIDER": "disabled",
+        "BEDROCK_MODEL_ID": "us.anthropic.claude-sonnet-4-6",
+        "ASSISTANT_MAX_TOKENS": "2048",
+        "MCP_ALLOWED_ORIGINS": "",
     }
 )
