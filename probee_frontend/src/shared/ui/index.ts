@@ -4,6 +4,7 @@ export { BrandMark } from "./BrandMark";
 export { Button } from "./Button";
 export { Card } from "./Card";
 export { CardHeader } from "./CardHeader";
+export { CopyButton } from "./CopyButton";
 export { EmptyState } from "./EmptyState";
 export { ErrorState } from "./ErrorState";
 export { Modal } from "./Modal";
