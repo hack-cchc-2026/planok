@@ -11,9 +11,10 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.clients.remote_file_client import RemoteFileError, download_remote_file
 from src.core.clients.storage_client import StorageClient
 from src.core.exceptions.bad_request_exception import BadRequestException
 from src.core.exceptions.conflict_exception import ConflictException
@@ -126,6 +127,19 @@ class ToolContext:
     now: datetime
 
 
+OPENAI_FILE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "download_url": {"type": "string"},
+        "file_id": {"type": "string"},
+        "mime_type": {"type": "string"},
+        "file_name": {"type": "string"},
+    },
+    "required": ["download_url", "file_id"],
+    "additionalProperties": False,
+}
+
+
 @dataclass
 class ToolDefinition:
     name: str
@@ -137,6 +151,8 @@ class ToolDefinition:
     is_write: bool = False
     module: str | None = None
     annotations: dict = field(default_factory=dict)
+    # Metadatos extra del descriptor MCP (por ejemplo, openai/fileParams para que ChatGPT entregue archivos).
+    meta: dict = field(default_factory=dict)
 
     def is_allowed_for(self, principal: TenantPrincipalSchema) -> bool:
         return not self.any_of or any(principal.has_permission(module, action) for module, action in self.any_of)
@@ -144,6 +160,15 @@ class ToolDefinition:
     def input_schema(self) -> dict:
         schema = self.input_model.model_json_schema(by_alias=True)
         schema.pop("title", None)
+        file_params = self.meta.get("openai/fileParams") or []
+        if file_params:
+            # ChatGPT exige el esquema exacto del objeto archivo (sin "o nulo") para entregar adjuntos.
+            definitions = schema.setdefault("$defs", {})
+            definitions.pop("OpenAIFileInput", None)
+            definitions["OpenAIFile"] = OPENAI_FILE_SCHEMA
+            for name in file_params:
+                description = schema["properties"].get(name, {}).get("description")
+                schema["properties"][name] = {"$ref": "#/$defs/OpenAIFile", **({"description": description} if description else {})}
         return schema
 
 
@@ -177,8 +202,20 @@ class MediaToolInput(BaseModel):
     filename: str | None = Field(default=None, max_length=120)
 
 
+class OpenAIFileInput(BaseModel):
+    """Archivo que ChatGPT entrega con openai/fileParams: un enlace temporal para descargarlo."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    download_url: str = Field(max_length=4000)
+    file_id: str = Field(max_length=300)
+    mime_type: str | None = None
+    file_name: str | None = None
+
+
 class UploadMediaToolInput(BaseModel):
-    data_base64: str = Field(alias="dataBase64", min_length=1, description="Foto (JPG, PNG, WEBP), video (MP4, MOV, WEBM) o audio (M4A, MP3, WAV, OGG) en base64")
+    file: OpenAIFileInput | None = Field(default=None, description="Archivo adjunto en el chat (ChatGPT lo completa solo). Úsalo siempre que el archivo esté adjunto")
+    data_base64: str | None = Field(default=None, alias="dataBase64", description="Solo si no puedes pasar el archivo en file: foto (JPG, PNG, WEBP), video (MP4, MOV, WEBM) o audio (M4A, MP3, WAV, OGG) en base64")
     filename: str | None = Field(default=None, max_length=120)
     description: str = Field(default="", max_length=300)
 
@@ -491,7 +528,17 @@ async def attach_evidence_media(context: ToolContext, args: BaseModel) -> dict:
 
 async def upload_media(context: ToolContext, args: BaseModel) -> dict:
     assert isinstance(args, UploadMediaToolInput)
-    data = _decode_base64(args.data_base64)
+    filename = args.filename
+    if args.file is not None:
+        try:
+            data = await download_remote_file(args.file.download_url, MAX_VIDEO_BYTES)
+        except RemoteFileError as error:
+            raise ToolError(error.message) from error
+        filename = filename or args.file.file_name
+    elif args.data_base64:
+        data = _decode_base64(args.data_base64)
+    else:
+        raise ToolError("Adjunta el archivo en file o envíalo en dataBase64")
     kind = detect_file_kind(data)
     if kind in MEDIA_KINDS:
         category, allowed, max_bytes = FileCategory.EVIDENCE_MEDIA, MEDIA_KINDS, (MAX_VIDEO_BYTES if kind in VIDEO_KINDS else MAX_AUDIO_BYTES)
@@ -504,7 +551,7 @@ async def upload_media(context: ToolContext, args: BaseModel) -> dict:
         context.principal,
         category,
         data,
-        args.filename,
+        filename,
         args.description,
         allowed,
         max_bytes,
@@ -692,7 +739,7 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("get_evidence", "Ver evidencia", "Detalle de una evidencia: fotos (con enlace temporal), ubicación, banderas y revisión.", EvidenceIdInput, get_evidence, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos y, opcionalmente, videos o audios. La ubicación y la hora salen solo de los metadatos de los archivos; no se aceptan coordenadas escritas. El servidor calcula huellas y banderas; queda pendiente de revisión.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("update_evidence", "Corregir evidencia", "Corrige el resultado, los criterios cumplidos o el comentario de una evidencia que sigue pendiente. No cambia fotos ni banderas. Solo quien la registró o quien puede revisar.", UpdateEvidenceToolInput, update_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
-    ToolDefinition("upload_media", "Subir foto, video o audio", "Guarda una foto, un video (MP4, MOV, WEBM) o un audio (M4A, MP3, WAV, OGG) y devuelve su fileId y los metadatos que traiga (ubicación GPS y fecha de captura) para georreferenciar la evidencia. Máximo 10 MB por foto, 40 MB por video y 15 MB por audio.", UploadMediaToolInput, upload_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
+    ToolDefinition("upload_media", "Subir foto, video o audio", "Guarda una foto, un video (MP4, MOV, WEBM) o un audio (M4A, MP3, WAV, OGG) adjunto en el chat (parámetro file) y devuelve su fileId y los metadatos que traiga (ubicación GPS y fecha de captura) para georreferenciar la evidencia. Máximo 10 MB por foto, 40 MB por video y 15 MB por audio.", UploadMediaToolInput, upload_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE, meta={"openai/fileParams": ["file"]}),
     ToolDefinition("attach_evidence_media", "Adjuntar video o audio", "Agrega hasta 5 videos o audios a una evidencia pendiente. Solo quien la registró o quien puede revisar.", AttachEvidenceMediaToolInput, attach_evidence_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Hazlo solo si la persona lo pidió explícitamente. Para revisar, abre la evidencia con get_evidence y revisa fotos, banderas, videos y audios.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
     ToolDefinition("list_documents", "Listar documentos", "Lista planos y documentos de la obra (PDF, DWG, DXF e imágenes).", NoInput, list_documents, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
