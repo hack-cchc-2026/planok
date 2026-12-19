@@ -11,6 +11,7 @@ import { ErrorState, PageSkeleton } from "@/shared/ui";
 import { ProjectFormModal } from "@/shared/ui/project";
 
 import { BottomNav } from "./BottomNav";
+import { splitBottomNavItems } from "./split-bottom-nav-items";
 import { buildAlerts } from "./build-alerts";
 import { buildBreadcrumb } from "./build-breadcrumb";
 import { buildCommands } from "./build-commands";
@@ -73,6 +74,7 @@ export function AppShell({ children }: AppShellProps) {
 
   const navigationItems = useMemo(() => buildNavigationItems(user?.permissions), [user]);
   const activeIndex = resolveActiveNav(navigationItems, pathname);
+  const { barItems, menuItems } = useMemo(() => splitBottomNavItems(navigationItems), [navigationItems]);
 
   const alerts = useMemo(
     () => (data ? buildAlerts(data.evidences, data.overview.workItems) : []),
@@ -127,6 +129,8 @@ export function AppShell({ children }: AppShellProps) {
         <Topbar
           crumbs={crumbs}
           alerts={alerts}
+          menuItems={menuItems}
+          activeHref={navigationItems[activeIndex]?.href}
           dataMode={DATA_MODE}
           pendingReviewCount={pendingReviewCount}
           today={hasSelectedProject ? data?.overview.today ?? null : null}
@@ -153,7 +157,7 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </div>
 
-      <BottomNav items={navigationItems} activeIndex={activeIndex} />
+      <BottomNav items={barItems} activeHref={navigationItems[activeIndex]?.href} />
 
       <ProjectFormModal
         isOpen={isCreateProjectOpen}

@@ -10,11 +10,14 @@ import type { Alert } from "./build-alerts";
 import type { Crumb } from "./build-breadcrumb";
 import { NotificationsSheet } from "./NotificationsSheet";
 import { TopbarIndicators, type DataMode } from "./TopbarIndicators";
+import type { NavItem } from "./nav-types";
 import { UserMenu } from "./UserMenu";
 
 interface TopbarProps {
   crumbs: readonly Crumb[];
   alerts: Alert[];
+  menuItems: readonly NavItem[];
+  activeHref: string | undefined;
   dataMode: DataMode;
   pendingReviewCount: number;
   today: string | null;
@@ -29,6 +32,8 @@ const ICON_BUTTON_CLASSES
 export function Topbar({
   crumbs,
   alerts,
+  menuItems,
+  activeHref,
   dataMode,
   pendingReviewCount,
   today,
@@ -94,7 +99,7 @@ export function Topbar({
           </div>
 
           <div className="flex items-center md:hidden">
-            <UserMenu variant="compact" />
+            <UserMenu variant="compact" links={menuItems} activeHref={activeHref} />
           </div>
         </div>
       </div>

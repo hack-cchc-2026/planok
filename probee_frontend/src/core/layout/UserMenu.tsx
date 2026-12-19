@@ -1,18 +1,23 @@
 "use client";
 
 import { ChevronsUpDown, LogOut } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { useSession } from "@/shared/lib/session";
 import { Avatar } from "@/shared/ui";
 
+import type { NavItem } from "./nav-types";
+
 interface UserMenuProps {
   variant?: "footer" | "compact";
   collapsed?: boolean;
+  links?: readonly NavItem[];
+  activeHref?: string;
 }
 
-export function UserMenu({ variant = "footer", collapsed = false }: UserMenuProps) {
+export function UserMenu({ variant = "footer", collapsed = false, links = [], activeHref }: UserMenuProps) {
   const { user, signOut } = useSession();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -84,7 +89,7 @@ export function UserMenu({ variant = "footer", collapsed = false }: UserMenuProp
             <>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-semibold text-content-strong">{user.name}</span>
-                <span className="truncate text-xs text-content-muted">{tenantName}</span>
+                <span className="truncate text-sm text-content-muted">{tenantName}</span>
               </span>
 
               <ChevronsUpDown className="h-4 w-4 shrink-0 text-content-faint transition-colors group-hover:text-content-muted" aria-hidden />
@@ -113,12 +118,37 @@ export function UserMenu({ variant = "footer", collapsed = false }: UserMenuProp
         >
           <div className="border-b border-line/10 px-3.5 py-3">
             <p className="truncate text-sm font-semibold text-content-strong">{user.name}</p>
-            <p className="truncate text-xs text-content-muted">{user.email}</p>
-            <p className="mt-1 truncate text-xs text-content-muted">
+            <p className="truncate text-sm text-content-muted">{user.email}</p>
+            <p className="mt-1 truncate text-sm text-content-muted">
               {`Organización: ${tenantName} (${user.tenant.slug})`}
             </p>
           </div>
 
+          {links.length > 0 && (
+            <div className="border-b border-line/10 p-1.5">
+              {links.map((link) => {
+                const LinkIcon = link.icon;
+                const isActive = link.href === activeHref;
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    role="menuitem"
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => setIsOpen(false)}
+                    className={cn(
+                      "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-base font-medium outline-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:text-sm",
+                      isActive ? "bg-accent/15 text-accent" : "text-content hover:bg-hover/[0.06] hover:text-content-strong",
+                    )}
+                  >
+                    <LinkIcon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+                    <span>{link.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
           <div className="p-1.5">
             <button
               type="button"
@@ -127,7 +157,7 @@ export function UserMenu({ variant = "footer", collapsed = false }: UserMenuProp
                 setIsOpen(false);
                 signOut();
               }}
-              className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-content outline-none transition-colors duration-150 hover:bg-hover/[0.06] hover:text-content-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-base font-medium text-content md:text-sm outline-none transition-colors duration-150 hover:bg-hover/[0.06] hover:text-content-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <LogOut className="h-[18px] w-[18px] shrink-0" aria-hidden />
               <span>Cerrar sesión</span>
