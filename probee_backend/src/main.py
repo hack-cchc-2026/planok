@@ -7,6 +7,8 @@ from src.core.exceptions.bad_request_exception import BadRequestException
 from src.core.exceptions.bad_request_exception_handler import (
     bad_request_exception_handler,
 )
+from src.core.exceptions.conflict_exception import ConflictException
+from src.core.exceptions.conflict_exception_handler import conflict_exception_handler
 from src.core.exceptions.forbidden_exception import ForbiddenException
 from src.core.exceptions.forbidden_exception_handler import forbidden_exception_handler
 from src.core.exceptions.not_found_exception import NotFoundException
@@ -46,6 +48,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(UnauthorizedException, unauthorized_exception_handler)
     app.add_exception_handler(ForbiddenException, forbidden_exception_handler)
     app.add_exception_handler(NotFoundException, not_found_exception_handler)
+    app.add_exception_handler(ConflictException, conflict_exception_handler)
     app.add_exception_handler(BadRequestException, bad_request_exception_handler)
     app.add_exception_handler(
         ServiceUnavailableException, service_unavailable_exception_handler

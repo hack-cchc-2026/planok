@@ -8,14 +8,17 @@ import {
 
 export const ROLE_HEADER = "X-Role";
 export const NAME_HEADER = "X-Name";
+const CONTENT_TYPE_HEADER = "Content-Type";
+const JSON_CONTENT_TYPE = "application/json";
 
 interface ErrorBody {
   error?: string;
 }
 
 interface RequestOptions {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PATCH";
   body?: FormData;
+  json?: unknown;
 }
 
 export async function requestJson<T>(
@@ -30,13 +33,16 @@ export async function requestJson<T>(
     headers[NAME_HEADER] = actor.name;
   }
 
+  if (options.json !== undefined)
+    headers[CONTENT_TYPE_HEADER] = JSON_CONTENT_TYPE;
+
   let response: Response;
 
   try {
     response = await fetch(path, {
       method: options.method ?? "GET",
       headers,
-      body: options.body,
+      body: options.json !== undefined ? JSON.stringify(options.json) : options.body,
       cache: "no-store",
     });
   } catch {

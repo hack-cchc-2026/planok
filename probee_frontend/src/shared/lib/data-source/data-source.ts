@@ -3,6 +3,7 @@ import type {
   Evidence,
   EvidenceDraft,
   EvidenceFilters,
+  EvidenceReviewRequest,
   ProjectOverview,
 } from "@/types";
 
@@ -11,4 +12,5 @@ export interface DataSource {
   listEvidences: (filters?: EvidenceFilters) => Promise<Evidence[]>;
   getDashboard: () => Promise<Dashboard>;
   createEvidence: (draft: EvidenceDraft) => Promise<Evidence>;
+  reviewEvidence: (request: EvidenceReviewRequest) => Promise<Evidence>;
 }

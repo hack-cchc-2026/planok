@@ -4,6 +4,7 @@ import type {
   Evidence,
   EvidenceDraft,
   EvidenceFilters,
+  EvidenceReviewRequest,
   ProjectOverview,
 } from "@/types";
 
@@ -51,6 +52,21 @@ export class HttpDataSource implements DataSource {
       `${API_BASE_PATH}/evidences`,
       this.getActor(),
       { method: "POST", body: buildEvidenceFormData(draft) },
+    );
+
+    notifyDataChanged();
+
+    return evidence;
+  }
+
+  async reviewEvidence(request: EvidenceReviewRequest): Promise<Evidence> {
+    const evidence = await requestJson<Evidence>(
+      `${API_BASE_PATH}/evidences/${encodeURIComponent(request.evidenceId)}`,
+      this.getActor(),
+      {
+        method: "PATCH",
+        json: { status: request.status, rejectionReason: request.rejectionReason },
+      },
     );
 
     notifyDataChanged();
