@@ -55,7 +55,8 @@ Con los valores de ejemplo, la API queda en `http://localhost:8010/api/v1/health
 
 ### Asistente y MCP
 
-- El asistente usa Amazon Bedrock (Converse) con el rol de IAM de la EC2. El rol necesita `bedrock:InvokeModel` sobre el perfil de inferencia de `BEDROCK_MODEL_ID` y el modelo habilitado en la región. Con `ASSISTANT_PROVIDER=disabled` el asistente responde que no está configurado.
+- Cada organización elige en el backoffice el modelo del asistente: el predeterminado de la plataforma, Amazon Bedrock (rol de IAM o clave de API de Bedrock), Anthropic, OpenAI o compatible, o Gemini con su clave. Las claves se guardan cifradas con una llave derivada de `JWT_SECRET`, así que si cambias ese secreto debes volver a cargar las claves.
+- El predeterminado de la plataforma usa Amazon Bedrock (Converse) con el rol de IAM de la EC2. El rol necesita `bedrock:InvokeModel` sobre el perfil de inferencia de `BEDROCK_MODEL_ID` y el modelo habilitado en la región. Con `ASSISTANT_PROVIDER=disabled` el asistente responde que no está configurado.
 - Cada organización tiene su servidor MCP en `<PUBLIC_BASE_URL>/mcp/<slug>`. Los agentes se conectan con OAuth 2.1 (registro dinámico, PKCE) y la cuenta de cada persona: no hay claves ni tokens que copiar. Las instrucciones por agente están en la app, en «Agentes MCP».
 - `PUBLIC_BASE_URL` debe ser la URL pública del frontend (en producción, HTTPS). El frontend reenvía `/mcp`, `/oauth` y `/.well-known` al backend.
 - Todo lo que hace cada persona (web, asistente y MCP) queda en su registro de actividad, visible en la app y en el backoffice.
