@@ -46,9 +46,12 @@ from src.modules.platform_admin.routes.platform_login_router import (
 from src.modules.platform_admin.routes.update_platform_admin_router import (
     router as update_platform_admin_router,
 )
+from src.modules.project.routes.create_project_router import router as create_project_router
 from src.modules.project.routes.get_project_overview_router import (
     router as get_project_overview_router,
 )
+from src.modules.project.routes.list_projects_router import router as list_projects_router
+from src.modules.project.routes.update_project_router import router as update_project_router
 from src.modules.report.routes.get_report_router import router as get_report_router
 from src.modules.seed.routes.reset_seed_router import router as reset_seed_router
 from src.modules.tenant.routes.create_tenant_router import router as create_tenant_router
@@ -91,7 +94,10 @@ api_router.include_router(health_router)
 api_router.include_router(login_router)
 api_router.include_router(get_me_router)
 api_router.include_router(list_tenant_modules_router)
+api_router.include_router(list_projects_router)
+api_router.include_router(create_project_router)
 api_router.include_router(get_project_overview_router)
+api_router.include_router(update_project_router)
 api_router.include_router(list_evidences_router)
 api_router.include_router(create_evidence_router)
 api_router.include_router(read_photo_router)
