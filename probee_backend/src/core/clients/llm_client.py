@@ -34,10 +34,23 @@ class BedrockLlmClient:
     async def converse(self, system: str, messages: list[dict], tools: list[dict], max_tokens: int) -> dict:
         from botocore.exceptions import BotoCoreError, ClientError
 
+        # Si la conversación viene de otro proveedor, se quitan campos que Bedrock no acepta.
+        clean_messages = [
+            {
+                "role": message["role"],
+                "content": [
+                    {"toolUse": {key: block["toolUse"][key] for key in ("toolUseId", "name", "input")}}
+                    if "toolUse" in block
+                    else block
+                    for block in message["content"]
+                ],
+            }
+            for message in messages
+        ]
         request = {
             "modelId": self.model_id,
             "system": [{"text": system}],
-            "messages": messages,
+            "messages": clean_messages,
             # maxTokens explícito: sin él se reserva el máximo del modelo en la cuota.
             "inferenceConfig": {"maxTokens": max_tokens, "temperature": 0.2},
         }
