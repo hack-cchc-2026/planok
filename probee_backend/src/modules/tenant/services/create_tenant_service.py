@@ -37,6 +37,12 @@ class CreateTenantService:
                 enabled_modules=list(request.enabled_modules),
                 created_at=now,
                 assistant_instructions="",
+                llm_provider="platform",
+                llm_model="",
+                llm_region="",
+                llm_base_url="",
+                llm_api_key_encrypted="",
+                llm_api_key_hint="",
             )
         )
 

@@ -18,3 +18,10 @@ class Tenant(BaseModel):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # Instrucciones extra del asistente para esta organización (se configuran en el backoffice).
     assistant_instructions: Mapped[str] = mapped_column(Text, default="")
+    # Modelo del asistente para esta organización. "platform" usa el del servidor.
+    llm_provider: Mapped[str] = mapped_column(String(20), default="platform")
+    llm_model: Mapped[str] = mapped_column(String(120), default="")
+    llm_region: Mapped[str] = mapped_column(String(30), default="")
+    llm_base_url: Mapped[str] = mapped_column(String(300), default="")
+    llm_api_key_encrypted: Mapped[str] = mapped_column(Text, default="")
+    llm_api_key_hint: Mapped[str] = mapped_column(String(8), default="")
