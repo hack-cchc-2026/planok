@@ -128,7 +128,10 @@ def read_gantt_workbook(data: bytes, file_label: str) -> GanttReadSchema | None:
         if not edt and not name:
             continue
         if not edt or not re.match(r"^[0-9A-Za-z]+(\.[0-9A-Za-z]+)*$", edt):
-            warnings.append(f"Fila {number} de la hoja {sheet_name}: «{name or edt}» no tiene EDT válida y se omite.")
+            # Una nota o leyenda al pie (sin fechas ni duración) se ignora sin aviso.
+            has_schedule = any(_cell(row, columns, key) not in (None, "") for key in ("start", "end", "duration"))
+            if has_schedule:
+                warnings.append(f"Fila {number} de la hoja {sheet_name}: «{name or edt}» no tiene EDT válida y se omite.")
             continue
         raw.append((number, row))
 

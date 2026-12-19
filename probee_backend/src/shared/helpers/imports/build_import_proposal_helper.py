@@ -141,10 +141,11 @@ def build_import_proposal(
 
     unmatched = sorted({activity.chapter_code for activity, _, code, kind, _ in rows if budget is not None and code is None and activity.duration_days > 0})
     for code in unmatched:
-        name = gantt_chapter_names.get(code, code)
+        name = gantt_chapter_names.get(code)
+        label = f"El capítulo {code} «{name}»" if name else f"El capítulo {code}"
         warnings.append(ProposalWarningSchema(
             origin=ORIGIN_PROPOSAL,
-            message=f"El capítulo {code} «{name}» de la Gantt no está en el presupuesto: sus actividades quedan de control (peso 0).",
+            message=f"{label} de la Gantt no está en el presupuesto: sus actividades quedan de control (peso 0).",
         ))
 
     payment_counts: dict[str, int] = {}
