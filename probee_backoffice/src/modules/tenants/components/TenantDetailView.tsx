@@ -10,6 +10,7 @@ import type { Tenant, TenantUser } from "@/types/platform";
 import { TenantAccessCard } from "./TenantAccessCard";
 import { TenantActivityCard } from "./TenantActivityCard";
 import { TenantAssistantCard } from "./TenantAssistantCard";
+import { TenantLlmCard } from "./TenantLlmCard";
 import { TenantMcpCard } from "./TenantMcpCard";
 import { TenantSettingsCard } from "./TenantSettingsCard";
 import { TenantUsersCard } from "./TenantUsersCard";
@@ -68,8 +69,9 @@ export function TenantDetailView({ tenantId }: { tenantId: string }) {
               tenant={data.tenant}
               onTenantChange={(tenant: Tenant) => setData({ ...data, tenant })}
             />
-            <TenantMcpCard api={api} tenant={data.tenant} users={data.users} />
+            <TenantLlmCard api={api} tenantId={data.tenant.id} />
           </div>
+          <TenantMcpCard api={api} tenant={data.tenant} users={data.users} />
           <TenantActivityCard api={api} tenantId={data.tenant.id} users={data.users} />
         </>
       )}
