@@ -17,6 +17,7 @@ from src.modules.health.routes.check_health_router import router as health_route
 from src.modules.project.routes.get_project_overview_router import (
     router as get_project_overview_router,
 )
+from src.modules.report.routes.get_report_router import router as get_report_router
 from src.modules.seed.routes.reset_seed_router import router as reset_seed_router
 
 api_router = APIRouter()
@@ -28,4 +29,5 @@ api_router.include_router(create_evidence_router)
 api_router.include_router(read_photo_router)
 api_router.include_router(review_evidence_router)
 api_router.include_router(get_dashboard_router)
+api_router.include_router(get_report_router)
 api_router.include_router(reset_seed_router)
