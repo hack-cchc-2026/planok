@@ -1,0 +1,77 @@
+from src.core.exceptions.not_found_exception import NotFoundException
+from src.modules.evidence.repositories.list_evidences_repository import (
+    ListEvidencesRepository,
+)
+from src.modules.project.repositories.find_project_repository import (
+    FindProjectRepository,
+)
+from src.modules.project.repositories.list_work_items_repository import (
+    ListWorkItemsRepository,
+)
+from src.shared.helpers.project.build_project_schema_helper import build_project_schema
+from src.shared.helpers.rules.calculate_actual_progress_helper import (
+    calculate_actual_progress,
+)
+from src.shared.helpers.rules.calculate_deviation_days_helper import (
+    calculate_deviation_days,
+)
+from src.shared.helpers.rules.calculate_planned_progress_helper import (
+    calculate_planned_progress,
+)
+from src.shared.helpers.rules.calculate_progress_curve_helper import (
+    calculate_progress_curve,
+)
+from src.shared.helpers.rules.calculate_work_item_statuses_helper import (
+    calculate_work_item_statuses,
+)
+from src.shared.helpers.rules.list_late_work_items_helper import list_late_work_items
+from src.shared.helpers.rules.map_current_evidences_helper import map_current_evidences
+from src.shared.schemas.dashboard_schema import DashboardSchema
+from src.shared.schemas.evidence_schema import EvidenceSchema
+from src.shared.schemas.work_item_schema import WorkItemSchema
+
+
+class GetDashboardService:
+    def __init__(
+        self,
+        find_project_repository: FindProjectRepository,
+        list_work_items_repository: ListWorkItemsRepository,
+        list_evidences_repository: ListEvidencesRepository,
+    ):
+        self.find_project_repository = find_project_repository
+        self.list_work_items_repository = list_work_items_repository
+        self.list_evidences_repository = list_evidences_repository
+
+    async def execute(self) -> DashboardSchema:
+        project_model = await self.find_project_repository.execute()
+
+        if project_model is None:
+            raise NotFoundException("No hay un proyecto cargado")
+
+        project = build_project_schema(project_model)
+        today = project.simulated_today
+
+        work_item_models = await self.list_work_items_repository.execute()
+        evidence_models = await self.list_evidences_repository.execute()
+
+        work_items = [WorkItemSchema.model_validate(item) for item in work_item_models]
+        evidences = [EvidenceSchema.model_validate(item) for item in evidence_models]
+
+        statuses = calculate_work_item_statuses(work_items, evidences, today)
+        current_evidences = map_current_evidences(evidences)
+
+        planned_progress = calculate_planned_progress(work_items, today)
+        actual_progress = calculate_actual_progress(work_items, statuses)
+        deviation_days = calculate_deviation_days(
+            work_items, statuses, current_evidences, today
+        )
+
+        return DashboardSchema(
+            actual_progress=actual_progress,
+            planned_progress=planned_progress,
+            deviation_points=actual_progress - planned_progress,
+            deviation_days=round(deviation_days, 1),
+            curve=calculate_progress_curve(work_items, statuses, current_evidences, today),
+            late_work_items=list_late_work_items(work_items, statuses, today),
+            statuses=statuses,
+        )

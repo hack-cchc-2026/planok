@@ -1,0 +1,46 @@
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+
+from src.core.config import settings
+from src.core.exceptions.forbidden_exception import ForbiddenException
+from src.core.exceptions.forbidden_exception_handler import forbidden_exception_handler
+from src.core.exceptions.not_found_exception import NotFoundException
+from src.core.exceptions.not_found_exception_handler import not_found_exception_handler
+from src.core.exceptions.request_validation_exception_handler import (
+    request_validation_exception_handler,
+)
+from src.core.exceptions.unauthorized_exception import UnauthorizedException
+from src.core.exceptions.unauthorized_exception_handler import (
+    unauthorized_exception_handler,
+)
+from src.core.lifespan import lifespan
+from src.router import api_router
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title=settings.app_name,
+        version=settings.app_version,
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    app.add_exception_handler(UnauthorizedException, unauthorized_exception_handler)
+    app.add_exception_handler(ForbiddenException, forbidden_exception_handler)
+    app.add_exception_handler(NotFoundException, not_found_exception_handler)
+    app.add_exception_handler(RequestValidationError, request_validation_exception_handler)
+
+    app.include_router(api_router, prefix=settings.api_prefix)
+
+    return app
+
+
+app = create_app()
