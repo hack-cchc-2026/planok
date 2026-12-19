@@ -1,5 +1,8 @@
 from fastapi import APIRouter
 
+from src.modules.mcp.routes.mcp_connections_router import router as mcp_connections_router
+from src.modules.mcp.routes.mcp_router import router as mcp_router
+from src.modules.oauth.routes.oauth_router import router as oauth_router
 from src.modules.evidence.routes.create_evidence_router import router as create_evidence_router
 from src.modules.evidence.routes.review_evidence_router import router as review_evidence_router
 from src.modules.stored_file.routes.download_file_router import router as download_file_router
@@ -91,6 +94,7 @@ api_router.include_router(review_evidence_router)
 api_router.include_router(upload_document_router)
 api_router.include_router(list_documents_router)
 api_router.include_router(download_file_router)
+api_router.include_router(mcp_connections_router)
 
 # Backoffice de plataforma
 api_router.include_router(platform_login_router)
@@ -109,3 +113,8 @@ api_router.include_router(list_platform_admins_router)
 api_router.include_router(create_platform_admin_router)
 api_router.include_router(update_platform_admin_router)
 api_router.include_router(platform_list_activity_router)
+
+# Rutas públicas fuera del prefijo de la API: OAuth (/.well-known, /oauth) y servidor MCP (/mcp/{slug}).
+public_router = APIRouter()
+public_router.include_router(oauth_router)
+public_router.include_router(mcp_router)

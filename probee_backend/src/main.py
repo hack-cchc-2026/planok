@@ -21,7 +21,7 @@ from src.core.exceptions.unauthorized_exception_handler import (
 )
 from src.core.lifespan import lifespan
 from src.core.middlewares.activity_log_middleware import ActivityLogMiddleware
-from src.router import api_router
+from src.router import api_router, public_router
 
 
 def create_app() -> FastAPI:
@@ -48,6 +48,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RequestValidationError, request_validation_exception_handler)
 
     app.include_router(api_router, prefix=settings.api_prefix)
+    app.include_router(public_router)
 
     return app
 
