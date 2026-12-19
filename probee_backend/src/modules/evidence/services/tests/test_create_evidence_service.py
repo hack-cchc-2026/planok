@@ -143,6 +143,36 @@ class TestCreateEvidenceService:
         create_repository.execute.assert_awaited_once_with(ACTOR.tenant_id, PROJECT_ID, evidence)
 
     @pytest.mark.unit
+    async def test_a_partial_payment_project_keeps_the_progress_percentage(self):
+        service, _, _ = build_service()
+        service.find_project_repository.execute.return_value.payment_mode = "parcial"
+        upload = build_upload([build_uploaded_photo(build_noise_image_bytes(21))]).model_copy(update={"progress_pct": 40})
+
+        evidence = await service.execute(ACTOR, PROJECT_ID, upload)
+
+        assert evidence.progress_pct == 40
+
+    @pytest.mark.unit
+    async def test_a_partial_payment_project_needs_the_progress_percentage(self):
+        service, create_repository, _ = build_service()
+        service.find_project_repository.execute.return_value.payment_mode = "parcial"
+
+        with pytest.raises(BadRequestException) as error:
+            await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(build_noise_image_bytes(21))]))
+
+        assert error.value.field == "progressPct"
+        create_repository.execute.assert_not_awaited()
+
+    @pytest.mark.unit
+    async def test_a_milestone_project_ignores_the_progress_percentage(self):
+        service, _, _ = build_service()
+        upload = build_upload([build_uploaded_photo(build_noise_image_bytes(21))]).model_copy(update={"progress_pct": 40})
+
+        evidence = await service.execute(ACTOR, PROJECT_ID, upload)
+
+        assert evidence.progress_pct is None
+
+    @pytest.mark.unit
     async def test_t7_the_same_photo_in_another_work_item_is_repeated(self):
         content = build_noise_image_bytes(22)
         earlier = datetime.now(timezone.utc) - timedelta(hours=2)

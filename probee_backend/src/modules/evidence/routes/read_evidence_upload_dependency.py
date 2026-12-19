@@ -17,6 +17,7 @@ async def read_evidence_upload(
     comment: str = Form(default="", max_length=MAX_COMMENT_LENGTH),
     photos_meta: str = Form(alias="photosMeta"),
     photos: list[UploadFile] = File(),
+    progress_pct: float | None = Form(default=None, alias="progressPct"),
 ) -> EvidenceUploadSchema:
     """Lee el formulario multipart de una evidencia (lo comparten la ruta por proyecto y la antigua)."""
     parsed_photos_meta = parse_photos_meta(photos_meta)
@@ -38,4 +39,5 @@ async def read_evidence_upload(
         criteria_met=parse_criteria_met(criteria_met),
         comment=comment,
         photos=uploaded_photos,
+        progress_pct=progress_pct,
     )

@@ -10,3 +10,5 @@ class EvidenceUploadSchema(BaseModel):
     criteria_met: list[str]
     comment: str
     photos: list[UploadedPhotoSchema]
+    # Solo en proyectos que se pagan por avance parcial: el % de la partida que se ve ejecutado.
+    progress_pct: float | None = None

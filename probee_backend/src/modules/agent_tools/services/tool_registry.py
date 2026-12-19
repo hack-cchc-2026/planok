@@ -248,6 +248,7 @@ class CreateEvidenceToolInput(ProjectInput):
     comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
     photos: list[PhotoToolInput] = Field(min_length=1, max_length=MAX_PHOTOS_PER_EVIDENCE)
     media: list[MediaToolInput] = Field(default_factory=list, max_length=MAX_MEDIA_PER_EVIDENCE, description="Videos o audios opcionales que respaldan la evidencia")
+    progress_pct: float | None = Field(default=None, alias="progressPct", ge=1, le=100, description="Solo si el proyecto se paga por avance parcial: % de la partida que se ve ejecutado (1 a 100)")
 
 
 class UpdateEvidenceToolInput(ProjectInput):
@@ -547,6 +548,7 @@ async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
             "criteriaMet": args.criteria_met,
             "comment": args.comment,
             "photos": photos,
+            "progressPct": args.progress_pct,
         }
     )
     evidence = await CreateEvidenceFromFilesService(
