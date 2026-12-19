@@ -15,7 +15,8 @@ def describe_contract_warnings(contract: ContractFigures) -> list[str]:
         if not value
     ]
     if missing:
-        warnings.append(f"El contrato no indica {', '.join(missing)}: se calculan en 0 %")
+        verb = "se calcula" if len(missing) == 1 else "se calculan"
+        warnings.append(f"El contrato no indica {', '.join(missing)}: {verb} en 0 %")
     if contract.currency == "UF" and not contract.uf_value:
         warnings.append("El contrato no indica el valor de la UF: el total no se muestra en pesos")
     return warnings

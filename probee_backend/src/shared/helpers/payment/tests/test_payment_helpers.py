@@ -225,7 +225,7 @@ class TestDescribeContractWarnings:
         warnings = describe_contract_warnings(ContractFigures(overhead_pct=13, profit_pct=7, vat_pct=19, currency="UF"))
 
         assert warnings == [
-            "El contrato no indica retención: se calculan en 0 %",
+            "El contrato no indica retención: se calcula en 0 %",
             "El contrato no indica el valor de la UF: el total no se muestra en pesos",
         ]
 
