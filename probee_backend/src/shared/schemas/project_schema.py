@@ -11,4 +11,7 @@ class ProjectSchema(ApiSchema):
     status: ProjectStatus = ProjectStatus.ACTIVE
     # Sin fecha de corte, el proyecto trabaja con la fecha de hoy en Chile (resolve_project_today).
     cutoff_date: date | None = None
+    address: str | None = None
+    start_date: date | None = None
+    end_date: date | None = None
     geofence: GeofenceSchema

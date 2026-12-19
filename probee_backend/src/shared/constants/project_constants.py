@@ -9,3 +9,8 @@ MAX_PROJECT_NAME_LENGTH = 200
 DEFAULT_GEOFENCE_RADIUS_M = 150.0
 PROJECT_NOT_FOUND_MESSAGE = "No se encontró el proyecto"
 NO_ACTIVE_PROJECT_MESSAGE = "No hay un proyecto activo"
+MAX_PROJECT_ADDRESS_LENGTH = 300
+PROJECT_ARCHIVED_EVIDENCE_MESSAGE = (
+    "El proyecto está archivado: no se pueden registrar evidencias ni adjuntarles videos o audios"
+)
+PROJECT_DATES_ORDER_MESSAGE = "La fecha de término no puede ser anterior a la de inicio"

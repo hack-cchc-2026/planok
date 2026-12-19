@@ -12,6 +12,7 @@ from src.modules.project.services.resolve_default_project_service import Resolve
 from src.modules.project.services.update_project_service import UpdateProjectService
 from src.shared.enums.project_status_enum import ProjectStatus
 from src.shared.helpers.project.tests.project_support import build_project_model
+from src.shared.helpers.seed.load_seed_data_helper import load_seed_data
 from src.shared.schemas.project_command_schemas import CreateProjectSchema, UpdateProjectSchema
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 
@@ -58,6 +59,30 @@ class TestCreateProjectService:
         assert len(saved.id) == 36
 
     @pytest.mark.unit
+    async def test_keeps_the_address_and_planned_dates(self):
+        save_project_repository = returning_saved()
+        service = CreateProjectService(save_project_repository)
+
+        project = await service.execute(
+            build_principal(["write"]),
+            CreateProjectSchema.model_validate({"name": "Teatro Norte", "address": " Av. Matta 123 ", "startDate": "2027-01-05", "endDate": "2027-06-30"}),
+            NOW,
+        )
+
+        assert (project.address, project.start_date, project.end_date) == ("Av. Matta 123", date(2027, 1, 5), date(2027, 6, 30))
+
+    @pytest.mark.unit
+    async def test_an_end_date_before_the_start_is_a_bad_request(self):
+        service = CreateProjectService(returning_saved())
+
+        with pytest.raises(BadRequestException):
+            await service.execute(
+                build_principal(["write"]),
+                CreateProjectSchema.model_validate({"name": "Teatro", "startDate": "2027-02-01", "endDate": "2027-01-31"}),
+                NOW,
+            )
+
+    @pytest.mark.unit
     async def test_a_blank_name_is_a_bad_request(self):
         save_project_repository = returning_saved()
 
@@ -92,14 +117,30 @@ class TestUpdateProjectService:
         assert project.status == ProjectStatus.ACTIVE
 
     @pytest.mark.unit
-    async def test_archiving_only_needs_plan_write(self):
+    async def test_archiving_needs_plan_approve(self):
         service, _ = build_update_service(build_project_model(status="activo"))
 
+        with pytest.raises(ForbiddenException):
+            await service.execute(build_principal(["write"]), "p1", UpdateProjectSchema(status=ProjectStatus.ARCHIVED))
         project = await service.execute(
-            build_principal(["write"]), "p1", UpdateProjectSchema(status=ProjectStatus.ARCHIVED)
+            build_principal(["write", "approve"]), "p1", UpdateProjectSchema(status=ProjectStatus.ARCHIVED)
         )
 
         assert project.status == ProjectStatus.ARCHIVED
+
+    @pytest.mark.unit
+    async def test_updates_address_and_dates_and_rejects_an_end_before_the_start(self):
+        service, _ = build_update_service(build_project_model())
+
+        project = await service.execute(
+            build_principal(["write"]),
+            "p1",
+            UpdateProjectSchema.model_validate({"address": "  Av. Matta 123 ", "startDate": "2027-01-05", "endDate": "2027-06-30"}),
+        )
+
+        assert (project.address, project.start_date, project.end_date) == ("Av. Matta 123", date(2027, 1, 5), date(2027, 6, 30))
+        with pytest.raises(BadRequestException):
+            await service.execute(build_principal(["write"]), "p1", UpdateProjectSchema.model_validate({"endDate": "2026-12-31"}))
 
     @pytest.mark.unit
     async def test_only_the_sent_fields_change_and_a_null_cutoff_date_clears_it(self):
@@ -150,15 +191,33 @@ class TestUpdateProjectService:
 
 class TestListAndDefaultProject:
     @pytest.mark.unit
-    async def test_lists_id_name_status_and_cutoff_date(self):
+    async def test_lists_each_project_with_its_progress_and_work_item_count(self):
+        seed = load_seed_data()
         list_projects_repository = AsyncMock()
-        list_projects_repository.execute.return_value = [build_project_model(), build_project_model(id="p2", name="Bodega", status="borrador", cutoff_date=None)]
+        list_projects_repository.execute.return_value = [
+            build_project_model(),
+            build_project_model(id="p2", name="Bodega", status="borrador", cutoff_date=None, address="Ruta 5"),
+        ]
+        list_work_items_repository = AsyncMock()
+        list_work_items_repository.execute.side_effect = lambda tenant_id, project_id: seed.work_items if project_id == "auditorium" else []
+        list_evidences_repository = AsyncMock()
+        list_evidences_repository.execute.side_effect = lambda tenant_id, project_id: seed.evidences if project_id == "auditorium" else []
 
-        projects = await ListProjectsService(list_projects_repository).execute("tenant-1")
+        projects = await ListProjectsService(
+            list_projects_repository, list_work_items_repository, list_evidences_repository
+        ).execute("tenant-1", datetime(2026, 12, 19, 15, 0, tzinfo=timezone.utc))
 
         assert [project.model_dump(by_alias=True, mode="json") for project in projects] == [
-            {"id": "auditorium", "name": "Auditorio (obra simulada)", "status": "activo", "cutoffDate": "2026-12-18"},
-            {"id": "p2", "name": "Bodega", "status": "borrador", "cutoffDate": None},
+            {
+                "id": "auditorium", "name": "Auditorio (obra simulada)", "status": "activo", "cutoffDate": "2026-12-18",
+                "address": None, "startDate": None, "endDate": None, "today": "2026-12-18",
+                "workItemCount": 15, "actualProgress": 27.0, "plannedProgress": 59.0,
+            },
+            {
+                "id": "p2", "name": "Bodega", "status": "borrador", "cutoffDate": None,
+                "address": "Ruta 5", "startDate": None, "endDate": None, "today": "2026-12-19",
+                "workItemCount": 0, "actualProgress": 0.0, "plannedProgress": 0.0,
+            },
         ]
 
     @pytest.mark.unit

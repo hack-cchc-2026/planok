@@ -19,6 +19,9 @@ class Project(BaseModel):
     status: Mapped[str] = mapped_column(String(20), default=ProjectStatus.DRAFT.value)
     # Fecha de corte opcional: sin ella, el proyecto trabaja con la fecha de hoy en Chile.
     cutoff_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    address: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     geofence_lat: Mapped[float] = mapped_column(Float)
     geofence_lon: Mapped[float] = mapped_column(Float)
     geofence_radius_m: Mapped[float] = mapped_column(Float)

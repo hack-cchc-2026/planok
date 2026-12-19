@@ -90,6 +90,8 @@ def build_app(session_factory: async_sessionmaker[AsyncSession], principal: Tena
 
     app.dependency_overrides[get_session] = override_session
     app.dependency_overrides[get_current_tenant_user] = lambda: principal
+    # Sin lifespan: el almacenamiento no se usa en estas pruebas (no llegan a guardar fotos).
+    app.state.storage_client = None
     return app
 
 
@@ -253,7 +255,7 @@ class TestDeprecatedRoutes:
     @pytest.mark.e2e
     async def test_old_routes_are_404_when_the_tenant_has_no_active_project(self, two_projects):
         principal = principal_for("mandante", "Ana", tenant_id=OTHER_TENANT_ID)
-        await call(two_projects, "PATCH", f"/projects/{OTHER_TENANT_PROJECT_ID}", plan_manager("write").model_copy(update={"tenant_id": OTHER_TENANT_ID}), json={"status": "archivado"})
+        await call(two_projects, "PATCH", f"/projects/{OTHER_TENANT_PROJECT_ID}", plan_manager("write", "approve").model_copy(update={"tenant_id": OTHER_TENANT_ID}), json={"status": "archivado"})
 
         response = await call(two_projects, "GET", "/dashboard", principal)
 
@@ -297,3 +299,61 @@ class TestProjectLifecycle:
         overview = (await call(two_projects, "GET", "/projects/current")).json()
 
         assert overview["project"]["id"] == SEED_PROJECT_ID
+
+
+class TestProjectCards:
+    @pytest.mark.e2e
+    async def test_the_list_brings_progress_and_work_item_count_for_the_cards(self, two_projects):
+        response = await call(two_projects, "GET", "/projects")
+
+        seed_card = response.json()[0]
+        assert {key: seed_card[key] for key in ("workItemCount", "actualProgress", "plannedProgress", "today")} == {
+            "workItemCount": 15,
+            "actualProgress": 27.0,
+            "plannedProgress": 59.0,
+            "today": "2026-12-18",
+        }
+
+    @pytest.mark.e2e
+    async def test_a_new_project_keeps_its_address_and_dates(self, two_projects):
+        created = await call(
+            two_projects,
+            "POST",
+            "/projects",
+            plan_manager("write"),
+            json={"name": "Teatro Norte", "address": "Av. Matta 123", "startDate": "2027-01-05", "endDate": "2027-06-30"},
+        )
+        cards = (await call(two_projects, "GET", "/projects")).json()
+
+        new_card = next(card for card in cards if card["id"] == created.json()["id"])
+        assert (new_card["status"], new_card["address"], new_card["startDate"], new_card["endDate"]) == (
+            "borrador", "Av. Matta 123", "2027-01-05", "2027-06-30"
+        )
+        assert (new_card["workItemCount"], new_card["actualProgress"]) == (0, 0.0)
+
+
+class TestArchivedProject:
+    @pytest.mark.e2e
+    async def test_an_archived_project_does_not_take_new_evidences(self, two_projects):
+        archived = await call(
+            two_projects, "PATCH", f"/projects/{SECOND_PROJECT_ID}", plan_manager("write", "approve"), json={"status": "archivado"}
+        )
+
+        response = await call(
+            two_projects,
+            "POST",
+            f"/projects/{SECOND_PROJECT_ID}/evidences",
+            principal_for("auditor", "Nico"),
+            data={
+                "workItemId": "P04",
+                "result": "cumple",
+                "criteriaMet": "[]",
+                "comment": "",
+                "photosMeta": '[{"hash": "aa", "lat": -33.4, "lon": -70.5, "capturedAt": "2026-12-18T10:00:00.000Z"}]',
+            },
+            files=[("photos", ("a.jpg", b"bytes", "image/jpeg"))],
+        )
+
+        assert archived.status_code == 200
+        assert response.status_code == 409
+        assert "archivado" in response.json()["error"]
