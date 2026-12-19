@@ -12,6 +12,7 @@ from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.schemas.project_command_schemas import UpdateProjectSchema
 from src.shared.schemas.project_schema import ProjectSchema
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
+from src.shared.helpers.project.hide_contract_amounts_helper import contract_for
 
 router = APIRouter(tags=["project"])
 
@@ -28,8 +29,9 @@ async def update_project(
     principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.WRITE)),
     session: AsyncSession = Depends(get_session),
 ) -> ProjectSchema:
-    return await UpdateProjectService(
+    project = await UpdateProjectService(
         FindProjectRepository(session),
         SaveProjectRepository(session),
         ListPaymentStatementsRepository(session),
     ).execute(principal, project_id, request)
+    return contract_for(project, principal)
