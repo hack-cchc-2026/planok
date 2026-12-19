@@ -286,6 +286,30 @@ Los dos repositorios se instalan en una instancia EC2 y cada uno se levanta con 
 - Las fotos van a un bucket S3 real con rol de IAM de la instancia, sin llaves en el `.env`.
 - El subdominio vive en Route 53 con un registro A hacia una IP elástica.
 
+### Cómo desplegar a la demo
+Servidor: EC2 Ubuntu en `18.207.124.240`, usuario `ubuntu`, llave `~/.ssh/dde-probee-stg.pem` (la llave no está en el repo; hay que pedirla al equipo). Se despliega siempre desde `main`, ya mergeado y subido.
+
+```bash
+git checkout main && git pull
+scripts/deploy.sh                       # usa los valores de arriba
+DEPLOY_PEM=/otra/ruta.pem scripts/deploy.sh   # si la llave está en otra ruta
+```
+
+El script despliega el commit actual (`HEAD`, sin cambios sin commitear) y hace lo siguiente:
+
+1. Respalda en el servidor los tres `.env` y la base de datos (`pg_dump`) en `~/backups/<fecha-hora>/`.
+2. Copia el código exportado de git a `~/probee/` con `rsync --delete`. No toca los `.env`, `storage/` ni `logs/` del servidor, que no están en git.
+3. Reconstruye y levanta `probee_backend`, `probee_frontend` y `probee_backoffice` con `docker compose --env-file .env -f docker/docker-compose.yml up -d --build`. El backend aplica las migraciones de Alembic al arrancar.
+4. Espera a que los contenedores queden `healthy` y falla si alguno no lo está.
+
+Notas:
+- En el servidor no hay repositorio git: `~/probee/` es solo una copia del código.
+- Los `.env` de producción viven solo en el servidor. Si se agrega una variable nueva, hay que añadirla ahí a mano antes de desplegar.
+- Los tres compose comparten el nombre de proyecto `probee`, por eso Compose avisa de «orphan containers». Es normal: nunca uses `--remove-orphans`, porque borraría los otros servicios.
+- Para volver atrás: despliega el commit anterior (`git checkout <commit> && scripts/deploy.sh`). Si hubo una migración, restaura además `db.dump` con `pg_restore` desde el respaldo.
+- El backoffice solo escucha en `127.0.0.1`: se entra con `ssh -i ~/.ssh/dde-probee-stg.pem -L 3020:127.0.0.1:3020 ubuntu@18.207.124.240`.
+- Verificación rápida: `https://18-207-124-240.sslip.io` debe responder 200 y `docker ps` en el servidor debe mostrar todo `healthy`.
+
 ## Accesibilidad y diseño
 
 - Mobile first desde 360 px, texto de 16 px o más y botones de 48 px o más.
