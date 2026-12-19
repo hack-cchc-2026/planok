@@ -1,7 +1,14 @@
+"use client";
+
+import { useState } from "react";
+
 import { Card, CardHeader } from "@/shared/ui";
 import type { ProjectOverview, WorkItemStatus } from "@/types";
 
+import type { PlanDimension } from "../lib";
 import { FloorPlanCanvas } from "./FloorPlanCanvas";
+import { FloorPlanCanvas3D } from "./FloorPlanCanvas3D";
+import { PlanDimensionToggle } from "./plan-toolbar/PlanDimensionToggle";
 
 interface PlanMapViewProps {
   overview: ProjectOverview;
@@ -22,25 +29,32 @@ export function PlanMapView({
   onSelectZone,
   onSelectWorkItem,
 }: PlanMapViewProps) {
+  const [dimension, setDimension] = useState<PlanDimension>("flat");
+
+  const canvasProps = {
+    zones: overview.zones,
+    workItems: overview.workItems,
+    statuses,
+    selectedZoneId,
+    selectedWorkItemId,
+    visibleWorkItemIds,
+    onSelectZone,
+    onSelectWorkItem,
+  };
+
   return (
     <div className="flex min-w-0 flex-col pb-6">
       <Card className="min-w-0">
         <CardHeader
           title="Planta general"
           description={`${overview.workItems.length} partidas en ${overview.zones.length} recintos`}
+          action={<PlanDimensionToggle dimension={dimension} onChange={setDimension} />}
         />
 
         <div className="min-w-0 p-3 pt-2 md:p-4 md:pt-2">
-          <FloorPlanCanvas
-            zones={overview.zones}
-            workItems={overview.workItems}
-            statuses={statuses}
-            selectedZoneId={selectedZoneId}
-            selectedWorkItemId={selectedWorkItemId}
-            visibleWorkItemIds={visibleWorkItemIds}
-            onSelectZone={onSelectZone}
-            onSelectWorkItem={onSelectWorkItem}
-          />
+          {dimension === "flat"
+            ? <FloorPlanCanvas {...canvasProps} />
+            : <FloorPlanCanvas3D {...canvasProps} />}
         </div>
       </Card>
     </div>

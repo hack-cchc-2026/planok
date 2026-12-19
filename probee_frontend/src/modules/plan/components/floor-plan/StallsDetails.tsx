@@ -1,74 +1,57 @@
 import type { FloorPlan } from "@/types";
 
+import { buildSeatLayout, SEAT_HEIGHT, SEAT_WIDTH } from "../../lib";
+
 interface StallsDetailsProps {
   rect: FloorPlan;
 }
 
-const ROW_LABELS = ["A", "B", "C", "D", "E", "F"] as const;
-const SEAT_BLOCKS = [7, 8, 7] as const;
-const SEAT_WIDTH = 20;
-const SEAT_GAP = 5;
-const AISLE_WIDTH = 52;
-const ROW_SPACING = 36;
-const ARC_DEPTH = 16;
+const LUMINAIRE_COUNT = 8;
 
 export function StallsDetails({ rect }: StallsDetailsProps) {
   const { left, top, width, height } = rect;
   const right = left + width;
-  const centerX = left + width / 2;
-
-  const blockWidths = SEAT_BLOCKS.map((count) => count * (SEAT_WIDTH + SEAT_GAP) - SEAT_GAP);
-  const totalWidth = blockWidths.reduce((sum, blockWidth) => sum + blockWidth, 0) + AISLE_WIDTH * 2;
-  const startX = centerX - totalWidth / 2;
-  const firstRowY = top + 66;
-
-  const blockStarts = [
-    startX,
-    startX + blockWidths[0]! + AISLE_WIDTH,
-    startX + blockWidths[0]! + blockWidths[1]! + AISLE_WIDTH * 2,
-  ];
+  const layout = buildSeatLayout(rect);
+  const [firstAisleX = 0, secondAisleX = 0] = layout.aisleLineXs;
 
   return (
     <g>
       <rect x={left} y={top} width={width} height={height} fill="url(#plan-carpet)" />
 
-      <path d={`M${blockStarts[0]! + blockWidths[0]! + 8} ${firstRowY - 18}v${ROW_SPACING * 6 + 4}M${blockStarts[1]! + blockWidths[1]! + 8} ${firstRowY - 18}v${ROW_SPACING * 6 + 4}`} stroke="#c7d2ea" strokeWidth={2} strokeDasharray="3 6" />
+      <path
+        d={`M${firstAisleX} ${layout.aisleLineTop}v${layout.aisleLineHeight}M${secondAisleX} ${layout.aisleLineTop}v${layout.aisleLineHeight}`}
+        stroke="#c7d2ea"
+        strokeWidth={2}
+        strokeDasharray="3 6"
+      />
 
-      {ROW_LABELS.map((rowLabel, rowIndex) => (
-        <g key={rowLabel}>
-          <text x={startX - 28} y={firstRowY + rowIndex * ROW_SPACING + 14} fontSize={14} fontWeight={600} fill="#64748b" textAnchor="middle">
-            {rowLabel}
+      {layout.rowLabels.map((row) => (
+        <g key={row.label}>
+          <text x={layout.leftLabelX} y={row.y} fontSize={14} fontWeight={600} fill="#64748b" textAnchor="middle">
+            {row.label}
           </text>
-          <text x={startX + totalWidth + 28} y={firstRowY + rowIndex * ROW_SPACING + 14} fontSize={14} fontWeight={600} fill="#64748b" textAnchor="middle">
-            {rowLabel}
+          <text x={layout.rightLabelX} y={row.y} fontSize={14} fontWeight={600} fill="#64748b" textAnchor="middle">
+            {row.label}
           </text>
-
-          {SEAT_BLOCKS.map((seatCount, blockIndex) =>
-            Array.from({ length: seatCount }, (_, seatIndex) => {
-              const seatX = blockStarts[blockIndex]! + seatIndex * (SEAT_WIDTH + SEAT_GAP);
-              const distanceFromCenter = (seatX + SEAT_WIDTH / 2 - centerX) / (totalWidth / 2);
-              const seatY = firstRowY + rowIndex * ROW_SPACING + ARC_DEPTH * distanceFromCenter ** 2;
-
-              return (
-                <rect
-                  key={`${blockIndex}-${seatIndex}`}
-                  x={seatX}
-                  y={seatY}
-                  width={SEAT_WIDTH}
-                  height={18}
-                  rx={5}
-                  fill="#cbd5f1"
-                  stroke="#8da0cf"
-                  strokeWidth={1.2}
-                />
-              );
-            }),
-          )}
         </g>
       ))}
 
-      {Array.from({ length: 8 }, (_, index) => {
-        const lightX = left + 70 + index * ((width - 140 - 54) / 7);
+      {layout.seats.map((seat) => (
+        <rect
+          key={`${seat.x}-${seat.y}`}
+          x={seat.x}
+          y={seat.y}
+          width={SEAT_WIDTH}
+          height={SEAT_HEIGHT}
+          rx={5}
+          fill="#cbd5f1"
+          stroke="#8da0cf"
+          strokeWidth={1.2}
+        />
+      ))}
+
+      {Array.from({ length: LUMINAIRE_COUNT }, (_, index) => {
+        const lightX = left + 70 + index * ((width - 140 - 54) / (LUMINAIRE_COUNT - 1));
 
         return (
           <rect key={lightX} x={lightX} y={top + 16} width={54} height={9} rx={4.5} fill="#fffbe6" stroke="#b45309" strokeWidth={1.4} strokeDasharray="4 3" />

@@ -2,6 +2,8 @@ import type { WorkItemStatus } from "@/types";
 
 export type PlanViewMode = "plan" | "kanban";
 
+export type PlanDimension = "flat" | "3d";
+
 export type PlanSortField = "planned" | "weight" | "name";
 
 export interface PlanSort {
