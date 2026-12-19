@@ -77,8 +77,6 @@ export function AppShell({ children }: AppShellProps) {
         onSearchClick={() => setIsPaletteOpen(true)}
       />
 
-      <SecondarySidebarSlot />
-
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar
           crumbs={crumbs}
@@ -89,9 +87,13 @@ export function AppShell({ children }: AppShellProps) {
           onSearchClick={() => setIsPaletteOpen(true)}
         />
 
-        <main className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto overflow-x-hidden pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
-          {children}
-        </main>
+        <div className="flex min-h-0 flex-1">
+          <SecondarySidebarSlot />
+
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+            {children}
+          </main>
+        </div>
       </div>
 
       <BottomNav items={navigationItems} activeIndex={activeIndex} />

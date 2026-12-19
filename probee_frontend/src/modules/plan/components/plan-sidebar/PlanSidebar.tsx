@@ -1,6 +1,6 @@
 "use client";
 
-import { Layers, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { SearchIcon, SidebarToggleIcon } from "@/shared/ui/icons";
@@ -66,14 +66,7 @@ export function PlanSidebar({
       aria-label="Planos del proyecto"
       className="flex h-full w-[21rem] shrink-0 flex-col gap-4 border-r border-line/[0.08] bg-panel/80 px-3 backdrop-blur-sm"
     >
-      <div className="flex min-h-[57px] items-center gap-2.5 pt-3 pb-2">
-        <span
-          aria-hidden
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-button"
-        >
-          <Layers className="h-5 w-5" />
-        </span>
-
+      <div className="flex min-h-[57px] items-center gap-2.5 pb-2 pl-1 pt-3">
         <span className="flex-1 truncate text-base font-bold tracking-tight text-content-strong">
           Planos
         </span>
