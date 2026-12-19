@@ -1,0 +1,21 @@
+from src.shared.helpers.payment.calculate_payment_statement_totals_helper import ContractFigures
+
+
+def describe_contract_warnings(contract: ContractFigures) -> list[str]:
+    """Avisos por datos del contrato que faltan (cuentan como 0 en los totales)."""
+    warnings: list[str] = []
+    missing = [
+        label
+        for label, value in (
+            ("gastos generales", contract.overhead_pct),
+            ("utilidades", contract.profit_pct),
+            ("retención", contract.retention_pct),
+            ("IVA", contract.vat_pct),
+        )
+        if not value
+    ]
+    if missing:
+        warnings.append(f"El contrato no indica {', '.join(missing)}: se calculan en 0 %")
+    if contract.currency == "UF" and not contract.uf_value:
+        warnings.append("El contrato no indica el valor de la UF: el total no se muestra en pesos")
+    return warnings

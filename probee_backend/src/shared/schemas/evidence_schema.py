@@ -25,3 +25,5 @@ class EvidenceSchema(ApiSchema):
     reviewed_by: str | None = None
     reviewed_at: datetime | None = None
     rejection_reason: str | None = None
+    # Solo en proyectos que se pagan por avance parcial.
+    progress_pct: float | None = None
