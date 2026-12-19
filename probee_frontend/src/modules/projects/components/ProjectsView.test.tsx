@@ -98,6 +98,15 @@ describe("ProjectsView", () => {
     expect(push).toHaveBeenCalledWith("/plan");
   });
 
+  it("loads documents only into drafts, from their card", () => {
+    renderView();
+
+    expect(screen.queryByRole("button", { name: "Cargar documentos de Auditorio" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cargar documentos de Teatro Norte" }));
+
+    expect(push).toHaveBeenCalledWith("/projects/import?project=north");
+  });
+
   it("activates a draft with plan:approve", async () => {
     const value = renderView();
 
@@ -133,6 +142,7 @@ describe("ProjectsView", () => {
     expect(screen.queryByRole("button", { name: /^Editar/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Activar/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Archivar/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Cargar documentos/ })).toBeNull();
     expect(screen.getAllByRole("button", { name: /^Abrir/ })).toHaveLength(2);
   });
 

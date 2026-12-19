@@ -1,0 +1,97 @@
+"use client";
+
+import { FileSpreadsheet, FileText, Loader2, Upload } from "lucide-react";
+import { useState } from "react";
+
+import { Button, Card } from "@/shared/ui";
+import type { ProjectDocumentType, ProjectDocumentUpload } from "@/types";
+
+import { LABEL_CLASS } from "./styles";
+
+interface Slot {
+  docType: ProjectDocumentType;
+  label: string;
+  hint: string;
+  accept: string;
+  icon: typeof FileText;
+}
+
+export const UPLOAD_SLOTS: Slot[] = [
+  {
+    docType: "ficha",
+    label: "Ficha del proyecto",
+    hint: "PDF con mandante, constructora, modalidad, retención, montos y fechas. La lee el asistente de la organización.",
+    accept: "application/pdf,.pdf",
+    icon: FileText,
+  },
+  {
+    docType: "presupuesto",
+    label: "Presupuesto",
+    hint: "Excel con las columnas Ítem, Descripción, Unidad, Cantidad, P.U. y Total.",
+    accept: ".xlsx",
+    icon: FileSpreadsheet,
+  },
+  {
+    docType: "gantt",
+    label: "Carta Gantt",
+    hint: "Excel con la hoja Programa: EDT, Actividad, Duración, Inicio, Fin y % al corte.",
+    accept: ".xlsx",
+    icon: FileSpreadsheet,
+  },
+];
+
+interface UploadStepProps {
+  isBusy: boolean;
+  /** Con archivos los sube y luego lee la propuesta; sin archivos usa los que ya estaban cargados. */
+  onContinue: (uploads: ProjectDocumentUpload[]) => void;
+}
+
+export function UploadStep({ isBusy, onContinue }: UploadStepProps) {
+  const [files, setFiles] = useState<Partial<Record<ProjectDocumentType, File>>>({});
+  const uploads: ProjectDocumentUpload[] = UPLOAD_SLOTS.flatMap(({ docType }) => {
+    const file = files[docType];
+    return file ? [{ file, docType }] : [];
+  });
+
+  return (
+    <Card className="flex flex-col gap-5 p-5">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold text-content-strong">1. Sube los documentos</h2>
+        <p className="text-sm text-content-muted">
+          El presupuesto y la Gantt se leen sin modelo. Si ya los subiste antes, puedes continuar sin elegir archivos:
+          se usa el último de cada tipo.
+        </p>
+      </div>
+
+      <ul className="grid gap-4 md:grid-cols-3">
+        {UPLOAD_SLOTS.map(({ docType, label, hint, accept, icon: Icon }) => (
+          <li key={docType} className="flex flex-col gap-2 rounded-xl border border-line/10 bg-canvas p-4">
+            <label htmlFor={`upload-${docType}`} className={`${LABEL_CLASS} flex items-center gap-2`}>
+              <Icon className="h-5 w-5 text-brand-600" aria-hidden />
+              {label}
+            </label>
+            <p className="text-sm text-content-muted">{hint}</p>
+            <input
+              id={`upload-${docType}`}
+              type="file"
+              accept={accept}
+              disabled={isBusy}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                setFiles((current) => ({ ...current, [docType]: file }));
+              }}
+              className="text-sm"
+            />
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex justify-end">
+        <Button disabled={isBusy} onClick={() => onContinue(uploads)}>
+          {isBusy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Upload className="h-5 w-5" aria-hidden />}
+          {isBusy ? "Leyendo documentos…" : uploads.length > 0 ? "Subir y leer documentos" : "Continuar con los ya cargados"}
+        </Button>
+      </div>
+    </Card>
+  );
+}

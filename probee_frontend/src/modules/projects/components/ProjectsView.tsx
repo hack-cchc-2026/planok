@@ -101,6 +101,7 @@ export function ProjectsView() {
                     canChangeStatus={canChangeProjectStatus}
                     onOpen={() => open(project.id)}
                     onEdit={() => setEditingProject(project)}
+                    onImport={() => router.push(`/projects/import?project=${encodeURIComponent(project.id)}`)}
                     onChangeStatus={(status) => changeStatus(project, status)}
                   />
                 </li>

@@ -1,4 +1,4 @@
-import { Archive, CalendarDays, CheckCircle2, MapPin, Pencil } from "lucide-react";
+import { Archive, CalendarDays, CheckCircle2, FileUp, MapPin, Pencil } from "lucide-react";
 
 import { formatDecimal, formatLongDate } from "@/shared/lib/format";
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_TONES } from "@/shared/lib/project-selection";
@@ -7,7 +7,7 @@ import { Badge, Button, Card, ProgressBar } from "@/shared/ui";
 import type { ProjectCard as ProjectCardData, ProjectStatus } from "@/types";
 
 export const EMPTY_PROJECT_MESSAGE
-  = "Este proyecto aún no tiene planos ni partidas. Los cargarás en el próximo paso (documentos y planos).";
+  = "Este proyecto aún no tiene partidas. Cárgalas desde su presupuesto y su Carta Gantt con \"Cargar documentos\".";
 
 interface ProjectCardProps {
   project: ProjectCardData;
@@ -17,6 +17,7 @@ interface ProjectCardProps {
   canChangeStatus: boolean;
   onOpen: () => void;
   onEdit: () => void;
+  onImport: () => void;
   onChangeStatus: (status: ProjectStatus) => void;
 }
 
@@ -32,6 +33,7 @@ export function ProjectCard({
   canChangeStatus,
   onOpen,
   onEdit,
+  onImport,
   onChangeStatus,
 }: ProjectCardProps) {
   const hasWorkItems = project.workItemCount > 0;
@@ -115,6 +117,12 @@ export function ProjectCard({
           <Button size="sm" variant="secondary" disabled={isBusy} onClick={onEdit} aria-label={`Editar ${project.name}`}>
             <Pencil className="h-4 w-4" aria-hidden />
             Editar
+          </Button>
+        )}
+        {canEdit && project.status === "borrador" && (
+          <Button size="sm" variant="secondary" disabled={isBusy} onClick={onImport} aria-label={`Cargar documentos de ${project.name}`}>
+            <FileUp className="h-4 w-4" aria-hidden />
+            Cargar documentos
           </Button>
         )}
         {canChangeStatus && project.status !== "activo" && (
