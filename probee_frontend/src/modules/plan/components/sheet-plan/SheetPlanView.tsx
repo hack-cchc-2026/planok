@@ -3,6 +3,7 @@
 import { Layers, Minus, Pencil, PencilRuler, Plus, Trash2, Upload, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { ProposeCriteriaButton } from "@/modules/criteria/components";
 import { useDataSource } from "@/shared/lib/data-source";
 import { cn } from "@/shared/lib/utils";
 import { formatLevel } from "@/shared/lib/work-item-filters";
@@ -157,6 +158,7 @@ export function SheetPlanView({
               <Layers className="h-4 w-4" aria-hidden />
               Agregar capa
             </Button>
+            {sheet.layers.length > 0 && <ProposeCriteriaButton sheetId={sheet.id} />}
             <Button variant="secondary" size="sm" onClick={() => setEditingSheetId(sheet.id)}>
               <PencilRuler className="h-4 w-4" aria-hidden />
               Editar recintos
