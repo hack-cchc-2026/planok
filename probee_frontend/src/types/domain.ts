@@ -134,3 +134,9 @@ export interface EvidenceDraft {
   comment: string;
   photos: PreparedPhoto[];
 }
+
+export interface EvidenceReviewRequest {
+  evidenceId: string;
+  status: EvidenceStatus;
+  rejectionReason?: string;
+}
