@@ -112,6 +112,9 @@ export interface EvidenceMedia {
   sha256: string;
   addedBy: string;
   addedAt: string;
+  lat?: number | null;
+  lon?: number | null;
+  capturedAt?: string | null;
 }
 
 export interface Evidence {

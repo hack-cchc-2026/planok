@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import datetime
 
 from src.core.exceptions.bad_request_exception import BadRequestException
@@ -24,6 +25,23 @@ from src.shared.helpers.files.resolve_photo_urls_helper import FILE_URL_PREFIX
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 
 
+@dataclass
+class MediaAttachment:
+    """Un archivo por adjuntar y, si la persona la entrega, su ubicación y fecha (mandan sobre las del archivo)."""
+
+    file_id: str
+    lat: float | None = None
+    lon: float | None = None
+    captured_at: datetime | None = None
+
+
+def _metadata_moment(value: object) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(value)) if value else None
+    except ValueError:
+        return None
+
+
 class AttachEvidenceMediaService:
     """Agrega videos o audios ya guardados a una evidencia pendiente.
 
@@ -44,7 +62,7 @@ class AttachEvidenceMediaService:
         self,
         actor: TenantPrincipalSchema,
         evidence_id: str,
-        file_ids: list[str],
+        attachments: list[MediaAttachment],
         now: datetime,
     ) -> Evidence:
         evidence = await self.find_evidence_by_id_repository.execute(actor.tenant_id, evidence_id)
@@ -54,16 +72,16 @@ class AttachEvidenceMediaService:
             raise ConflictException("Solo se pueden agregar videos o audios a una evidencia pendiente de revisión")
         if evidence.auditor != actor.name and not actor.has_permission(Module.REVIEW, PermissionAction.APPROVE):
             raise ForbiddenException("Solo quien registró la evidencia o quien puede revisar puede agregarle archivos")
-        if not file_ids:
+        if not attachments:
             raise BadRequestException("Indica al menos un video o audio", "media")
-        unique_ids = list(dict.fromkeys(file_ids))
-        if len(evidence.media) + len(unique_ids) > MAX_MEDIA_PER_EVIDENCE:
+        unique = list({attachment.file_id: attachment for attachment in attachments}.values())
+        if len(evidence.media) + len(unique) > MAX_MEDIA_PER_EVIDENCE:
             raise BadRequestException(f"Una evidencia admite hasta {MAX_MEDIA_PER_EVIDENCE} videos o audios", "media")
 
         attached_hashes = {item.sha256 for item in evidence.media}
         items: list[EvidenceMedia] = []
-        for position, file_id in enumerate(unique_ids, start=len(evidence.media)):
-            stored_file = await self.find_stored_file_repository.execute(actor.tenant_id, file_id)
+        for position, attachment in enumerate(unique, start=len(evidence.media)):
+            stored_file = await self.find_stored_file_repository.execute(actor.tenant_id, attachment.file_id)
             if (
                 stored_file is None
                 or stored_file.category != FileCategory.EVIDENCE_MEDIA.value
@@ -73,6 +91,9 @@ class AttachEvidenceMediaService:
             if stored_file.sha256 in attached_hashes:
                 raise BadRequestException(f"«{stored_file.filename}» ya está adjunto a esta evidencia", "media")
             attached_hashes.add(stored_file.sha256)
+            file_metadata = (stored_file.summary or {}).get("metadata") or {}
+            has_input_position = attachment.lat is not None and attachment.lon is not None
+            use_file_position = not has_input_position and "lat" in file_metadata and "lon" in file_metadata
             items.append(
                 EvidenceMedia(
                     tenant_id=actor.tenant_id,
@@ -86,6 +107,9 @@ class AttachEvidenceMediaService:
                     sha256=stored_file.sha256,
                     added_by=actor.name,
                     added_at=now,
+                    lat=file_metadata["lat"] if use_file_position else attachment.lat,
+                    lon=file_metadata["lon"] if use_file_position else attachment.lon,
+                    captured_at=attachment.captured_at or _metadata_moment(file_metadata.get("capturedAt")),
                 )
             )
         return await self.add_evidence_media_repository.execute(evidence, items)

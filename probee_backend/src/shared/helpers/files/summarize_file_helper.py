@@ -5,6 +5,7 @@ from PIL import Image
 
 from src.shared.constants.file_constants import MEDIA_KINDS, VIDEO_KINDS
 from src.shared.enums.file_kind_enum import FileKind
+from src.shared.helpers.files.extract_media_metadata_helper import extract_media_metadata
 
 DWG_VERSIONS = {
     "AC1009": "AutoCAD R11/R12",
@@ -72,14 +73,17 @@ def summarize_file(kind: FileKind, data: bytes) -> dict:
         }
     if kind == FileKind.PDF:
         return {"format": "PDF", "pages": len(_PDF_PAGE.findall(data)) or None}
+    # "metadata" trae la ubicación GPS y la fecha de captura si el archivo las incluye.
+    metadata = extract_media_metadata(kind, data)
     if kind in MEDIA_KINDS:
         return {
             "format": kind.value.upper(),
             "mediaType": "video" if kind in VIDEO_KINDS else "audio",
             "sizeBytes": len(data),
+            "metadata": metadata,
         }
     try:
         with Image.open(io.BytesIO(data)) as image:
-            return {"format": kind.value.upper(), "width": image.width, "height": image.height}
+            return {"format": kind.value.upper(), "width": image.width, "height": image.height, "metadata": metadata}
     except Exception:
-        return {"format": kind.value.upper()}
+        return {"format": kind.value.upper(), "metadata": metadata}
