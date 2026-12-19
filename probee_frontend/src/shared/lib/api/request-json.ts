@@ -25,7 +25,8 @@ export async function requestJson<T>(path: string, options: RequestOptions = {})
 
   if (token)
     headers[AUTHORIZATION_HEADER] = `Bearer ${token}`;
-  if (body !== undefined)
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isFormData)
     headers["content-type"] = "application/json";
 
   let response: Response;
@@ -33,7 +34,7 @@ export async function requestJson<T>(path: string, options: RequestOptions = {})
     response = await fetch(path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
       cache: "no-store",
     });
   } catch {

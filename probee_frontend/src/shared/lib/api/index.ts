@@ -5,3 +5,4 @@ export {
 } from "./api-error-messages";
 export { HTTP_STATUS } from "./http-status";
 export { AUTHORIZATION_HEADER, requestJson, type RequestOptions } from "./request-json";
+export { useApi } from "./use-api";
