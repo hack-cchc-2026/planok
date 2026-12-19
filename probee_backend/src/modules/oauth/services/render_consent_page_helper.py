@@ -5,22 +5,22 @@ from src.shared.helpers.oauth.oauth_helpers import is_loopback_redirect, redirec
 
 STYLE = """
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-background:#f1f4f9;font-family:Inter,system-ui,-apple-system,sans-serif;color:#33415b;padding:24px}
+background:#f6f4ef;font-family:Inter,system-ui,-apple-system,sans-serif;color:#33415b;padding:24px}
 main{width:100%;max-width:420px;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:16px;
-box-shadow:0 16px 40px -16px rgba(30,58,138,.28);padding:28px}
+box-shadow:0 16px 40px -16px rgba(15,23,42,.18);padding:28px}
 h1{font-size:20px;color:#0f172a;margin:0 0 4px}p{font-size:14px;line-height:1.5;margin:0 0 12px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;color:#0f172a;margin-bottom:20px}
-.logo{width:32px;height:32px;border-radius:9px;background:#1d4ed8}
-.box{background:#f1f4f9;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:14px}
+.logo{width:32px;height:32px;border-radius:9px;background:#F26B1D url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='m9.5 18.8 5.6 5.6L26.8 11.6' fill='none' stroke='%23fff' stroke-width='4.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+.box{background:#f6f4ef;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:14px}
 .box b{color:#0f172a}ul{margin:6px 0 0;padding-left:18px}li{margin:4px 0}
 .warn{background:#fffbeb;color:#78350f;border:1px solid #fcd34d}
 .err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
 label{display:block;font-size:14px;font-weight:500;color:#0f172a;margin:14px 0 6px}
 input{width:100%;min-height:44px;border:1px solid rgba(15,23,42,.2);border-radius:12px;padding:0 14px;font-size:16px}
-input[readonly]{background:#f1f4f9;color:#5a6985}
+input[readonly]{background:#f6f4ef;color:#5a6985}
 .actions{display:flex;gap:10px;margin-top:20px}
 button{flex:1;min-height:46px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid rgba(15,23,42,.15);background:#fff;color:#0f172a}
-button.primary{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+button.primary{background:#c2410c;border-color:#c2410c;color:#fff}
 code{font-family:ui-monospace,monospace;font-size:13px}
 """
 
