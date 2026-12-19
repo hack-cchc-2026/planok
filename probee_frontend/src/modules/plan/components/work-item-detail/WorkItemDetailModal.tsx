@@ -1,8 +1,10 @@
 "use client";
 
-import { CalendarDays, ClipboardList, MapPinned, Weight } from "lucide-react";
+import { Camera, CalendarDays, ClipboardList, MapPinned, Weight } from "lucide-react";
+import Link from "next/link";
 
 import { formatShortDate } from "@/shared/lib/format";
+import { useSession } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { EmptyState, Modal, StatusChip } from "@/shared/ui";
 import type { Evidence, Geofence, WorkItem, WorkItemStatus, Zone } from "@/types";
@@ -30,6 +32,7 @@ export function WorkItemDetailModal({
   simulatedToday,
   onClose,
 }: WorkItemDetailModalProps) {
+  const { actor } = useSession();
   if (!workItem) {
     return (
       <Modal isOpen={false} title="" onClose={onClose}>
@@ -54,6 +57,15 @@ export function WorkItemDetailModal({
       onClose={onClose}
     >
       <div className="flex flex-col gap-6">
+        {actor?.role === "auditor" && (
+          <Link
+            href={`/audit?workItem=${workItem.id}`}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-base font-semibold text-white shadow-button-brand hover:bg-brand-700 md:min-h-11 md:w-fit md:text-sm"
+          >
+            <Camera className="h-5 w-5" aria-hidden />
+            Auditar
+          </Link>
+        )}
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="flex flex-col gap-1 rounded-xl bg-canvas p-3">
             <dt className="flex items-center gap-1.5 text-sm text-content-muted">
