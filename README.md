@@ -81,7 +81,9 @@ El servidor calcula las banderas al guardar y no confía en lo que envía el cli
 
 Se **calcula siempre, nunca se guarda**, y se evalúa en este orden:
 
-`cumplida` → `observada` → `en_revision` → `atrasada` → `pendiente`
+`cumplida` → `atrasada` → `observada` → `en_revision` → `pendiente`
+
+Una partida vencida que no está cumplida queda `atrasada` aunque tenga evidencia pendiente u observada. Esa información va como etiqueta secundaria (`statusNotes`: `en_revision`, `observada`) y la interfaz la muestra como «Atrasada · en revisión».
 
 - **Avance real** = suma de los pesos de las partidas cumplidas.
 - **Avance planificado** = suma de los pesos de las partidas con fecha de plan igual o anterior a hoy.

@@ -91,7 +91,7 @@ El estado de una partida no se guarda: se calcula (RN-2).
 ## Reglas de negocio
 
 - **RN-1.** Evidencia vigente: la última `verificada` por fecha de captura.
-- **RN-2.** Estado de partida, en orden: `cumplida` (vigente con Cumple), `observada` (vigente con Observado), `en_revision` (existe una `pendiente`), `atrasada` (fecha del plan anterior a hoy), `pendiente` (fecha del plan hoy o posterior). Una vigente `no_ejecutado` no es cumplida ni observada: la partida cae a atrasada o pendiente según la fecha.
+- **RN-2.** Estado de partida, en orden: `cumplida` (vigente con Cumple), `atrasada` (fecha del plan anterior a hoy, aunque tenga evidencia pendiente u observada), `observada` (vigente con Observado), `en_revision` (existe una `pendiente`), `pendiente` (fecha del plan hoy o posterior). Una vigente `no_ejecutado` no es cumplida ni observada: la partida cae a atrasada o pendiente según la fecha. Etiquetas secundarias (`statusNotes`): `en_revision` si existe una `pendiente` y `observada` si la vigente es Observado; se omiten en las cumplidas y cuando repiten el estado.
 - **RN-3.** Avance real: suma de pesos de partidas `cumplida`. Avance del plan a una fecha: suma de pesos de partidas con fecha del plan igual o anterior.
 - **RN-4.** Desviación en puntos = real menos plan (negativo es atraso).
 - **RN-5.** Desviación en días: para cada partida con fecha del plan igual o anterior a hoy, desvío = fecha de verificación menos fecha del plan si está `cumplida`, u hoy menos fecha del plan si no. D = Σ(pᵢ·dᵢ) / Σpᵢ. Con la semilla, D = 70 / 59 = 1,2 días.
@@ -117,7 +117,7 @@ Los de la sección 5 del documento original, sin cambios. Con hoy 2026-12-18: pl
 
 ### Backend
 - [x] T1: panel con la semilla da plan 59%, real 27%, desviación de −32 puntos y 1,2 días.
-- [x] T2: estados de la semilla. Cumplidas P01, P05, P13. En revisión P03, P07, P08, P09. Atrasadas P04, P06, P11. Pendientes P02, P10, P12, P14, P15.
+- [x] T2: estados de la semilla. Cumplidas P01, P05, P13. En revisión P07, P08, P09. Atrasadas P03 (con etiqueta en revisión), P04, P06, P11. Pendientes P02, P10, P12, P14, P15.
 - [x] T3: banderas de la semilla. E5 `fuera_de_zona`, E6 `foto_repetida`, E7 `foto_antigua`; E1 a E4 sin banderas.
 - [x] T9: Haversine entre dos puntos a 100 m difiere en 1 m o menos.
 - [ ] T5 (servidor): confirmar una evidencia Cumple de P04 sube el real de 27% a 34% y P04 deja de estar atrasada.
@@ -205,6 +205,7 @@ Se suma `probee-informe` (informe imprimible) y, si sobra tiempo y en este orden
 - 2026-12-19 — Asistente por organización con Amazon Bedrock (Converse, `us.anthropic.claude-sonnet-4-6` configurable) y el rol de IAM. Usa las mismas herramientas y permisos que la web, pide confirmación antes de cambiar datos y nunca calcula resultados por su cuenta. Las instrucciones extra de cada organización se configuran en el backoffice.
 - 2026-12-19 — Servidor MCP por organización en `/mcp/<slug>` (Streamable HTTP, respuestas JSON) con OAuth 2.1 por usuario: registro dinámico, PKCE S256, tokens ligados a la URL de la organización y tokens de renovación rotativos con detección de reúso.
 - 2026-12-19 — Registro de actividad por usuario para la web, el asistente y MCP, incluidos ingresos e intentos sin permiso.
+- 2026-12-19 — El atraso gana a en revisión y observada: P03 pasa a atrasada y entra en la lista de atrasadas. En revisión y observada quedan como etiquetas secundarias (`statusNotes`).
 
 ## Pendientes
 - Nombre del subdominio y de la zona en Route 53 (valor de `PUBLIC_DOMAIN`).
