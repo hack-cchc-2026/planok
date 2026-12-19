@@ -1,5 +1,10 @@
 from fastapi import APIRouter
 
+from src.modules.evidence.routes.create_evidence_router import router as create_evidence_router
+from src.modules.evidence.routes.review_evidence_router import router as review_evidence_router
+from src.modules.stored_file.routes.download_file_router import router as download_file_router
+from src.modules.stored_file.routes.list_documents_router import router as list_documents_router
+from src.modules.stored_file.routes.upload_document_router import router as upload_document_router
 from src.modules.activity.routes.list_activity_router import router as list_activity_router
 from src.modules.activity.routes.platform_list_activity_router import (
     router as platform_list_activity_router,
@@ -81,6 +86,11 @@ api_router.include_router(update_user_router)
 api_router.include_router(replace_user_permissions_router)
 api_router.include_router(reset_seed_router)
 api_router.include_router(list_activity_router)
+api_router.include_router(create_evidence_router)
+api_router.include_router(review_evidence_router)
+api_router.include_router(upload_document_router)
+api_router.include_router(list_documents_router)
+api_router.include_router(download_file_router)
 
 # Backoffice de plataforma
 api_router.include_router(platform_login_router)
