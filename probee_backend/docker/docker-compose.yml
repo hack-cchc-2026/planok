@@ -20,6 +20,29 @@ services:
     networks:
       - probee-network
 
+  probee-localstack:
+    image: localstack/localstack:3.8
+    container_name: probee-localstack
+    profiles: ["local"]
+    env_file:
+      - ../.env
+    environment:
+      SERVICES: s3
+      AWS_DEFAULT_REGION: ${STORAGE_REGION}
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY}
+    volumes:
+      - localstack_data:/var/lib/localstack
+      - ./localstack/create-bucket.sh:/etc/localstack/init/ready.d/create-bucket.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/health | grep -qE '\"s3\": \"(available|running)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - probee-network
+
   probee-backend:
     build:
       context: ..
@@ -36,6 +59,9 @@ services:
     depends_on:
       probee-postgres:
         condition: service_healthy
+      probee-localstack:
+        condition: service_healthy
+        required: false
     volumes:
       - ../logs:/app/logs
     restart: unless-stopped
@@ -51,6 +77,8 @@ services:
 volumes:
   postgres_data:
     name: probee_postgres_data
+  localstack_data:
+    name: probee_localstack_data
 
 networks:
   probee-network:
