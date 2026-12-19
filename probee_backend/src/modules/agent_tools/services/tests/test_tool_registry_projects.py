@@ -15,6 +15,7 @@ from src.modules.agent_tools.services.tool_registry import (
     list_evidences,
     list_projects,
     parse_tool_input,
+    update_evidence,
 )
 from src.shared.helpers.project.tests.project_support import build_project_model
 from src.shared.helpers.seed.load_seed_data_helper import load_seed_data
@@ -108,3 +109,21 @@ class TestProjectTools:
         args = parse_tool_input(TOOLS_BY_NAME["get_dashboard"], {"projectId": "p2"})
 
         assert args.project_id == "p2"
+
+
+class TestUpdateEvidenceTool:
+    @pytest.mark.unit
+    async def test_corrects_the_evidence_in_the_given_project(self):
+        evidence = MagicMock(id="E5", work_item_id="P07", result="observado", criteria_met=[], comment="", status="pendiente")
+        service = MagicMock()
+        service.return_value.execute = AsyncMock(return_value=evidence)
+        with (
+            patch(f"{REGISTRY}.FindProjectRepository", repository_returning(WAREHOUSE)),
+            patch(f"{REGISTRY}.UpdateEvidenceService", service),
+        ):
+            args = parse_tool_input(TOOLS_BY_NAME["update_evidence"], {"projectId": "p2", "evidenceId": "E5", "result": "observado"})
+            data = await update_evidence(build_context(), args)
+
+        assert service.return_value.execute.await_args.args[1:3] == ("p2", "E5")
+        assert data["project"] == {"id": "p2", "name": "Bodega"}
+        assert data["id"] == "E5"

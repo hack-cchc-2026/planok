@@ -250,7 +250,7 @@ class CreateEvidenceToolInput(ProjectInput):
     media: list[MediaToolInput] = Field(default_factory=list, max_length=MAX_MEDIA_PER_EVIDENCE, description="Videos o audios opcionales que respaldan la evidencia")
 
 
-class UpdateEvidenceToolInput(BaseModel):
+class UpdateEvidenceToolInput(ProjectInput):
     evidence_id: str = Field(alias="evidenceId", min_length=1, max_length=50)
     result: Result | None = Field(default=None, description="Nuevo resultado: cumple, observado o no_ejecutado")
     criteria_met: list[str] | None = Field(default=None, alias="criteriaMet", max_length=10, description="Lista completa de criterios que se cumplen, con el texto exacto")
@@ -669,12 +669,14 @@ async def review_evidence(context: ToolContext, args: BaseModel) -> dict:
 
 async def update_evidence(context: ToolContext, args: BaseModel) -> dict:
     assert isinstance(args, UpdateEvidenceToolInput)
+    project, project_info = await _resolve_project(context, args)
     evidence = await UpdateEvidenceService(
         FindEvidenceByIdRepository(context.session),
         FindWorkItemByIdRepository(context.session),
         UpdateEvidenceDetailsRepository(context.session),
-    ).execute(context.principal, args.evidence_id, args.result, args.criteria_met, args.comment)
+    ).execute(context.principal, project.id, args.evidence_id, args.result, args.criteria_met, args.comment)
     return {
+        **project_info,
         "id": evidence.id,
         "workItemId": evidence.work_item_id,
         "result": evidence.result,
@@ -810,7 +812,7 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("list_evidences", "Listar evidencias", "Lista evidencias de un proyecto, con filtro opcional por estado o partida. Acepta projectId.", ListEvidencesInput, list_evidences, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("get_evidence", "Ver evidencia", "Detalle de una evidencia: fotos (con enlace temporal), ubicación, banderas y revisión.", EvidenceIdInput, get_evidence, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos y, opcionalmente, videos o audios. La ubicación y la hora salen solo de los metadatos de los archivos; no se aceptan coordenadas escritas. El servidor calcula huellas y banderas; queda pendiente de revisión.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
-    ToolDefinition("update_evidence", "Corregir evidencia", "Corrige el resultado, los criterios cumplidos o el comentario de una evidencia que sigue pendiente. No cambia fotos ni banderas. Solo quien la registró o quien puede revisar.", UpdateEvidenceToolInput, update_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
+    ToolDefinition("update_evidence", "Corregir evidencia", "Corrige el resultado, los criterios cumplidos o el comentario de una evidencia que sigue pendiente. No cambia fotos ni banderas. Solo quien la registró o quien puede revisar. Acepta projectId.", UpdateEvidenceToolInput, update_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("upload_media", "Subir foto, video o audio", "Guarda una foto, un video (MP4, MOV, WEBM) o un audio (M4A, MP3, WAV, OGG) adjunto en el chat (parámetro file) y devuelve su fileId y los metadatos que traiga (ubicación GPS y fecha de captura) para georreferenciar la evidencia. Máximo 10 MB por foto, 40 MB por video y 15 MB por audio.", UploadMediaToolInput, upload_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE, meta={"openai/fileParams": ["file"]}),
     ToolDefinition("attach_evidence_media", "Adjuntar video o audio", "Agrega hasta 5 videos o audios a una evidencia pendiente. Solo quien la registró o quien puede revisar. Acepta projectId.", AttachEvidenceMediaToolInput, attach_evidence_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Hazlo solo si la persona lo pidió explícitamente. Para revisar, abre la evidencia con get_evidence y revisa fotos, banderas, videos y audios.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
