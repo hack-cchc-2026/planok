@@ -156,6 +156,11 @@ describe("ReportView", () => {
     expect(screen.getByRole("button", { name: "Imprimir" })).toBeInTheDocument();
   });
 
+  it("shows the report header only when printing", () => {
+    render(<ReportView />);
+    const header = screen.getByRole("heading", { level: 1 }).closest("header");
+    expect(header).toHaveClass("hidden", "print:flex");
+  });
   it("hides the toolbar and starts page two on a new sheet when printing", () => {
     render(<ReportView />);
 
