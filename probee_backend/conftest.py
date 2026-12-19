@@ -13,5 +13,11 @@ os.environ.update(
         "DB_NAME": "probee_test",
         "DB_HOST": "localhost",
         "DB_PORT": "5432",
+        "JWT_SECRET": "test-secret-with-at-least-thirty-two-characters",
+        "JWT_EXPIRES_MINUTES": "60",
+        "PLATFORM_ADMIN_EMAIL": "",
+        "PLATFORM_ADMIN_PASSWORD": "",
+        "PLATFORM_ADMIN_NAME": "",
+        "DEMO_USER_PASSWORD": "",
     }
 )

@@ -24,6 +24,17 @@ class Settings(BaseSettings):
     db_host: str
     db_port: int
 
+    jwt_secret: str = Field(min_length=32)
+    jwt_expires_minutes: int = Field(gt=0)
+
+    # Primer administrador de plataforma. Se crea solo si no existe ninguno. Vacíos: no se crea.
+    platform_admin_email: str
+    platform_admin_password: str
+    platform_admin_name: str
+
+    # Contraseña de los usuarios de ejemplo de la organización demo. Vacía: no se crean.
+    demo_user_password: str
+
     @computed_field
     @property
     def cors_origins(self) -> list[str]:
