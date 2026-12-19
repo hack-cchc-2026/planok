@@ -2,10 +2,10 @@
 
 - projects: payment_mode, "hito" (an activity is paid in full once its evidence is verified) or "parcial"
   (the auditor records a percentage on the evidence and the last verified one is paid).
-- evidences: progress_pct, the percentage recorded by the auditor in a partial payment project.
+- evidences: progress_pct (0 to 100), the percentage of the activity seen done, used in partial payment projects.
 - payment_statements and payment_statement_lines: a payment statement per cutoff date, with its contract
-  figures, totals and one line per paid activity (contracted, declared, verified, accumulated, previous and
-  period amounts, and the verified evidences behind it).
+  figures, its totals in UF and in pesos and one line per paid activity (contracted, declared, verified,
+  accumulated, previous and period amounts, and the approved evidences behind it). Amounts are NUMERIC.
 - budget module ("Presupuesto y pagos"): enabled for every tenant. In the demo tenant the administrator
   gets read, write and approve, and the owner (mandante) gets read and approve.
 
@@ -25,6 +25,25 @@ down_revision: str | None = "010"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
+# Montos en UF (o en la moneda del contrato) con 2 decimales y porcentajes de 0 a 100.
+AMOUNT = sa.Numeric(16, 2)
+PCT = sa.Numeric(6, 3)
+TOTAL_COLUMNS = (
+    "contracted_direct_cost",
+    "declared_direct_cost",
+    "verified_direct_cost",
+    "pending_direct_cost",
+    "previous_direct_cost",
+    "period_direct_cost",
+    "overhead",
+    "profit",
+    "net",
+    "retention",
+    "vat",
+    "total_to_pay",
+)
+# Los mismos totales del período en pesos (enteros), con el valor UF usado.
+CLP_TOTAL_COLUMNS = ("period_direct_cost", "overhead", "profit", "net", "retention", "vat", "total_to_pay")
 DEMO_TENANT_ID = "00000000-0000-0000-0000-000000000001"
 DEMO_BUDGET_PERMISSIONS = {
     "admin@demo.probee.cl": ("read", "write", "approve"),
@@ -37,7 +56,7 @@ def upgrade() -> None:
         "projects",
         sa.Column("payment_mode", sa.String(10), nullable=False, server_default="hito"),
     )
-    op.add_column("evidences", sa.Column("progress_pct", sa.Float(), nullable=True))
+    op.add_column("evidences", sa.Column("progress_pct", sa.Numeric(5, 2), nullable=True))
 
     op.create_table(
         "payment_statements",
@@ -49,16 +68,17 @@ def upgrade() -> None:
         sa.Column("status", sa.String(20), nullable=False),
         sa.Column("payment_mode", sa.String(10), nullable=False),
         sa.Column("currency", sa.String(10), nullable=True),
-        sa.Column("uf_value", sa.Float(), nullable=True),
-        sa.Column("overhead_pct", sa.Float(), nullable=False, server_default="0"),
-        sa.Column("profit_pct", sa.Float(), nullable=False, server_default="0"),
-        sa.Column("retention_pct", sa.Float(), nullable=False, server_default="0"),
-        sa.Column("vat_pct", sa.Float(), nullable=False, server_default="0"),
-        sa.Column("totals", postgresql.JSONB(), nullable=False),
+        sa.Column("uf_value", sa.Numeric(14, 2), nullable=True),
+        sa.Column("overhead_pct", PCT, nullable=False, server_default="0"),
+        sa.Column("profit_pct", PCT, nullable=False, server_default="0"),
+        sa.Column("retention_pct", PCT, nullable=False, server_default="0"),
+        sa.Column("vat_pct", PCT, nullable=False, server_default="0"),
+        *[sa.Column(name, AMOUNT, nullable=False) for name in TOTAL_COLUMNS],
+        *[sa.Column(f"{name}_clp", sa.BigInteger(), nullable=True) for name in CLP_TOTAL_COLUMNS],
         sa.Column("warnings", postgresql.JSONB(), nullable=False, server_default="[]"),
-        sa.Column("observation", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("created_by", sa.String(80), nullable=False),
+        sa.Column("review_comment", sa.Text(), nullable=True),
+        sa.Column("prepared_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("prepared_by", sa.String(80), nullable=False),
         sa.Column("submitted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("submitted_by", sa.String(80), nullable=True),
         sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True),
@@ -83,12 +103,12 @@ def upgrade() -> None:
         sa.Column("name", sa.String(200), nullable=False),
         sa.Column("level", sa.Integer(), nullable=True),
         sa.Column("weight_bp", sa.Integer(), nullable=False),
-        sa.Column("contracted_amount", sa.Float(), nullable=False),
-        sa.Column("declared_pct", sa.Float(), nullable=True),
-        sa.Column("verified_pct", sa.Float(), nullable=False),
-        sa.Column("accumulated_amount", sa.Float(), nullable=False),
-        sa.Column("previous_amount", sa.Float(), nullable=False),
-        sa.Column("period_amount", sa.Float(), nullable=False),
+        sa.Column("contracted_amount", AMOUNT, nullable=False),
+        sa.Column("declared_pct", PCT, nullable=True),
+        sa.Column("verified_pct", PCT, nullable=False),
+        sa.Column("accumulated_amount", AMOUNT, nullable=False),
+        sa.Column("previous_amount", AMOUNT, nullable=False),
+        sa.Column("period_amount", AMOUNT, nullable=False),
         sa.Column("evidence_ids", postgresql.JSONB(), nullable=False, server_default="[]"),
         sa.ForeignKeyConstraint(
             ["tenant_id", "project_id", "statement_id"],

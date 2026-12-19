@@ -1,4 +1,6 @@
-from sqlalchemy import Float, ForeignKey, ForeignKeyConstraint, Integer, String
+from decimal import Decimal
+
+from sqlalchemy import ForeignKey, ForeignKeyConstraint, Integer, Numeric, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,10 +30,10 @@ class PaymentStatementLine(BaseModel):
     name: Mapped[str] = mapped_column(String(200))
     level: Mapped[int | None] = mapped_column(Integer, nullable=True)
     weight_bp: Mapped[int] = mapped_column(Integer)
-    contracted_amount: Mapped[float] = mapped_column(Float)
-    declared_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
-    verified_pct: Mapped[float] = mapped_column(Float)
-    accumulated_amount: Mapped[float] = mapped_column(Float)
-    previous_amount: Mapped[float] = mapped_column(Float)
-    period_amount: Mapped[float] = mapped_column(Float)
+    contracted_amount: Mapped[Decimal] = mapped_column(Numeric(16, 2))
+    declared_pct: Mapped[Decimal | None] = mapped_column(Numeric(6, 3), nullable=True)
+    verified_pct: Mapped[Decimal] = mapped_column(Numeric(6, 3))
+    accumulated_amount: Mapped[Decimal] = mapped_column(Numeric(16, 2))
+    previous_amount: Mapped[Decimal] = mapped_column(Numeric(16, 2))
+    period_amount: Mapped[Decimal] = mapped_column(Numeric(16, 2))
     evidence_ids: Mapped[list] = mapped_column(JSONB, default=list)
