@@ -18,3 +18,5 @@ next-env.d.ts
 /.worktrees/
 .idea/
 .vscode/
+/test-results/
+/playwright-report/

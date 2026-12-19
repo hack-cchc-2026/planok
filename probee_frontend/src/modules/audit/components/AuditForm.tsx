@@ -108,7 +108,7 @@ export function AuditForm({ workItem, zone, status, onChangeWorkItem, onSaved }:
         onToggle={(criterion) => setCriteriaMet((current) => toggleCriterion(current, criterion))}
       />
       <CommentField value={comment} onChange={setComment} />
-      <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] -mx-4 flex flex-col gap-2 border-t border-line/10 bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0 md:mx-0 md:rounded-2xl md:border">
+      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] -mx-4 flex flex-col gap-2 border-t border-line/10 bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0 md:mx-0 md:rounded-2xl md:border">
         {saveError && (
           <p role="alert" className="text-base text-red-700 md:text-sm">
             {saveError}

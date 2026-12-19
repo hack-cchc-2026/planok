@@ -48,23 +48,23 @@ Que un auditor registre el avance de una partida desde el celular en 60 segundos
 ## Criterios de aceptación
 
 ### Backend
-- [ ] `POST /evidences` crea una evidencia `pendiente` con 1 a 3 fotos guardadas en S3 y con sus banderas calculadas en el servidor.
-- [ ] El servidor ignora cualquier bandera enviada por el cliente.
-- [ ] Un SHA-256 del cliente distinto del recalculado responde `400` con `field = photos`.
-- [ ] T7: subir la misma foto en otra partida produce `foto_repetida`; una foto casi idéntica (dHash a distancia de 5 o menos) también.
-- [ ] T8: `lat` o `lon` nulos se guardan y producen `sin_ubicacion` sin bloquear.
-- [ ] Una foto con más de 24 horas entre `capturedAt` y el registro produce `foto_antigua`; una foto a más del radio produce `fuera_de_zona`.
-- [ ] Los roles Revisor y Mandante reciben 403, y sin cabeceras de rol, 401.
-- [ ] Los casos inválidos (0 o más de 3 fotos, archivo que no es imagen, foto demasiado grande, partida inexistente, criterio ajeno, comentario largo) responden `400` con `{ error, field }` en español.
-- [ ] `GET /photos/{key}` entrega la imagen y responde 404 si no existe.
-- [ ] Sin secretos en el código: todo por variables de entorno, y `.env.example` sin comillas.
+- [x] `POST /evidences` crea una evidencia `pendiente` con 1 a 3 fotos guardadas en S3 y con sus banderas calculadas en el servidor.
+- [x] El servidor ignora cualquier bandera enviada por el cliente.
+- [x] Un SHA-256 del cliente distinto del recalculado responde `400` con `field = photos`.
+- [x] T7: subir la misma foto en otra partida produce `foto_repetida`; una foto casi idéntica (dHash a distancia de 5 o menos) también.
+- [x] T8: `lat` o `lon` nulos se guardan y producen `sin_ubicacion` sin bloquear.
+- [x] Una foto con más de 24 horas entre `capturedAt` y el registro produce `foto_antigua`; una foto a más del radio produce `fuera_de_zona`.
+- [x] Los roles Revisor y Mandante reciben 403, y sin cabeceras de rol, 401.
+- [x] Los casos inválidos (0 o más de 3 fotos, archivo que no es imagen, foto demasiado grande, partida inexistente, criterio ajeno, comentario largo) responden `400` con `{ error, field }` en español.
+- [x] `GET /photos/{key}` entrega la imagen y responde 404 si no existe.
+- [x] Sin secretos en el código: todo por variables de entorno, y `.env.example` sin comillas.
 
 ### Frontend
 - [ ] T4: un auditor registra una evidencia nueva desde el celular en 60 segundos o menos; queda pendiente y aparece en las notificaciones y en el contador "por revisar".
 - [ ] Después de elegir la partida, el camino feliz (foto, Cumple, Guardar) toma 3 toques; el máximo es 5.
 - [ ] Se puede tomar una foto con la cámara o elegirla de la galería, en cualquier combinación, hasta 3.
-- [ ] T8: al negar el permiso de ubicación se guarda con `sin_ubicacion` y el flujo continúa.
-- [ ] La confirmación nombra y explica cada bandera detectada.
+- [x] T8: al negar el permiso de ubicación se guarda con `sin_ubicacion` y el flujo continúa.
+- [x] La confirmación nombra y explica cada bandera detectada.
 - [ ] Si el envío falla, se muestra el error y se conservan las fotos y los datos.
 - [ ] El plano, el panel, el kanban y el contador se actualizan sin recargar la página.
 - [ ] La pantalla funciona desde 360 px, con botones de 48 px o más, y tiene estados de carga, error y vacío.
