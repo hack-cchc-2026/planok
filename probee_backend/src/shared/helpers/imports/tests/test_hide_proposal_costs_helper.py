@@ -10,7 +10,7 @@ from src.shared.schemas.import_proposal_schemas import (
 
 def test_hides_amounts_but_keeps_chapters_and_item_codes():
     proposal = ImportProposalSchema(
-        project=ProposalProjectSchema(name="Mirador", contract_amount=2400),
+        project=ProposalProjectSchema(name="Mirador", contract_amount=2400, uf_value=41000, vat_pct=19),
         sources={},
         budget=ProposalBudgetSchema(
             sheet_name="Presupuesto",
@@ -32,7 +32,7 @@ def test_hides_amounts_but_keeps_chapters_and_item_codes():
 
     assert (hidden.budget.direct_cost, hidden.budget.chapters[0].direct_cost) == (None, None)
     assert hidden.budget.chapters[0].name == "OBRAS"
-    assert hidden.project.contract_amount is None
+    assert (hidden.project.contract_amount, hidden.project.uf_value, hidden.project.vat_pct) == (None, None, 19)
     assert hidden.warnings[0].message == (
         "Ítem 2.1.1 (fila 9): cantidad × P.U. da (monto oculto), pero el total dice (monto oculto)."
     )

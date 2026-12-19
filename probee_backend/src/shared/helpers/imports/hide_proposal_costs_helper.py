@@ -9,7 +9,8 @@ HIDDEN_AMOUNT = "(monto oculto)"
 
 def hide_proposal_costs(proposal: ImportProposalSchema) -> ImportProposalSchema:
     """Quita los montos de la propuesta para quien no ve el presupuesto (sin budget:read).
-    Los pesos, capítulos y fechas se mantienen: con ellos se arma el plan."""
+    Los pesos, capítulos, porcentajes y fechas se mantienen: con ellos se arma el plan. El valor de la UF
+    tampoco se envía; al aplicar se toma del presupuesto."""
     budget = proposal.budget
     if budget is not None:
         budget = budget.model_copy(
@@ -26,6 +27,6 @@ def hide_proposal_costs(proposal: ImportProposalSchema) -> ImportProposalSchema:
         update={
             "budget": budget,
             "warnings": warnings,
-            "project": proposal.project.model_copy(update={"contract_amount": None}),
+            "project": proposal.project.model_copy(update={"contract_amount": None, "uf_value": None}),
         }
     )
