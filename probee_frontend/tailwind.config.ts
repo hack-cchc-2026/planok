@@ -28,16 +28,16 @@ const config: Config = {
           fg: token("on-accent"),
         },
         brand: {
-          50: "#eff4ff",
-          100: "#dbe6fe",
-          200: "#bfd3fe",
-          300: "#93b4fd",
-          400: "#608efa",
-          500: "#2563eb",
-          600: "#1d4ed8",
-          700: "#1e40af",
-          800: "#1e3a8a",
-          900: "#172554",
+          50: "#fff4ec",
+          100: "#ffe5d2",
+          200: "#fec8a3",
+          300: "#fca46b",
+          400: "#f8853f",
+          500: "#f26b1d",
+          600: "#c2410c",
+          700: "#9a3412",
+          800: "#7c2d12",
+          900: "#431407",
         },
         space: {
           950: "#070b16",
@@ -71,14 +71,14 @@ const config: Config = {
         raised:
           "0 1px 2px rgba(15, 23, 42, 0.06), 0 16px 40px -16px rgba(30, 58, 138, 0.28)",
         button: "0 1px 2px rgba(15, 23, 42, 0.08)",
-        "button-brand": "0 2px 8px -2px rgba(37, 99, 235, 0.5)",
+        "button-brand": "0 2px 8px -2px rgba(194, 65, 12, 0.45)",
         menu: "0 1px 0 0 rgba(255, 255, 255, 0.05) inset, 0 16px 40px -12px rgba(3, 6, 14, 0.55), 0 4px 12px -6px rgba(3, 6, 14, 0.4)",
       },
       backgroundImage: {
         "workspace-canvas":
           "radial-gradient(90% 60% at 50% -10%, rgb(var(--accent) / 0.07) 0%, rgb(var(--accent) / 0) 60%)",
         "space-canvas":
-          "radial-gradient(130% 90% at 50% -10%, rgba(37, 99, 235, 0.22) 0%, rgba(37, 99, 235, 0) 55%), radial-gradient(80% 60% at 82% 108%, rgba(30, 58, 138, 0.28) 0%, rgba(30, 58, 138, 0) 60%), linear-gradient(180deg, #0a0f1e 0%, #070b16 100%)",
+          "radial-gradient(130% 90% at 50% -10%, rgba(242, 107, 29, 0.20) 0%, rgba(242, 107, 29, 0) 55%), radial-gradient(80% 60% at 82% 108%, rgba(30, 58, 138, 0.28) 0%, rgba(30, 58, 138, 0) 60%), linear-gradient(180deg, #0a0f1e 0%, #070b16 100%)",
       },
       keyframes: {
         "rise-in": {

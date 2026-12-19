@@ -36,7 +36,7 @@ export function BrandPanel() {
       >
         <defs>
           <pattern id="brand-grid" width="48" height="48" patternUnits="userSpaceOnUse">
-            <path d="M48 0H0V48" fill="none" stroke="#608efa" strokeWidth="1" />
+            <path d="M48 0H0V48" fill="none" stroke="#f8853f" strokeWidth="1" />
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#brand-grid)" />
@@ -61,7 +61,7 @@ export function BrandPanel() {
       <div className="relative flex max-w-lg flex-col gap-10">
         <div className="flex flex-col gap-4">
           <h2 className="text-4xl font-semibold leading-[1.1] tracking-tight text-frost-50 [text-wrap:balance]">
-            El avance de tu obra, demostrado con evidencia.
+            Control simple, al instante.
           </h2>
           <p className="text-lg text-frost-200">
             Compara lo planificado con lo construido y decide con fotos verificadas.

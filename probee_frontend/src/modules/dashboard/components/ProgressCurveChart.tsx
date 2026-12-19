@@ -53,8 +53,8 @@ export function ProgressCurveChart({ curve, today }: ProgressCurveChartProps) {
           <ComposedChart data={series} margin={{ top: 12, right: 16, bottom: 0, left: -8 }}>
             <defs>
               <linearGradient id="actual-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#2563eb" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="#2563eb" stopOpacity={0.02} />
+                <stop offset="0%" stopColor="#ea580c" stopOpacity={0.28} />
+                <stop offset="100%" stopColor="#ea580c" stopOpacity={0.02} />
               </linearGradient>
             </defs>
 
@@ -82,9 +82,9 @@ export function ProgressCurveChart({ curve, today }: ProgressCurveChartProps) {
 
             <ReferenceLine
               x={today}
-              stroke="#1e3a8a"
+              stroke="#0f172a"
               strokeDasharray="4 4"
-              label={{ value: "Hoy", position: "insideTopRight", fill: "#1e3a8a", fontSize: 13, fontWeight: 600 }}
+              label={{ value: "Hoy", position: "insideTopRight", fill: "#0f172a", fontSize: 13, fontWeight: 600 }}
             />
 
             <Area
@@ -101,10 +101,10 @@ export function ProgressCurveChart({ curve, today }: ProgressCurveChartProps) {
             <Area
               type="monotone"
               dataKey="actual"
-              stroke="#2563eb"
+              stroke="#ea580c"
               strokeWidth={3}
               fill="url(#actual-fill)"
-              dot={{ r: 3, fill: "#fff", stroke: "#2563eb", strokeWidth: 2 }}
+              dot={{ r: 3, fill: "#fff", stroke: "#ea580c", strokeWidth: 2 }}
               activeDot={{ r: 5 }}
               connectNulls={false}
               isAnimationActive={false}

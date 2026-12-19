@@ -27,8 +27,8 @@ export function PlanAnnotations() {
 
       <g transform="translate(968 78)" stroke="none">
         <circle r={20} fill="#fff" stroke={INK} strokeWidth={1.4} />
-        <path d="M0 -15L7 8L0 3L-7 8Z" fill="#1e3a8a" />
-        <text y={-24} textAnchor="middle" fontWeight={700} fill="#1e3a8a">
+        <path d="M0 -15L7 8L0 3L-7 8Z" fill="#0f172a" />
+        <text y={-24} textAnchor="middle" fontWeight={700} fill="#0f172a">
           N
         </text>
       </g>

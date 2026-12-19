@@ -21,7 +21,7 @@ export function AccessDetails({ rect }: AccessDetailsProps) {
       <path d={`M${centerX} ${DOOR_Y}A${LEAF_LENGTH} ${LEAF_LENGTH} 0 0 0 ${DOOR_LEFT} ${DOOR_Y - LEAF_LENGTH}M${centerX} ${DOOR_Y}A${LEAF_LENGTH} ${LEAF_LENGTH} 0 0 1 ${DOOR_RIGHT} ${DOOR_Y - LEAF_LENGTH}`} fill="none" stroke="#64748b" strokeWidth={1.4} strokeDasharray="4 4" />
 
       <g transform={`translate(${left + 200} ${top + 30})`}>
-        <rect x={-52} y={-15} width={104} height={30} rx={6} fill="#1e3a8a" />
+        <rect x={-52} y={-15} width={104} height={30} rx={6} fill="#0f172a" />
         <path d="M-42 0h20M-28 -7l7 7l-7 7" fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
         <text x={12} y={5} fontSize={12} fontWeight={600} fill="#fff" textAnchor="middle">
           INGRESO
