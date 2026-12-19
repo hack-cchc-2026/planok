@@ -27,6 +27,7 @@ from src.shared.constants.oauth_constants import (
     MCP_TOKEN_TYPE,
     SCOPE_READ,
     SCOPE_WRITE,
+    SUPPORTED_SCOPES,
 )
 from src.shared.enums.activity_channel_enum import ActivityChannel
 from src.shared.enums.module_enum import Module
@@ -50,7 +51,12 @@ def _metadata_url(tenant_slug: str) -> str:
     return f"{settings.public_base}/.well-known/oauth-protected-resource/mcp/{tenant_slug}"
 
 
-def _challenge(tenant_slug: str, status_code: int, error: str | None = None, scope: str = SCOPE_READ) -> Response:
+# El desafío inicial ofrece todos los alcances: el servidor otorga solo los que el usuario puede usar según su RBAC
+# (sin mcp:write queda solo lectura). Si se ofreciera solo lectura, clientes como ChatGPT no pedirían escritura.
+ALL_SCOPES = " ".join(SUPPORTED_SCOPES)
+
+
+def _challenge(tenant_slug: str, status_code: int, error: str | None = None, scope: str = ALL_SCOPES) -> Response:
     parts = [f'resource_metadata="{_metadata_url(tenant_slug)}"', f'scope="{scope}"']
     if error:
         parts.insert(0, f'error="{error}"')
