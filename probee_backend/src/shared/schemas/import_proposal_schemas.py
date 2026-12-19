@@ -45,14 +45,16 @@ class ProposalWorkItemSchema(ApiSchema):
 class ProposalChapterSchema(ApiSchema):
     code: str
     name: str
-    direct_cost: float
+    # Vacío para quien no ve el presupuesto (sin budget:read).
+    direct_cost: float | None
     payment_item_count: int
     source: str
 
 
 class ProposalBudgetSchema(ApiSchema):
     sheet_name: str
-    direct_cost: float
+    # Vacío para quien no ve el presupuesto (sin budget:read).
+    direct_cost: float | None
     item_count: int
     chapters: list[ProposalChapterSchema]
 
