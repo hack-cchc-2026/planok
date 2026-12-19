@@ -5,6 +5,7 @@ import {
   PlugZap,
   ClipboardCheck,
   FileText,
+  FolderKanban,
   LayoutDashboard,
   Map,
 } from "lucide-react";
@@ -20,6 +21,7 @@ interface NavDefinition extends NavItem {
 // El orden define la prioridad del menú y la página de inicio (la primera disponible).
 const NAV_DEFINITIONS: NavDefinition[] = [
   { label: "Plano", href: "/plan", icon: Map, isAvailable: true, module: "plan", action: "read" },
+  { label: "Proyectos", href: "/projects", icon: FolderKanban, isAvailable: true, module: "plan", action: "read" },
   { label: "Panel", href: "/dashboard", icon: LayoutDashboard, isAvailable: true, module: "dashboard", action: "read" },
   { label: "Auditar", href: "/audit", icon: Camera, isAvailable: true, module: "evidence", action: "write" },
   { label: "Revisión", href: "/review", icon: ClipboardCheck, isAvailable: true, module: "review", action: "read" },
