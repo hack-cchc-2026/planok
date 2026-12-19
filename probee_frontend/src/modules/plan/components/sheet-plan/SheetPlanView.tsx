@@ -261,7 +261,7 @@ export function SheetPlanView({
             />
           )
         : (
-            <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="grid min-h-0 flex-1 gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem]">
               <SheetCanvas sheet={sheet} visibleLayerIds={visibleLayerIds} zoom={zoom}>
                 {sheet.zones.map((zone) => (
                   <SheetZoneButton
