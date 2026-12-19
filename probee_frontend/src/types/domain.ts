@@ -103,11 +103,24 @@ export interface Photo {
   capturedAt: string;
 }
 
+export interface EvidenceMedia {
+  url: string;
+  mediaType: "video" | "audio";
+  kind: string;
+  filename: string;
+  sizeBytes: number;
+  sha256: string;
+  addedBy: string;
+  addedAt: string;
+}
+
 export interface Evidence {
   id: string;
   workItemId: string;
   auditor: string;
   photos: Photo[];
+  /** Videos y audios que adjuntó un agente MCP o el asistente. Puede faltar en datos antiguos. */
+  media?: EvidenceMedia[];
   result: Result;
   criteriaMet: string[];
   comment: string;

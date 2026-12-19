@@ -3,6 +3,7 @@ import { formatDateTime } from "@/shared/lib/format";
 import {
   CriteriaList,
   EvidenceFlagList,
+  EvidenceMediaList,
   EvidencePhotoList,
   EvidenceReviewNote,
 } from "@/shared/ui/evidence";
@@ -43,6 +44,14 @@ export function ReviewEvidenceBody({ evidence, workItem, geofence }: ReviewEvide
         />
       </section>
 
+      {(evidence.media?.length ?? 0) > 0 && (
+        <section aria-labelledby="review-media-title" className="flex flex-col gap-3">
+          <h3 id="review-media-title" className="text-base font-semibold text-content-strong md:text-sm">
+            {`Videos y audios (${evidence.media?.length ?? 0})`}
+          </h3>
+          <EvidenceMediaList media={evidence.media ?? []} />
+        </section>
+      )}
       {evidence.flags.length > 0 && (
         <section aria-labelledby="review-flags-title" className="flex flex-col gap-3">
           <h3 id="review-flags-title" className="text-base font-semibold text-content-strong md:text-sm">

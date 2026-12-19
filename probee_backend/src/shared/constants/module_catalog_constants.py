@@ -17,7 +17,7 @@ MODULE_CATALOG: dict[Module, dict] = {
         "description": "Registro de evidencias con fotos.",
         "actions": {
             PermissionAction.READ: "Ver evidencias",
-            PermissionAction.WRITE: "Registrar y corregir evidencias",
+            PermissionAction.WRITE: "Registrar y corregir evidencias, subir fotos, videos y audios",
         },
     },
     Module.REVIEW: {

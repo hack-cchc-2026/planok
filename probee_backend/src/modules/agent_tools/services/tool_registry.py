@@ -38,6 +38,8 @@ from src.modules.evidence.services.list_evidences_service import ListEvidencesSe
 from src.modules.evidence.repositories.update_evidence_details_repository import (
     UpdateEvidenceDetailsRepository,
 )
+from src.modules.evidence.repositories.add_evidence_media_repository import AddEvidenceMediaRepository
+from src.modules.evidence.services.attach_evidence_media_service import AttachEvidenceMediaService
 from src.modules.evidence.services.review_evidence_service import ReviewEvidenceService
 from src.modules.evidence.services.update_evidence_service import UpdateEvidenceService
 from src.modules.project.repositories.find_project_repository import FindProjectRepository
@@ -74,9 +76,16 @@ from src.modules.tenant_user.services.replace_tenant_user_permissions_service im
 from src.shared.constants.evidence_constants import MAX_COMMENT_LENGTH, MAX_PHOTOS_PER_EVIDENCE
 from src.shared.constants.file_constants import (
     DOCUMENT_KINDS,
+    MAX_AUDIO_BYTES,
     MAX_DOCUMENT_BYTES,
+    MAX_MEDIA_PER_EVIDENCE,
     MAX_PHOTO_BYTES,
+    MAX_VIDEO_BYTES,
+    MEDIA_KINDS,
+    UNSUPPORTED_EVIDENCE_MEDIA_MESSAGE,
+    UNSUPPORTED_MEDIA_MESSAGE,
     UNSUPPORTED_PHOTO_MESSAGE,
+    VIDEO_KINDS,
 )
 from src.shared.constants.permission_group_constants import (
     DASHBOARD_VIEW_PERMISSIONS,
@@ -84,10 +93,12 @@ from src.shared.constants.permission_group_constants import (
 )
 from src.shared.enums.evidence_status_enum import EvidenceStatus
 from src.shared.enums.file_category_enum import FileCategory
+from src.shared.enums.file_kind_enum import FileKind
 from src.shared.enums.module_enum import Module
 from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.enums.result_enum import Result
 from src.shared.helpers.files.build_stored_file_schema_helper import build_stored_file_schema
+from src.shared.helpers.files.detect_file_kind_helper import detect_file_kind
 from src.shared.schemas.evidence_command_schemas import CreateEvidenceInputSchema
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
@@ -158,12 +169,30 @@ class PhotoToolInput(BaseModel):
     captured_at: datetime | None = Field(default=None, alias="capturedAt", description="Fecha y hora ISO 8601 de la foto")
 
 
+class MediaToolInput(BaseModel):
+    file_id: str | None = Field(default=None, alias="fileId", description="Id devuelto por upload_media para un video o audio")
+    data_base64: str | None = Field(default=None, alias="dataBase64", description="Video (MP4, MOV, WEBM) o audio (M4A, MP3, WAV, OGG) en base64")
+    filename: str | None = Field(default=None, max_length=120)
+
+
+class UploadMediaToolInput(BaseModel):
+    data_base64: str = Field(alias="dataBase64", min_length=1, description="Foto (JPG, PNG, WEBP), video (MP4, MOV, WEBM) o audio (M4A, MP3, WAV, OGG) en base64")
+    filename: str | None = Field(default=None, max_length=120)
+    description: str = Field(default="", max_length=300)
+
+
+class AttachEvidenceMediaToolInput(BaseModel):
+    evidence_id: str = Field(alias="evidenceId", min_length=1, max_length=50)
+    media: list[MediaToolInput] = Field(min_length=1, max_length=MAX_MEDIA_PER_EVIDENCE)
+
+
 class CreateEvidenceToolInput(BaseModel):
     work_item_id: str = Field(alias="workItemId", min_length=1, max_length=50)
     result: Result = Field(description="cumple, observado o no_ejecutado")
     criteria_met: list[str] = Field(default_factory=list, alias="criteriaMet", max_length=10, description="Criterios de la partida que se cumplen, con el texto exacto")
     comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
     photos: list[PhotoToolInput] = Field(min_length=1, max_length=MAX_PHOTOS_PER_EVIDENCE)
+    media: list[MediaToolInput] = Field(default_factory=list, max_length=MAX_MEDIA_PER_EVIDENCE, description="Videos o audios opcionales que respaldan la evidencia")
 
 
 class UpdateEvidenceToolInput(BaseModel):
@@ -250,6 +279,35 @@ async def _file_id_from_input(
     return stored_file.id
 
 
+async def _media_file_id(context: ToolContext, media: MediaToolInput) -> str:
+    """Guarda (o valida) un video o audio de evidencia y devuelve el id del archivo."""
+    if media.file_id:
+        stored_file = await FindStoredFileRepository(context.session).execute(context.principal.tenant_id, media.file_id)
+        if (
+            stored_file is None
+            or stored_file.category != FileCategory.EVIDENCE_MEDIA.value
+            or FileKind(stored_file.kind) not in MEDIA_KINDS
+        ):
+            raise ToolError(f"No se encontró el video o audio {media.file_id}. Súbelo antes con upload_media")
+        return stored_file.id
+    if not media.data_base64:
+        raise ToolError("Indica fileId o dataBase64 en cada video o audio")
+    data = _decode_base64(media.data_base64)
+    kind = detect_file_kind(data)
+    if kind not in MEDIA_KINDS:
+        raise ToolError(UNSUPPORTED_EVIDENCE_MEDIA_MESSAGE)
+    return await _file_id_from_input(
+        context,
+        None,
+        media.data_base64,
+        media.filename,
+        FileCategory.EVIDENCE_MEDIA,
+        MEDIA_KINDS,
+        MAX_VIDEO_BYTES if kind in VIDEO_KINDS else MAX_AUDIO_BYTES,
+        unsupported_message=UNSUPPORTED_EVIDENCE_MEDIA_MESSAGE,
+    )
+
+
 def _dump(model: BaseModel) -> dict:
     return model.model_dump(mode="json", by_alias=True)
 
@@ -321,6 +379,7 @@ async def list_evidences(context: ToolContext, args: BaseModel) -> dict:
                 "flags": [flag.value for flag in item.flags],
                 "registeredAt": item.registered_at.isoformat(),
                 "photoCount": len(item.photos),
+                "mediaCount": len(item.media),
             }
             for item in evidences
         ]
@@ -352,6 +411,7 @@ async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
         )
         photos.append({"fileId": file_id, "lat": photo.lat, "lon": photo.lon, "capturedAt": photo.captured_at})
 
+    media_file_ids = [await _media_file_id(context, item) for item in args.media]
     request = CreateEvidenceInputSchema.model_validate(
         {
             "workItemId": args.work_item_id,
@@ -369,13 +429,61 @@ async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
         SaveEvidenceRepository(context.session),
         context.storage,
     ).execute(context.principal, request, context.now)
+    if media_file_ids:
+        await _attach_media(context, evidence.id, media_file_ids)
     return {
         "id": evidence.id,
         "workItemId": evidence.work_item_id,
         "status": evidence.status.value,
         "flags": [flag.value for flag in evidence.flags],
+        "mediaCount": len(media_file_ids),
         "note": "La evidencia queda pendiente hasta que una persona con permiso de revisión la confirme o la rechace.",
     }
+
+
+async def _attach_media(context: ToolContext, evidence_id: str, file_ids: list[str]):
+    return await AttachEvidenceMediaService(
+        FindEvidenceByIdRepository(context.session),
+        FindStoredFileRepository(context.session),
+        AddEvidenceMediaRepository(context.session),
+    ).execute(context.principal, evidence_id, file_ids, context.now)
+
+
+async def attach_evidence_media(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, AttachEvidenceMediaToolInput)
+    file_ids = [await _media_file_id(context, item) for item in args.media]
+    evidence = await _attach_media(context, args.evidence_id, file_ids)
+    return {"id": evidence.id, "mediaCount": len(evidence.media), "status": evidence.status}
+
+
+async def upload_media(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, UploadMediaToolInput)
+    data = _decode_base64(args.data_base64)
+    kind = detect_file_kind(data)
+    if kind in MEDIA_KINDS:
+        category, allowed, max_bytes = FileCategory.EVIDENCE_MEDIA, MEDIA_KINDS, (MAX_VIDEO_BYTES if kind in VIDEO_KINDS else MAX_AUDIO_BYTES)
+        media_type = "video" if kind in VIDEO_KINDS else "audio"
+    elif kind in PHOTO_KINDS:
+        category, allowed, max_bytes, media_type = FileCategory.EVIDENCE_PHOTO, PHOTO_KINDS, MAX_PHOTO_BYTES, "photo"
+    else:
+        raise ToolError(UNSUPPORTED_MEDIA_MESSAGE)
+    stored_file = await StoreFileService(SaveStoredFileRepository(context.session), context.storage).execute(
+        context.principal,
+        category,
+        data,
+        args.filename,
+        args.description,
+        allowed,
+        max_bytes,
+        context.now,
+        unsupported_message=UNSUPPORTED_MEDIA_MESSAGE,
+    )
+    next_step = (
+        "Úsalo en create_evidence (photos[].fileId)."
+        if media_type == "photo"
+        else "Úsalo en create_evidence (media[].fileId) o en attach_evidence_media."
+    )
+    return {"fileId": stored_file.id, "mediaType": media_type, "kind": stored_file.kind, "sizeBytes": stored_file.size_bytes, "note": next_step}
 
 
 async def review_evidence(context: ToolContext, args: BaseModel) -> dict:
@@ -534,9 +642,11 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("get_report", "Informe de avance", "Informe para el mandante: resumen, estado por recinto, hallazgos, partidas atrasadas y evidencias que respaldan el avance.", NoInput, get_report, ((Module.REPORT, PermissionAction.READ),), module="report", annotations=READ_ONLY),
     ToolDefinition("list_evidences", "Listar evidencias", "Lista evidencias, con filtro opcional por estado o partida.", ListEvidencesInput, list_evidences, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("get_evidence", "Ver evidencia", "Detalle de una evidencia: fotos (con enlace temporal), ubicación, banderas y revisión.", EvidenceIdInput, get_evidence, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
-    ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos. El servidor calcula huellas y banderas; queda pendiente de revisión.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
+    ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos y, opcionalmente, videos o audios. El servidor calcula huellas y banderas; queda pendiente de revisión.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("update_evidence", "Corregir evidencia", "Corrige el resultado, los criterios cumplidos o el comentario de una evidencia que sigue pendiente. No cambia fotos ni banderas. Solo quien la registró o quien puede revisar.", UpdateEvidenceToolInput, update_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
-    ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Hazlo solo si la persona lo pidió explícitamente.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
+    ToolDefinition("upload_media", "Subir foto, video o audio", "Guarda una foto, un video (MP4, MOV, WEBM) o un audio (M4A, MP3, WAV, OGG) y devuelve su fileId para usarlo en una evidencia. Máximo 10 MB por foto, 40 MB por video y 15 MB por audio.", UploadMediaToolInput, upload_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
+    ToolDefinition("attach_evidence_media", "Adjuntar video o audio", "Agrega hasta 5 videos o audios a una evidencia pendiente. Solo quien la registró o quien puede revisar.", AttachEvidenceMediaToolInput, attach_evidence_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
+    ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Hazlo solo si la persona lo pidió explícitamente. Para revisar, abre la evidencia con get_evidence y revisa fotos, banderas, videos y audios.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
     ToolDefinition("list_documents", "Listar documentos", "Lista planos y documentos de la obra (PDF, DWG, DXF e imágenes).", NoInput, list_documents, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
     ToolDefinition("get_document", "Ver documento", "Datos de un documento: tipo, tamaño, enlace temporal y resumen (capas y entidades de DXF, versión de DWG, páginas de PDF).", DocumentIdInput, get_document, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
     ToolDefinition("upload_document", "Subir documento", "Guarda un plano o documento (PDF, DWG, DXF o imagen) en la obra, desde un adjunto o en base64.", UploadDocumentToolInput, upload_document, ((Module.PLAN, PermissionAction.WRITE),), is_write=True, module="plan", annotations=WRITE),

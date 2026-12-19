@@ -14,4 +14,10 @@ def resolve_photo_urls(evidence: EvidenceSchema, tenant_id: str, now: datetime) 
         else photo
         for photo in evidence.photos
     ]
-    return evidence.model_copy(update={"photos": photos})
+    media = [
+        item.model_copy(update={"url": build_file_url(tenant_id, item.url.removeprefix(FILE_URL_PREFIX), now)})
+        if item.url.startswith(FILE_URL_PREFIX)
+        else item
+        for item in evidence.media
+    ]
+    return evidence.model_copy(update={"photos": photos, "media": media})

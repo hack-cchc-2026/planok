@@ -1,6 +1,7 @@
 """Importa todos los modelos para que SQLAlchemy y Alembic conozcan cada tabla."""
 
 from src.modules.evidence.models.evidence_model import Evidence  # noqa: F401
+from src.modules.evidence.models.evidence_media_model import EvidenceMedia  # noqa: F401
 from src.modules.evidence.models.evidence_photo_model import EvidencePhoto  # noqa: F401
 from src.modules.platform_admin.models.platform_admin_model import PlatformAdmin  # noqa: F401
 from src.modules.project.models.project_model import Project  # noqa: F401
