@@ -15,7 +15,8 @@ La especificación y las decisiones acordadas están en [`docs/probee-mvp.md`](d
 | Carpeta | Contenido |
 |---|---|
 | `probee_backend/` | API FastAPI, PostgreSQL (pgvector), migraciones con Alembic y reglas de negocio en Python puro. |
-| `probee_frontend/` | Next.js 15, React 19, Tailwind y TypeScript estricto. Plano 2D y 3D, panel, kanban y roles. |
+| `probee_frontend/` | App de cada organización (Next.js 15). Plano 2D y 3D, panel, kanban, asistente, agentes MCP y actividad. |
+| `probee_backoffice/` | Backoffice de plataforma (Next.js 15): organizaciones, módulos, usuarios con permisos, asistente, MCP y actividad. |
 | `docs/` | Documentos de trabajo del desarrollo. |
 
 ### Cómo levantarlo en local
@@ -38,7 +39,26 @@ Cada carpeta tiene su propio `.env.example`. Cópialo a `.env` y ajusta los valo
    ./scripts/docker-up.sh up -d --build
    ```
 
-Con los valores de ejemplo, la API queda en `http://localhost:8010/api/v1/health` y la interfaz en `http://localhost:3010`.
+3. Backoffice de plataforma (requiere el backend):
+   ```bash
+   cd probee_backoffice
+   cp .env.example .env
+   ./scripts/docker-up.sh up -d --build
+   ```
+
+Con los valores de ejemplo, la API queda en `http://localhost:8010/api/v1/health`, la app en `http://localhost:3010` y el backoffice en `http://localhost:3020` (solo en `127.0.0.1`).
+
+### Accesos de la demo
+
+- Backoffice: `PLATFORM_ADMIN_EMAIL` y `PLATFORM_ADMIN_PASSWORD` del `.env` del backend.
+- App: organización `demo`, usuarios `admin@`, `auditor@`, `revisor@` y `mandante@demo.probee.cl`, con la contraseña `DEMO_USER_PASSWORD`.
+
+### Asistente y MCP
+
+- El asistente usa Amazon Bedrock (Converse) con el rol de IAM de la EC2. El rol necesita `bedrock:InvokeModel` sobre el perfil de inferencia de `BEDROCK_MODEL_ID` y el modelo habilitado en la región. Con `ASSISTANT_PROVIDER=disabled` el asistente responde que no está configurado.
+- Cada organización tiene su servidor MCP en `<PUBLIC_BASE_URL>/mcp/<slug>`. Los agentes se conectan con OAuth 2.1 (registro dinámico, PKCE) y la cuenta de cada persona: no hay claves ni tokens que copiar. Las instrucciones por agente están en la app, en «Agentes MCP».
+- `PUBLIC_BASE_URL` debe ser la URL pública del frontend (en producción, HTTPS). El frontend reenvía `/mcp`, `/oauth` y `/.well-known` al backend.
+- Todo lo que hace cada persona (web, asistente y MCP) queda en su registro de actividad, visible en la app y en el backoffice.
 
 ### Pruebas
 
