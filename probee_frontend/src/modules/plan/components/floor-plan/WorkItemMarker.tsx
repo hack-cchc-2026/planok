@@ -9,6 +9,7 @@ interface WorkItemMarkerProps {
   x: number;
   y: number;
   isSelected: boolean;
+  isDimmed: boolean;
   labelSide: "left" | "right";
   onSelect: (workItemId: string) => void;
 }
@@ -62,6 +63,7 @@ export function WorkItemMarker({
   x,
   y,
   isSelected,
+  isDimmed,
   labelSide,
   onSelect,
 }: WorkItemMarkerProps) {
@@ -85,7 +87,8 @@ export function WorkItemMarker({
           onSelect(workItemId);
         }
       }}
-      className="group cursor-pointer outline-none"
+      opacity={isDimmed ? 0.22 : 1}
+      className="group cursor-pointer outline-none transition-opacity duration-200"
     >
       <title>{`${name} · ${WORK_ITEM_STATUS_LABELS[status]}`}</title>
 

@@ -32,6 +32,7 @@ interface FloorPlanCanvasProps {
   statuses: Record<string, WorkItemStatus>;
   selectedZoneId: string | null;
   selectedWorkItemId: string | null;
+  visibleWorkItemIds: ReadonlySet<string> | null;
   onSelectZone: (zoneId: string) => void;
   onSelectWorkItem: (workItemId: string) => void;
 }
@@ -42,6 +43,7 @@ export function FloorPlanCanvas({
   statuses,
   selectedZoneId,
   selectedWorkItemId,
+  visibleWorkItemIds,
   onSelectZone,
   onSelectWorkItem,
 }: FloorPlanCanvasProps) {
@@ -144,6 +146,7 @@ export function FloorPlanCanvas({
                         x={rect.left + relativePosition.x * rect.width}
                         y={rect.top + relativePosition.y * rect.height}
                         isSelected={workItem.id === selectedWorkItemId}
+                        isDimmed={visibleWorkItemIds !== null && !visibleWorkItemIds.has(workItem.id)}
                         labelSide={relativePosition.x > MARKER_LABEL_LEFT_THRESHOLD ? "left" : "right"}
                         onSelect={onSelectWorkItem}
                       />

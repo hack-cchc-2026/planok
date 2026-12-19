@@ -2,21 +2,29 @@
 
 import { Map } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { Card, CardHeader, EmptyState, ErrorState, PageHeader, PageSkeleton } from "@/shared/ui";
+import { SecondarySidebarPortal } from "@/shared/lib/layout";
+import { EmptyState, ErrorState, PageSkeleton } from "@/shared/ui";
 
-import { usePlanData } from "../hooks";
-import { findLatestEvidences } from "../lib";
-import { FloorPlanCanvas } from "./FloorPlanCanvas";
-import { ZoneInspector } from "./ZoneInspector";
+import { usePlanControls, usePlanData } from "../hooks";
+import {
+  buildPlanTree,
+  filterWorkItems,
+  findLatestEvidences,
+  sortWorkItems,
+} from "../lib";
+import { KanbanBoard } from "./kanban/KanbanBoard";
+import { PlanMapView } from "./PlanMapView";
+import { PlanSidebar } from "./plan-sidebar/PlanSidebar";
+import { PlanToolbar } from "./plan-toolbar/PlanToolbar";
 
 export function PlanView() {
   const { data, error, isLoading, reload } = usePlanData();
-  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
+  const controls = usePlanControls();
   const [selectedWorkItemId, setSelectedWorkItemId] = useState<string | null>(null);
-  const inspectorRef = useRef<HTMLElement>(null);
   const requestedWorkItemId = useSearchParams().get("workItem");
+  const { setZoneId, setView } = controls;
 
   const latestEvidences = useMemo(
     () => findLatestEvidences(data?.evidences ?? []),
@@ -31,14 +39,44 @@ export function PlanView() {
     if (!requestedWorkItem)
       return;
 
-    setSelectedZoneId(requestedWorkItem.zoneId);
+    setZoneId(requestedWorkItem.zoneId);
     setSelectedWorkItemId(requestedWorkItem.id);
-  }, [data, requestedWorkItemId]);
+    setView("plan");
+  }, [data, requestedWorkItemId, setZoneId, setView]);
 
-  useEffect(() => {
-    if (selectedZoneId)
-      inspectorRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [selectedZoneId]);
+  const tree = useMemo(
+    () => (data
+      ? buildPlanTree(
+          data.overview.project.name,
+          data.overview.zones,
+          data.overview.workItems,
+          data.dashboard.statuses,
+        )
+      : null),
+    [data],
+  );
+
+  const filters = useMemo(
+    () => ({ query: controls.query, zoneId: controls.zoneId, status: controls.status }),
+    [controls.query, controls.zoneId, controls.status],
+  );
+
+  const matchingWorkItems = useMemo(
+    () => (data ? filterWorkItems(data.overview.workItems, data.dashboard.statuses, filters) : []),
+    [data, filters],
+  );
+
+  const sortedWorkItems = useMemo(
+    () => sortWorkItems(matchingWorkItems, controls.sort),
+    [matchingWorkItems, controls.sort],
+  );
+
+  const hasActiveFilters = controls.query.trim() !== "" || controls.status !== null;
+
+  const visibleWorkItemIds = useMemo(
+    () => (hasActiveFilters ? new Set(matchingWorkItems.map((workItem) => workItem.id)) : null),
+    [hasActiveFilters, matchingWorkItems],
+  );
 
   if (isLoading)
     return <PageSkeleton />;
@@ -46,7 +84,7 @@ export function PlanView() {
   if (error)
     return <ErrorState message={error} onRetry={reload} />;
 
-  if (!data || data.overview.zones.length === 0) {
+  if (!data || !tree || data.overview.zones.length === 0) {
     return (
       <EmptyState
         icon={Map}
@@ -57,11 +95,10 @@ export function PlanView() {
   }
 
   const { overview, dashboard } = data;
-  const selectedZone = overview.zones.find((zone) => zone.id === selectedZoneId) ?? null;
-  const zoneWorkItems = overview.workItems.filter((workItem) => workItem.zoneId === selectedZoneId);
+  const zoneWorkItems = sortedWorkItems.filter((workItem) => workItem.zoneId === controls.zoneId);
 
-  function handleSelectZone(zoneId: string) {
-    setSelectedZoneId(zoneId);
+  function handleSelectZone(zoneId: string | null) {
+    controls.setZoneId(zoneId);
     setSelectedWorkItemId(null);
   }
 
@@ -71,47 +108,67 @@ export function PlanView() {
     if (!workItem)
       return;
 
-    setSelectedZoneId(workItem.zoneId);
+    controls.setZoneId(workItem.zoneId);
     setSelectedWorkItemId(workItemId);
+    controls.setView("plan");
   }
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-[1400px] flex-col gap-6 p-4 md:p-8">
-      <PageHeader
-        title="Plano del auditorio"
-        description="Cada recinto muestra su estado. Toca un recinto o un pin para ver las partidas y su evidencia."
-      />
-
-      <Card className="min-w-0">
-        <CardHeader
-          title="Planta general"
-          description={`${overview.workItems.length} partidas en ${overview.zones.length} recintos`}
-        />
-
-        <div className="min-w-0 p-3 pt-2 md:p-4 md:pt-2">
-          <FloorPlanCanvas
-            zones={overview.zones}
-            workItems={overview.workItems}
-            statuses={dashboard.statuses}
-            selectedZoneId={selectedZoneId}
-            selectedWorkItemId={selectedWorkItemId}
+    <>
+      {!controls.isSidebarHidden && (
+        <SecondarySidebarPortal>
+          <PlanSidebar
+            tree={tree}
+            selectedZoneId={controls.zoneId}
             onSelectZone={handleSelectZone}
-            onSelectWorkItem={handleSelectWorkItem}
+            onCollapse={() => controls.setIsSidebarHidden(true)}
           />
-        </div>
-      </Card>
+        </SecondarySidebarPortal>
+      )}
 
-      <aside ref={inspectorRef} aria-label="Detalle del recinto" className="scroll-mt-24">
-        <ZoneInspector
-          zone={selectedZone}
-          workItems={zoneWorkItems}
-          statuses={dashboard.statuses}
-          latestEvidences={latestEvidences}
-          simulatedToday={overview.project.simulatedToday}
-          selectedWorkItemId={selectedWorkItemId}
-          onSelectWorkItem={handleSelectWorkItem}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 px-4 pt-4 md:px-6">
+        <PlanToolbar
+          zones={overview.zones}
+          query={controls.query}
+          zoneId={controls.zoneId}
+          status={controls.status}
+          sort={controls.sort}
+          view={controls.view}
+          isSidebarHidden={controls.isSidebarHidden}
+          onQueryChange={controls.setQuery}
+          onZoneChange={handleSelectZone}
+          onStatusChange={controls.setStatus}
+          onSortChange={controls.setSort}
+          onViewChange={controls.setView}
+          onShowSidebar={() => controls.setIsSidebarHidden(false)}
         />
-      </aside>
-    </div>
+
+        {controls.view === "kanban"
+          ? (
+              <KanbanBoard
+                workItems={sortedWorkItems}
+                statuses={dashboard.statuses}
+                zones={overview.zones}
+                latestEvidences={latestEvidences}
+                visibleStatus={controls.status}
+                simulatedToday={overview.project.simulatedToday}
+                onOpen={handleSelectWorkItem}
+              />
+            )
+          : (
+              <PlanMapView
+                overview={overview}
+                statuses={dashboard.statuses}
+                latestEvidences={latestEvidences}
+                zoneWorkItems={zoneWorkItems}
+                visibleWorkItemIds={visibleWorkItemIds}
+                selectedZoneId={controls.zoneId}
+                selectedWorkItemId={selectedWorkItemId}
+                onSelectZone={handleSelectZone}
+                onSelectWorkItem={handleSelectWorkItem}
+              />
+            )}
+      </div>
+    </>
   );
 }

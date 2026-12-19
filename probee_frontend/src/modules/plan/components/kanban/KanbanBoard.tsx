@@ -1,0 +1,43 @@
+import type { Evidence, WorkItem, WorkItemStatus, Zone } from "@/types";
+
+import { STATUS_FILTER_ORDER } from "../../lib";
+import { KanbanColumn } from "./KanbanColumn";
+
+interface KanbanBoardProps {
+  workItems: WorkItem[];
+  statuses: Record<string, WorkItemStatus>;
+  zones: Zone[];
+  latestEvidences: Record<string, Evidence>;
+  visibleStatus: WorkItemStatus | null;
+  simulatedToday: string;
+  onOpen: (workItemId: string) => void;
+}
+
+export function KanbanBoard({
+  workItems,
+  statuses,
+  zones,
+  latestEvidences,
+  visibleStatus,
+  simulatedToday,
+  onOpen,
+}: KanbanBoardProps) {
+  const zoneNames = new Map(zones.map((zone) => [zone.id, zone.name]));
+  const columnStatuses = visibleStatus ? [visibleStatus] : STATUS_FILTER_ORDER;
+
+  return (
+    <div className="scrollbar-thin flex min-h-0 flex-1 items-stretch gap-3 overflow-x-auto pb-4">
+      {columnStatuses.map((status) => (
+        <KanbanColumn
+          key={status}
+          status={status}
+          workItems={workItems.filter((workItem) => (statuses[workItem.id] ?? "pendiente") === status)}
+          zoneNames={zoneNames}
+          latestEvidences={latestEvidences}
+          simulatedToday={simulatedToday}
+          onOpen={onOpen}
+        />
+      ))}
+    </div>
+  );
+}

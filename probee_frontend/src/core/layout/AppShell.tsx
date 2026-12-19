@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { SecondarySidebarSlot } from "@/shared/lib/layout";
 import { useSession } from "@/shared/lib/session";
 
 import { BottomNav } from "./BottomNav";
@@ -75,6 +76,8 @@ export function AppShell({ children }: AppShellProps) {
         onToggleCollapsed={() => setIsCollapsed((current) => !current)}
         onSearchClick={() => setIsPaletteOpen(true)}
       />
+
+      <SecondarySidebarSlot />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar
