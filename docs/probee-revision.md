@@ -47,26 +47,26 @@ Que el Revisor confirme o rechace las evidencias que registran los auditores, vi
 ## Criterios de aceptación
 
 ### Backend
-- [ ] Confirmar deja la evidencia `verificada` con `reviewedBy` (de `X-Name`) y `reviewedAt` con la fecha simulada y la hora real.
-- [ ] T6: rechazar sin motivo, o con motivo vacío, responde `400` con `field = rejectionReason` en español y no cambia nada.
-- [ ] Rechazar con motivo deja la evidencia `rechazada` y guarda el motivo.
-- [ ] Reabrir vuelve la evidencia a `pendiente` y limpia los datos de revisión.
-- [ ] Se puede pasar de `verificada` a `rechazada` y al revés, y pedir el estado actual responde `409`.
-- [ ] El estado de la partida cambia al confirmar o reabrir (una evidencia vigente Cumple verificada la deja `cumplida`; al reabrir vuelve a `en_revision`).
-- [ ] Mandante y Auditor reciben 403; sin cabeceras, 401; id inexistente, 404; estado inválido, 400.
-- [ ] Las banderas de la evidencia no cambian al revisar.
+- [x] Confirmar deja la evidencia `verificada` con `reviewedBy` (de `X-Name`) y `reviewedAt` con la fecha simulada y la hora real.
+- [x] T6: rechazar sin motivo, o con motivo vacío, responde `400` con `field = rejectionReason` en español y no cambia nada.
+- [x] Rechazar con motivo deja la evidencia `rechazada` y guarda el motivo.
+- [x] Reabrir vuelve la evidencia a `pendiente` y limpia los datos de revisión.
+- [x] Se puede pasar de `verificada` a `rechazada` y al revés, y pedir el estado actual responde `409`.
+- [x] El estado de la partida cambia al confirmar o reabrir (una evidencia vigente Cumple verificada la deja `cumplida`; al reabrir vuelve a `en_revision`).
+- [x] Mandante y Auditor reciben 403; sin cabeceras, 401; id inexistente, 404; estado inválido, 400.
+- [x] Las banderas de la evidencia no cambian al revisar.
 
 ### Frontend
-- [ ] El Revisor ve "Revisión" activo y entra a `/review`; los otros roles no.
-- [ ] La grilla muestra por defecto las evidencias por revisar, con las que tienen advertencias primero.
-- [ ] La modal muestra fotos ampliables, distancia, banderas explicadas, criterios, comentario y auditor.
-- [ ] Confirmar una evidencia con advertencias exige una segunda confirmación que las nombra.
-- [ ] Rechazar exige el motivo; sin motivo no se puede enviar.
-- [ ] Se puede reabrir una evidencia revisada y cambiar la decisión.
-- [ ] Si el envío falla, se muestra el error y se conserva lo escrito.
-- [ ] El plano, el panel, el kanban y el contador "por revisar" se actualizan sin recargar.
-- [ ] La pantalla funciona desde 360 px, con botones de 48 px o más, y tiene estados de carga, error y vacío.
-- [ ] Probado en un celular real a través del túnel HTTPS.
+- [x] El Revisor ve "Revisión" activo y entra a `/review`; los otros roles no.
+- [x] La grilla muestra por defecto las evidencias por revisar, con las que tienen advertencias primero.
+- [x] La modal muestra fotos ampliables, distancia, banderas explicadas, criterios, comentario y auditor.
+- [x] Confirmar una evidencia con advertencias exige una segunda confirmación que las nombra.
+- [x] Rechazar exige el motivo; sin motivo no se puede enviar.
+- [x] Se puede reabrir una evidencia revisada y cambiar la decisión.
+- [x] Si el envío falla, se muestra el error y se conserva lo escrito.
+- [x] El plano, el panel, el kanban y el contador "por revisar" se actualizan sin recargar.
+- [x] La pantalla funciona desde 360 px, con botones de 48 px o más, y tiene estados de carga, error y vacío.
+- [x] Probado en un celular real a través del túnel HTTPS.
 
 ## MVP
 
@@ -83,6 +83,8 @@ Fuera de este desarrollo (se decide después): historial de cambios de decisión
 - 2026-12-19 — Las decisiones son reversibles: se puede reabrir una evidencia revisada o cambiar de verificada a rechazada y al revés. Solo se guarda la última decisión, sin historial.
 - 2026-12-19 — El auditor ve el motivo del rechazo en el detalle de la partida, que ya lo muestra.
 - 2026-12-19 — Un cambio a un estado igual al actual responde `409` en lugar de ignorarse, para no ocultar errores del cliente.
+
+- 2026-12-19 — Verificado por el usuario en celular real por el túnel HTTPS. Los e2e de Playwright de revisión están escritos y no se ejecutaron contra el stack público (reset de demo desactivado); se corren al reactivar el reset.
 
 ## Pendientes
 - Ninguno que bloquee el desarrollo.
