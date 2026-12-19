@@ -1,5 +1,7 @@
 from fastapi import APIRouter
 
+from src.modules.auth.routes.get_me_router import router as get_me_router
+from src.modules.auth.routes.login_router import router as login_router
 from src.modules.dashboard.routes.get_dashboard_router import (
     router as get_dashboard_router,
 )
@@ -7,15 +9,87 @@ from src.modules.evidence.routes.list_evidences_router import (
     router as list_evidences_router,
 )
 from src.modules.health.routes.check_health_router import router as health_router
+from src.modules.platform_admin.routes.create_platform_admin_router import (
+    router as create_platform_admin_router,
+)
+from src.modules.platform_admin.routes.get_platform_me_router import (
+    router as get_platform_me_router,
+)
+from src.modules.platform_admin.routes.list_platform_admins_router import (
+    router as list_platform_admins_router,
+)
+from src.modules.platform_admin.routes.platform_login_router import (
+    router as platform_login_router,
+)
+from src.modules.platform_admin.routes.update_platform_admin_router import (
+    router as update_platform_admin_router,
+)
 from src.modules.project.routes.get_project_overview_router import (
     router as get_project_overview_router,
 )
 from src.modules.seed.routes.reset_seed_router import router as reset_seed_router
+from src.modules.tenant.routes.create_tenant_router import router as create_tenant_router
+from src.modules.tenant.routes.get_tenant_router import router as get_tenant_router
+from src.modules.tenant.routes.list_module_catalog_router import (
+    router as list_module_catalog_router,
+)
+from src.modules.tenant.routes.list_tenants_router import router as list_tenants_router
+from src.modules.tenant.routes.load_tenant_demo_data_router import (
+    router as load_tenant_demo_data_router,
+)
+from src.modules.tenant.routes.update_tenant_router import router as update_tenant_router
+from src.modules.tenant_user.routes.create_user_router import router as create_user_router
+from src.modules.tenant_user.routes.list_tenant_modules_router import (
+    router as list_tenant_modules_router,
+)
+from src.modules.tenant_user.routes.list_users_router import router as list_users_router
+from src.modules.tenant_user.routes.platform_create_tenant_user_router import (
+    router as platform_create_tenant_user_router,
+)
+from src.modules.tenant_user.routes.platform_list_tenant_users_router import (
+    router as platform_list_tenant_users_router,
+)
+from src.modules.tenant_user.routes.platform_replace_tenant_user_permissions_router import (
+    router as platform_replace_tenant_user_permissions_router,
+)
+from src.modules.tenant_user.routes.platform_update_tenant_user_router import (
+    router as platform_update_tenant_user_router,
+)
+from src.modules.tenant_user.routes.replace_user_permissions_router import (
+    router as replace_user_permissions_router,
+)
+from src.modules.tenant_user.routes.update_user_router import router as update_user_router
 
 api_router = APIRouter()
 
 api_router.include_router(health_router)
+
+# Organización (usuarios de una tenencia)
+api_router.include_router(login_router)
+api_router.include_router(get_me_router)
+api_router.include_router(list_tenant_modules_router)
 api_router.include_router(get_project_overview_router)
 api_router.include_router(list_evidences_router)
 api_router.include_router(get_dashboard_router)
+api_router.include_router(list_users_router)
+api_router.include_router(create_user_router)
+api_router.include_router(update_user_router)
+api_router.include_router(replace_user_permissions_router)
 api_router.include_router(reset_seed_router)
+
+# Backoffice de plataforma
+api_router.include_router(platform_login_router)
+api_router.include_router(get_platform_me_router)
+api_router.include_router(list_module_catalog_router)
+api_router.include_router(list_tenants_router)
+api_router.include_router(create_tenant_router)
+api_router.include_router(get_tenant_router)
+api_router.include_router(update_tenant_router)
+api_router.include_router(load_tenant_demo_data_router)
+api_router.include_router(platform_list_tenant_users_router)
+api_router.include_router(platform_create_tenant_user_router)
+api_router.include_router(platform_update_tenant_user_router)
+api_router.include_router(platform_replace_tenant_user_permissions_router)
+api_router.include_router(list_platform_admins_router)
+api_router.include_router(create_platform_admin_router)
+api_router.include_router(update_platform_admin_router)
