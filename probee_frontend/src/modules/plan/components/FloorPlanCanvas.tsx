@@ -1,9 +1,12 @@
 "use client";
 
-import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { Expand, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 
 import { Button } from "@/shared/ui";
+import { cn } from "@/shared/lib/utils";
 import type { WorkItem, WorkItemStatus, Zone } from "@/types";
 
 import {
@@ -58,16 +61,46 @@ export function FloorPlanCanvas({
   const accessRect = findZoneRect("z-access");
   const boothRect = findZoneRect("z-booth");
   const exitsRect = findZoneRect("z-exits");
+  const [isExpanded, setIsExpanded] = useState(false);
 
-  return (
-    <div className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line/[0.1] bg-[#f8fafc]">
+  useEffect(() => {
+    if (!isExpanded)
+      return;
+
+    const previousOverflow = document.body.style.overflow;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape")
+        setIsExpanded(false);
+    }
+
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isExpanded]);
+
+  const canvas = (
+    <div
+      className={cn(
+        "flex w-full min-w-0 flex-col overflow-hidden bg-[#f8fafc]",
+        isExpanded
+          ? "fixed inset-0 z-40 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]"
+          : "rounded-2xl border border-line/[0.1]",
+      )}
+    >
       <TransformWrapper
         initialScale={1}
-        minScale={0.8}
-        maxScale={3.2}
+        minScale={1}
+        maxScale={6}
         centerOnInit
-        doubleClick={{ disabled: true }}
+        limitToBounds
+        doubleClick={{ mode: "zoomIn", step: 0.8 }}
         wheel={{ step: 0.12 }}
+        pinch={{ step: 5 }}
       >
         {({ zoomIn, zoomOut, resetTransform }) => (
           <>
@@ -75,7 +108,6 @@ export function FloorPlanCanvas({
               <FloorPlanLegend />
 
               <div className="flex items-center gap-2">
-                <p className="mr-1 text-sm text-content-muted md:hidden">Pellizca para acercar</p>
 
                 <Button variant="secondary" size="icon" aria-label="Alejar el plano" onClick={() => zoomOut()}>
                   <ZoomOut className="h-5 w-5" aria-hidden />
@@ -84,21 +116,36 @@ export function FloorPlanCanvas({
                   <ZoomIn className="h-5 w-5" aria-hidden />
                 </Button>
                 <Button variant="secondary" size="icon" aria-label="Restablecer la vista del plano" onClick={() => resetTransform()}>
-                  <Maximize2 className="h-5 w-5" aria-hidden />
+                  <RotateCcw className="h-5 w-5" aria-hidden />
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  aria-label={isExpanded ? "Salir de pantalla completa" : "Ver el plano en pantalla completa"}
+                  onClick={() => setIsExpanded((current) => !current)}
+                >
+                  {isExpanded ? <Minimize2 className="h-5 w-5" aria-hidden /> : <Expand className="h-5 w-5" aria-hidden />}
                 </Button>
               </div>
             </div>
 
-            <div className="blueprint-grid h-[440px] w-full min-w-0 md:h-[clamp(460px,calc(100vh-360px),820px)]">
+            <div
+              className={cn(
+                "blueprint-grid w-full min-w-0",
+                isExpanded
+                  ? "min-h-0 flex-1"
+                  : "h-[clamp(300px,52dvh,520px)] md:h-[clamp(460px,calc(100vh-360px),820px)]",
+              )}
+            >
               <TransformComponent
                 wrapperStyle={{ width: "100%", height: "100%" }}
-                contentStyle={{ width: "100%", height: "100%" }}
+                contentStyle={{ width: "100%" }}
               >
                 <svg
                   viewBox={`0 0 ${PLAN_VIEW_BOX.width} ${PLAN_VIEW_BOX.height}`}
                   role="group"
                   aria-label="Plano del auditorio con sus recintos y partidas"
-                  className="block h-full w-full min-w-[560px] select-none"
+                  className="block h-auto w-full select-none"
                 >
                   <FloorPlanDefs />
                   <BuildingShell />
@@ -160,4 +207,6 @@ export function FloorPlanCanvas({
       </TransformWrapper>
     </div>
   );
+
+  return isExpanded ? createPortal(canvas, document.body) : canvas;
 }
