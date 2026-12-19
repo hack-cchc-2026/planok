@@ -5,7 +5,7 @@
 **Verifica el avance de una obra con fotos geolocalizadas. Las reglas son código, la decisión es de una persona.**
 
 [![Hack CChC 2026](https://img.shields.io/badge/Hack%20CChC-2026-0B2545)](#)
-[![Track](https://img.shields.io/badge/track-Agentes%20para%20la%20obra-2563EB)](#)
+[![Track](https://img.shields.io/badge/track-Agentes%20para%20la%20cadena%20de%20valor-2563EB)](#)
 [![Backend](https://img.shields.io/badge/backend-FastAPI%20%C2%B7%20PostgreSQL-009688)](probee_backend)
 [![Frontend](https://img.shields.io/badge/frontend-Next.js%2015%20%C2%B7%20React%2019-000000)](probee_frontend)
 [![Estado](https://img.shields.io/badge/estado-MVP%20en%20desarrollo-F59E0B)](#estado-y-hoja-de-ruta)
@@ -307,7 +307,7 @@ Las decisiones acordadas, con su fecha, están en [`docs/probee-mvp.md`](docs/pr
 
 ## Equipo
 
-**PlanOK**, Hack 2026 CChC, track *Agentes para la obra*.
+**PlanOK**, Hack 2026 CChC, track *Agentes para la cadena de valor*.
 
 | Integrante |
 |---|
