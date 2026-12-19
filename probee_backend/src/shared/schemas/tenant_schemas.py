@@ -33,6 +33,8 @@ class TenantSchema(ApiSchema):
     enabled_modules: list[str]
     created_at: datetime
     user_count: int = 0
+    assistant_instructions: str = ""
+    mcp_url: str = ""
 
 
 class CreateTenantRequestSchema(ApiSchema):
@@ -64,6 +66,7 @@ class UpdateTenantRequestSchema(ApiSchema):
     name: str | None = Field(default=None, min_length=1, max_length=MAX_TENANT_NAME_LENGTH)
     is_active: bool | None = None
     enabled_modules: list[Module] | None = None
+    assistant_instructions: str | None = Field(default=None, max_length=4000)
 
     @field_validator("name")
     @classmethod

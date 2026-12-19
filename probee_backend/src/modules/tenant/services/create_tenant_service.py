@@ -36,6 +36,7 @@ class CreateTenantService:
                 is_active=True,
                 enabled_modules=list(request.enabled_modules),
                 created_at=now,
+                assistant_instructions="",
             )
         )
 

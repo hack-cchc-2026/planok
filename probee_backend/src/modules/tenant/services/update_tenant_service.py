@@ -31,6 +31,8 @@ class UpdateTenantService:
             tenant.is_active = request.is_active
         if request.enabled_modules is not None:
             tenant.enabled_modules = list(request.enabled_modules)
+        if request.assistant_instructions is not None:
+            tenant.assistant_instructions = request.assistant_instructions.strip()
 
         tenant = await self.save_tenant_repository.execute(tenant)
         user_count = await self.count_tenant_users_repository.execute(tenant_id)
