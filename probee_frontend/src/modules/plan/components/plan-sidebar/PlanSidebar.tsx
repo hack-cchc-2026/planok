@@ -3,8 +3,7 @@
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { cn } from "@/shared/lib/utils";
-import { SearchIcon, SidebarToggleIcon } from "@/shared/ui/icons";
+import { SecondarySidebarPanel } from "@/shared/ui";
 
 import { filterPlanTree, MAIN_PLAN_NODE_ID, type PlanTreeNode } from "../../lib";
 import { PlanTreeRow } from "./PlanTreeRow";
@@ -65,43 +64,16 @@ export function PlanSidebar({
   }
 
   return (
-    <aside
-      aria-label="Planos del proyecto"
-      className={cn(
-        "flex flex-col gap-4",
-        isEmbedded
-          ? "w-full"
-          : "h-full w-[21rem] shrink-0 border-r border-line/[0.08] bg-panel/80 px-3 backdrop-blur-sm",
-      )}
+    <SecondarySidebarPanel
+      label="Planos del proyecto"
+      title="Planos"
+      collapseLabel="Ocultar el panel de planos"
+      searchValue={query}
+      searchPlaceholder="Buscar plano o recinto…"
+      isEmbedded={isEmbedded}
+      onSearchChange={setQuery}
+      onCollapse={onCollapse}
     >
-      <div className={cn("min-h-[57px] items-center gap-2.5 pb-2 pl-1 pt-3", isEmbedded ? "hidden" : "flex")}>
-        <span className="flex-1 truncate text-base font-bold tracking-tight text-content-strong">
-          Planos
-        </span>
-
-        <button
-          type="button"
-          onClick={onCollapse}
-          aria-label="Ocultar el panel de planos"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-content-muted outline-none transition-colors duration-150 hover:bg-hover/[0.05] hover:text-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <SidebarToggleIcon className="h-5 w-5" />
-        </button>
-      </div>
-
-      <div className="relative">
-        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-content-faint" />
-
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Buscar plano o recinto…"
-          aria-label="Buscar plano o recinto"
-          className="h-11 w-full rounded-xl border border-line/15 bg-elevated pl-10 pr-3 text-sm text-content-strong shadow-sm outline-none transition placeholder:text-content-faint focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
-        />
-      </div>
-
       <div className="flex items-center justify-between px-1">
         <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-content-faint">
           Estructura
@@ -139,6 +111,6 @@ export function PlanSidebar({
               </p>
             )}
       </nav>
-    </aside>
+    </SecondarySidebarPanel>
   );
 }

@@ -59,7 +59,7 @@ export function DashboardView() {
   const lateWorkItems = filterLateWorkItems(dashboard.lateWorkItems, selectedZoneId);
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-6 p-4 md:p-8">
+    <div className="flex w-full flex-col gap-6 px-4 py-4 md:px-6 md:py-6">
 
       <SummaryCard dashboard={dashboard} />
 

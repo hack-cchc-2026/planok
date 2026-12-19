@@ -1,11 +1,13 @@
 "use client";
 
-import { Bot, MessageSquarePlus, Paperclip, Send, X } from "lucide-react";
+import { Bot, Paperclip, Send, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ApiError, UNEXPECTED_ERROR_MESSAGE, useApi } from "@/shared/lib/api";
 import { useAsyncData } from "@/shared/lib/hooks";
+import { SecondarySidebarPortal } from "@/shared/lib/layout";
 import { cn } from "@/shared/lib/utils";
-import { Button, Card, EmptyState, ErrorState, PageHeader, PageSkeleton } from "@/shared/ui";
+import { Button, Card, EmptyState, ErrorState, Modal, PageSkeleton } from "@/shared/ui";
+import { SidebarToggleIcon } from "@/shared/ui/icons";
 import type {
   AssistantConversation,
   AssistantConversationSummary,
@@ -18,6 +20,7 @@ import {
   MAX_ATTACHMENTS,
   MAX_MESSAGE_LENGTH,
 } from "../lib/build-message-form";
+import { ConversationsSidebar } from "./ConversationsSidebar";
 import { MessageBubble, ThinkingBubble } from "./MessageBubble";
 
 const SUGGESTIONS = [
@@ -34,6 +37,8 @@ export function AssistantView() {
   const [files, setFiles] = useState<File[]>([]);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isSidebarHidden, setIsSidebarHidden] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -104,44 +109,60 @@ export function AssistantView() {
   if (!data)
     return null;
 
+  function handleSelectConversation(conversationId: string) {
+    setIsHistoryOpen(false);
+    void openConversation(conversationId);
+  }
+
+  function handleNewConversation() {
+    setIsHistoryOpen(false);
+    setConversation(null);
+  }
+
+  const sidebarProps = {
+    conversations,
+    selectedConversationId: conversation?.id ?? null,
+    onSelect: handleSelectConversation,
+    onNew: handleNewConversation,
+  };
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 md:p-8">
-      <PageHeader
-        title="Asistente"
-        description={data.status.canWrite
-          ? "Pregunta por la obra o pide registrar y revisar. Te pedirá confirmación antes de cambiar datos."
-          : "Pregunta por la obra. Con tus permisos el asistente solo consulta."}
-        action={(
-          <Button variant="secondary" size="sm" onClick={() => setConversation(null)}>
-            <MessageSquarePlus className="h-4 w-4" aria-hidden />
-            Nueva conversación
-          </Button>
+    <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 py-4 md:px-6">
+      {!isSidebarHidden && (
+        <SecondarySidebarPortal>
+          <ConversationsSidebar {...sidebarProps} onCollapse={() => setIsSidebarHidden(true)} />
+        </SecondarySidebarPortal>
+      )}
+      <Modal isOpen={isHistoryOpen} title="Conversaciones" onClose={() => setIsHistoryOpen(false)}>
+        <ConversationsSidebar {...sidebarProps} isEmbedded onCollapse={() => setIsHistoryOpen(false)} />
+      </Modal>
+      <div className={cn("items-center gap-2", isSidebarHidden ? "flex" : "flex md:hidden")}>
+        <button
+          type="button"
+          onClick={() => setIsHistoryOpen(true)}
+          aria-label="Abrir el panel de conversaciones"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line/15 bg-elevated text-content-muted shadow-sm outline-none transition-colors duration-150 hover:border-line/25 hover:text-content-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:hidden"
+        >
+          <SidebarToggleIcon className="h-[18px] w-[18px]" />
+        </button>
+        {isSidebarHidden && (
+          <button
+            type="button"
+            onClick={() => setIsSidebarHidden(false)}
+            aria-label="Mostrar el panel de conversaciones"
+            className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line/15 bg-elevated text-content-muted shadow-sm outline-none transition-colors duration-150 hover:border-line/25 hover:text-content-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:flex"
+          >
+            <SidebarToggleIcon className="h-[18px] w-[18px]" />
+          </button>
         )}
-      />
+      </div>
       {!data.status.isAvailable && (
-        <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-base text-amber-900 md:text-sm">
           El asistente no está configurado en este servidor. Puedes escribir, pero no recibirás respuestas del modelo.
         </p>
       )}
-      <div className="grid min-h-[60vh] flex-1 gap-4 md:grid-cols-[240px_1fr]">
-        <Card className="hidden flex-col gap-1 overflow-y-auto p-2 md:flex">
-          <p className="px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-content-muted">Conversaciones</p>
-          {conversations.length === 0 && <p className="px-2 text-sm text-content-muted">Aún no tienes conversaciones.</p>}
-          {conversations.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => void openConversation(item.id)}
-              className={cn(
-                "truncate rounded-lg px-2.5 py-2 text-left text-sm hover:bg-hover/[0.05]",
-                conversation?.id === item.id ? "bg-brand-50 font-medium text-brand-800" : "text-content",
-              )}
-            >
-              {item.title}
-            </button>
-          ))}
-        </Card>
-        <Card className="flex min-h-0 flex-col">
+      <div className="flex min-h-[60vh] flex-1 flex-col">
+        <Card className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             {!conversation && !isSending
               ? (

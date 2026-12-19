@@ -37,7 +37,7 @@ export function PlanTreeRow({
           "group flex min-h-[44px] items-center gap-2 rounded-xl pr-2 transition-colors duration-150",
           depth === 0 ? "pl-1" : "pl-1.5",
           isSelected
-            ? "bg-brand-600 text-white shadow-button-brand"
+            ? "bg-brand-500 text-white shadow-button-brand"
             : "text-content hover:bg-hover/[0.06]",
         )}
       >
