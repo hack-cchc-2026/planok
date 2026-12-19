@@ -63,7 +63,7 @@ Sin login en el MVP: la persona elige su rol y nombre al abrir, y el backend hac
 | Rol | Puede | Pantallas |
 |---|---|---|
 | **Auditor** | Registrar evidencias en terreno | Plano, Auditar, Panel |
-| **Revisor** | Confirmar o rechazar evidencias | Revisión, Panel, Plano |
+| **Revisor** | Confirmar o rechazar evidencias | Revisión, Panel, Plano, Informe |
 | **Mandante** | Consultar el avance (solo lectura) | Panel, Plano, Informe |
 
 ### Controles automáticos
@@ -256,7 +256,7 @@ Escenarios cubiertos por las pruebas del backend sobre la semilla:
 | `probee-base` | Modelo, migraciones, semilla, reglas, lectura, roles, Plano (2D, 3D y kanban) y Panel | Listo |
 | `probee-auditar` | Captura de fotos, huellas, ubicación y `POST /evidences` | Pendiente |
 | `probee-revision` | Revisión, confirmar y rechazar | Pendiente |
-| `probee-informe` | Informe imprimible en dos páginas A4 | En curso (backend listo, falta el frontend) |
+| `probee-informe` | Informe imprimible en dos páginas A4 | Implementado, en QA del usuario |
 | Despliegue | EC2 con Caddy, HTTPS y S3 real | Pendiente |
 | Extras | Visión por computador que solo sugiere, plano propio y auditor externo | Si sobra tiempo |
 
