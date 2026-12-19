@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
+import src.core.model_registry  # noqa: F401
 from src.core.config import settings
 from src.core.exceptions.bad_request_exception import BadRequestException
 from src.core.exceptions.bad_request_exception_handler import (
@@ -27,7 +28,8 @@ from src.core.exceptions.unauthorized_exception_handler import (
     unauthorized_exception_handler,
 )
 from src.core.lifespan import lifespan
-from src.router import api_router
+from src.core.middlewares.activity_log_middleware import ActivityLogMiddleware
+from src.router import api_router, public_router
 
 
 def create_app() -> FastAPI:
@@ -37,6 +39,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    app.add_middleware(ActivityLogMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -56,6 +59,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RequestValidationError, request_validation_exception_handler)
 
     app.include_router(api_router, prefix=settings.api_prefix)
+    app.include_router(public_router)
 
     return app
 

@@ -2,20 +2,21 @@
 
 import { FileText } from "lucide-react";
 
+import { hasPermission } from "@/shared/lib/permissions";
 import { useSession } from "@/shared/lib/session";
 import { EmptyState } from "@/shared/ui";
 
 import { ReportContent } from "./ReportContent";
 
 export function ReportView() {
-  const { actor } = useSession();
+  const { user } = useSession();
 
-  if (actor && actor.role === "auditor") {
+  if (user && !hasPermission(user.permissions, "report", "read")) {
     return (
       <EmptyState
         icon={FileText}
-        title="Solo para mandantes y revisores"
-        message="El informe está disponible para los roles Mandante y Revisor."
+        title="Sin permiso para el informe"
+        message="El informe requiere el permiso «Informe: ver»."
       />
     );
   }

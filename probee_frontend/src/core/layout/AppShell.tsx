@@ -11,7 +11,7 @@ import { buildAlerts } from "./build-alerts";
 import { buildBreadcrumb } from "./build-breadcrumb";
 import { buildCommands } from "./build-commands";
 import { CommandPalette } from "./CommandPalette";
-import { NAVIGATION_ITEMS } from "./navigation-items";
+import { buildNavigationItems } from "./build-navigation-items";
 import { NavigationProgress } from "./NavigationProgress";
 import { resolveActiveNav } from "./resolve-active-nav";
 import { Sidebar } from "./Sidebar";
@@ -26,10 +26,10 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
-  const { actor } = useSession();
+  const { user } = useSession();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
-  const { data } = useShellData(actor !== null);
+  const { data } = useShellData(user !== null);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -44,7 +44,7 @@ export function AppShell({ children }: AppShellProps) {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const navigationItems = useMemo(() => (actor ? NAVIGATION_ITEMS[actor.role] : []), [actor]);
+  const navigationItems = useMemo(() => buildNavigationItems(user?.permissions), [user]);
   const activeIndex = resolveActiveNav(navigationItems, pathname);
 
   const alerts = useMemo(
@@ -57,10 +57,10 @@ export function AppShell({ children }: AppShellProps) {
     [navigationItems, data],
   );
 
-  if (!actor)
+  if (!user)
     return null;
 
-  const crumbs = buildBreadcrumb(navigationItems, activeIndex, data?.overview.project.name ?? null);
+  const crumbs = buildBreadcrumb(navigationItems, activeIndex, data?.overview.project.name ?? user.tenant.name);
   const pendingReviewCount = data?.evidences.filter((evidence) => evidence.status === "pendiente").length ?? 0;
 
   return (

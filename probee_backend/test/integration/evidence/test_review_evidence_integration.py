@@ -22,13 +22,13 @@ from src.modules.project.repositories.list_work_items_repository import (
     ListWorkItemsRepository,
 )
 from src.shared.enums.evidence_status_enum import EvidenceStatus
-from src.shared.enums.role_enum import Role
 from src.shared.enums.work_item_status_enum import WorkItemStatus
-from src.shared.schemas.actor_schema import ActorSchema
+from src.core.guards.tests.role_headers_support import principal_for
+from src.shared.constants.tenant_constants import DEMO_TENANT_ID
 from src.shared.schemas.evidence_schema import EvidenceSchema
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
 
-REVIEWER = ActorSchema(role=Role.REVIEWER, name="Dani")
+REVIEWER = principal_for("revisor", "Dani")
 PENDING_COMPLIES_EVIDENCE_ID = "E5"
 PENDING_COMPLIES_WORK_ITEM_ID = "P07"
 PENDING_OBSERVED_EVIDENCE_ID = "E4"
@@ -57,7 +57,7 @@ async def review(
 
 async def read_evidence(session_factory: async_sessionmaker[AsyncSession], evidence_id: str) -> EvidenceSchema:
     async with session_factory() as session:
-        evidence_model = await FindEvidenceByIdRepository(session).execute(evidence_id)
+        evidence_model = await FindEvidenceByIdRepository(session).execute(DEMO_TENANT_ID, evidence_id)
 
         return EvidenceSchema.model_validate(evidence_model)
 
@@ -69,7 +69,7 @@ async def read_statuses(session_factory: async_sessionmaker[AsyncSession]) -> di
             ListWorkItemsRepository(session),
             ListEvidencesRepository(session),
         )
-        dashboard = await get_dashboard_service.execute()
+        dashboard = await get_dashboard_service.execute(DEMO_TENANT_ID)
 
         return dashboard.statuses
 

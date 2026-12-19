@@ -9,9 +9,10 @@ class CreateEvidenceRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def execute(self, evidence: EvidenceSchema) -> None:
+    async def execute(self, tenant_id: str, evidence: EvidenceSchema) -> None:
         self.session.add(
             Evidence(
+                tenant_id=tenant_id,
                 id=evidence.id,
                 work_item_id=evidence.work_item_id,
                 auditor=evidence.auditor,
@@ -25,7 +26,7 @@ class CreateEvidenceRepository:
                 reviewed_at=evidence.reviewed_at,
                 rejection_reason=evidence.rejection_reason,
                 photos=[
-                    EvidencePhoto(position=position, **photo.model_dump())
+                    EvidencePhoto(tenant_id=tenant_id, position=position, **photo.model_dump())
                     for position, photo in enumerate(evidence.photos)
                 ],
             )

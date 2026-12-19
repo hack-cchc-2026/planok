@@ -3,7 +3,6 @@
 import { ChevronsUpDown, LogOut } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { ROLE_LABELS } from "@/shared/lib/constants";
 import { cn } from "@/shared/lib/utils";
 import { useSession } from "@/shared/lib/session";
 import { Avatar } from "@/shared/ui";
@@ -14,7 +13,7 @@ interface UserMenuProps {
 }
 
 export function UserMenu({ variant = "footer", collapsed = false }: UserMenuProps) {
-  const { actor, signOut } = useSession();
+  const { user, signOut } = useSession();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -45,10 +44,10 @@ export function UserMenu({ variant = "footer", collapsed = false }: UserMenuProp
     };
   }, [isOpen]);
 
-  if (!actor)
+  if (!user)
     return null;
 
-  const roleLabel = ROLE_LABELS[actor.role];
+  const tenantName = user.tenant.name;
 
   const trigger = variant === "compact"
     ? (
@@ -62,7 +61,7 @@ export function UserMenu({ variant = "footer", collapsed = false }: UserMenuProp
           onClick={() => setIsOpen((current) => !current)}
           className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full outline-none transition-colors duration-150 hover:bg-hover/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <Avatar name={actor.name} />
+          <Avatar name={user.name} />
         </button>
       )
     : (
@@ -79,13 +78,13 @@ export function UserMenu({ variant = "footer", collapsed = false }: UserMenuProp
             collapsed && "justify-center px-0",
           )}
         >
-          <Avatar name={actor.name} />
+          <Avatar name={user.name} />
 
           {!collapsed && (
             <>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-semibold text-content-strong">{actor.name}</span>
-                <span className="truncate text-xs text-content-muted">{roleLabel}</span>
+                <span className="truncate text-sm font-semibold text-content-strong">{user.name}</span>
+                <span className="truncate text-xs text-content-muted">{tenantName}</span>
               </span>
 
               <ChevronsUpDown className="h-4 w-4 shrink-0 text-content-faint transition-colors group-hover:text-content-muted" aria-hidden />
@@ -113,8 +112,11 @@ export function UserMenu({ variant = "footer", collapsed = false }: UserMenuProp
           )}
         >
           <div className="border-b border-line/10 px-3.5 py-3">
-            <p className="truncate text-sm font-semibold text-content-strong">{actor.name}</p>
-            <p className="truncate text-xs text-content-muted">{`Rol: ${roleLabel}`}</p>
+            <p className="truncate text-sm font-semibold text-content-strong">{user.name}</p>
+            <p className="truncate text-xs text-content-muted">{user.email}</p>
+            <p className="mt-1 truncate text-xs text-content-muted">
+              {`Organización: ${tenantName} (${user.tenant.slug})`}
+            </p>
           </div>
 
           <div className="p-1.5">
@@ -128,7 +130,7 @@ export function UserMenu({ variant = "footer", collapsed = false }: UserMenuProp
               className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-content outline-none transition-colors duration-150 hover:bg-hover/[0.06] hover:text-content-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <LogOut className="h-[18px] w-[18px] shrink-0" aria-hidden />
-              <span>Cambiar rol</span>
+              <span>Cerrar sesión</span>
             </button>
           </div>
         </div>

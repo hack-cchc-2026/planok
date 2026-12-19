@@ -43,17 +43,17 @@ class GetReportService:
         self.list_work_items_repository = list_work_items_repository
         self.list_evidences_repository = list_evidences_repository
 
-    async def execute(self, generated_by: str) -> ReportSchema:
-        project_model = await self.find_project_repository.execute()
+    async def execute(self, tenant_id: str, generated_by: str) -> ReportSchema:
+        project_model = await self.find_project_repository.execute(tenant_id)
         if project_model is None:
             raise NotFoundException("No hay un proyecto cargado")
 
         project = build_project_schema(project_model)
-        dashboard = await self.get_dashboard_service.execute()
+        dashboard = await self.get_dashboard_service.execute(tenant_id)
 
-        zone_models = await self.list_zones_repository.execute()
-        work_item_models = await self.list_work_items_repository.execute()
-        evidence_models = await self.list_evidences_repository.execute()
+        zone_models = await self.list_zones_repository.execute(tenant_id)
+        work_item_models = await self.list_work_items_repository.execute(tenant_id)
+        evidence_models = await self.list_evidences_repository.execute(tenant_id)
 
         zones = [ZoneSchema.model_validate(item) for item in zone_models]
         work_items = [WorkItemSchema.model_validate(item) for item in work_item_models]

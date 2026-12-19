@@ -10,12 +10,13 @@ from src.modules.project.repositories.find_project_repository import (
 )
 from src.shared.enums.evidence_status_enum import EvidenceStatus
 from src.shared.helpers.evidence.get_utc_now_helper import get_utc_now
+from src.shared.helpers.files.resolve_photo_urls_helper import resolve_photo_urls
 from src.shared.helpers.evidence.resolve_evidence_review_helper import (
     resolve_evidence_review,
 )
-from src.shared.schemas.actor_schema import ActorSchema
 from src.shared.schemas.evidence_schema import EvidenceSchema
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
+from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 
 
 class ReviewEvidenceService:
@@ -32,14 +33,14 @@ class ReviewEvidenceService:
     async def execute(
         self,
         evidence_id: str,
-        actor: ActorSchema,
+        actor: TenantPrincipalSchema,
         review: ReviewEvidenceSchema,
     ) -> EvidenceSchema:
-        evidence = await self.find_evidence_by_id_repository.execute(evidence_id)
+        evidence = await self.find_evidence_by_id_repository.execute(actor.tenant_id, evidence_id)
         if evidence is None:
             raise NotFoundException("No se encontró la evidencia")
 
-        project = await self.find_project_repository.execute()
+        project = await self.find_project_repository.execute(actor.tenant_id)
         if project is None:
             raise NotFoundException("No hay un proyecto cargado")
 
@@ -55,4 +56,4 @@ class ReviewEvidenceService:
             evidence_review,
         )
 
-        return EvidenceSchema.model_validate(updated_evidence)
+        return resolve_photo_urls(EvidenceSchema.model_validate(updated_evidence), actor.tenant_id, get_utc_now())

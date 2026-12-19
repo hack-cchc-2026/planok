@@ -1,5 +1,4 @@
 import type {
-  Actor,
   Dashboard,
   Evidence,
   EvidenceDraft,
@@ -9,7 +8,7 @@ import type {
   Report,
 } from "@/types";
 
-import { requestJson } from "../api";
+import { requestJson, type RequestOptions } from "../api";
 import { buildEvidenceFormData } from "./build-evidence-form-data";
 import { notifyDataChanged } from "./data-change-event";
 import type { DataSource } from "./data-source";
@@ -17,14 +16,20 @@ import type { DataSource } from "./data-source";
 const API_BASE_PATH = "/api";
 
 export class HttpDataSource implements DataSource {
-  private readonly getActor: () => Actor | null;
+  private readonly getToken: () => string | null;
+  private readonly onUnauthorized: () => void;
 
-  constructor(getActor: () => Actor | null) {
-    this.getActor = getActor;
+  constructor(getToken: () => string | null, onUnauthorized: () => void) {
+    this.getToken = getToken;
+    this.onUnauthorized = onUnauthorized;
+  }
+
+  private request<T>(path: string, options: Omit<RequestOptions, "token" | "onUnauthorized"> = {}): Promise<T> {
+    return requestJson<T>(path, { ...options, token: this.getToken(), onUnauthorized: this.onUnauthorized });
   }
 
   getProjectOverview(): Promise<ProjectOverview> {
-    return requestJson(`${API_BASE_PATH}/projects/current`, this.getActor());
+    return this.request(`${API_BASE_PATH}/projects/current`);
   }
 
   listEvidences(filters: EvidenceFilters = {}): Promise<Evidence[]> {
@@ -41,23 +46,22 @@ export class HttpDataSource implements DataSource {
       ? `${API_BASE_PATH}/evidences?${queryString}`
       : `${API_BASE_PATH}/evidences`;
 
-    return requestJson(path, this.getActor());
+    return this.request(path);
   }
 
   getDashboard(): Promise<Dashboard> {
-    return requestJson(`${API_BASE_PATH}/dashboard`, this.getActor());
+    return this.request(`${API_BASE_PATH}/dashboard`);
   }
 
   getReport(): Promise<Report> {
-    return requestJson(`${API_BASE_PATH}/report`, this.getActor());
+    return this.request(`${API_BASE_PATH}/report`);
   }
 
   async createEvidence(draft: EvidenceDraft): Promise<Evidence> {
-    const evidence = await requestJson<Evidence>(
-      `${API_BASE_PATH}/evidences`,
-      this.getActor(),
-      { method: "POST", body: buildEvidenceFormData(draft) },
-    );
+    const evidence = await this.request<Evidence>(`${API_BASE_PATH}/evidences`, {
+      method: "POST",
+      body: buildEvidenceFormData(draft),
+    });
 
     notifyDataChanged();
 
@@ -65,9 +69,8 @@ export class HttpDataSource implements DataSource {
   }
 
   async reviewEvidence(request: EvidenceReviewRequest): Promise<Evidence> {
-    const evidence = await requestJson<Evidence>(
+    const evidence = await this.request<Evidence>(
       `${API_BASE_PATH}/evidences/${encodeURIComponent(request.evidenceId)}`,
-      this.getActor(),
       {
         method: "PATCH",
         json: { status: request.status, rejectionReason: request.rejectionReason },

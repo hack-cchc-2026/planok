@@ -8,7 +8,7 @@ async def conflict_exception_handler(
     request: Request,
     exception: ConflictException,
 ) -> JSONResponse:
-    return JSONResponse(
-        status_code=status.HTTP_409_CONFLICT,
-        content={"error": exception.message},
-    )
+    content: dict[str, str] = {"error": exception.message}
+    if exception.field:
+        content["field"] = exception.field
+    return JSONResponse(status_code=status.HTTP_409_CONFLICT, content=content)

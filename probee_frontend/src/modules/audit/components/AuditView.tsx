@@ -3,6 +3,7 @@
 import { Camera } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { hasPermission } from "@/shared/lib/permissions";
 import { useSession } from "@/shared/lib/session";
 import { EmptyState, ErrorState, PageSkeleton } from "@/shared/ui";
 
@@ -13,19 +14,19 @@ import { WorkItemPicker } from "./WorkItemPicker";
 const WORK_ITEM_PARAM = "workItem";
 
 export function AuditView() {
-  const { actor } = useSession();
+  const { user } = useSession();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { data, error, reload } = useAuditData();
   const selectedId = searchParams.get(WORK_ITEM_PARAM);
 
-  if (actor && actor.role !== "auditor") {
+  if (user && !hasPermission(user.permissions, "evidence", "write")) {
     return (
       <EmptyState
         icon={Camera}
-        title="Solo para auditores"
-        message="Registrar evidencia está disponible para el rol Auditor."
+        title="Sin permiso para auditar"
+        message="Registrar evidencia requiere el permiso «Auditar: registrar evidencias»."
       />
     );
   }

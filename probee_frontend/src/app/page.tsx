@@ -1,5 +1,5 @@
-import { RoleSelectionView } from "@/modules/session/components";
+import { LoginView } from "@/modules/session/components";
 
 export default function HomePage() {
-  return <RoleSelectionView />;
+  return <LoginView />;
 }

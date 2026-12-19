@@ -7,7 +7,6 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-
 import { useSession } from "../session";
 import type { DataSource } from "./data-source";
 import { createDataSource, type DataSourceKind } from "./create-data-source";
@@ -20,13 +19,15 @@ interface DataSourceProviderProps {
 }
 
 export function DataSourceProvider({ kind, children }: DataSourceProviderProps) {
-  const { actor } = useSession();
-  const actorRef = useRef(actor);
+  const { session, signOut } = useSession();
+  const tokenRef = useRef<string | null>(session?.accessToken ?? null);
+  const signOutRef = useRef(signOut);
 
-  actorRef.current = actor;
+  tokenRef.current = session?.accessToken ?? null;
+  signOutRef.current = signOut;
 
   const dataSource = useMemo(
-    () => createDataSource(kind, () => actorRef.current),
+    () => createDataSource(kind, () => tokenRef.current, () => signOutRef.current()),
     [kind],
   );
 
@@ -39,9 +40,7 @@ export function DataSourceProvider({ kind, children }: DataSourceProviderProps) 
 
 export function useDataSource(): DataSource {
   const dataSource = useContext(DataSourceContext);
-
   if (!dataSource)
     throw new Error("useDataSource must be used inside DataSourceProvider");
-
   return dataSource;
 }

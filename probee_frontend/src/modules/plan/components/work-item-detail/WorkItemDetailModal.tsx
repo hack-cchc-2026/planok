@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef } from "react";
 
 import { formatShortDate } from "@/shared/lib/format";
+import { hasPermission } from "@/shared/lib/permissions";
 import { useSession } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { Button, EmptyState, Modal, StatusChip } from "@/shared/ui";
@@ -39,7 +40,7 @@ function WorkItemDetailContent({
   simulatedToday,
   onClose,
 }: WorkItemDetailContentProps) {
-  const { actor } = useSession();
+  const { user } = useSession();
 
   const due = describeDueDate(workItem.plannedDate, simulatedToday);
   const isOverdue = due.isOverdue && status !== "cumplida";
@@ -60,7 +61,7 @@ function WorkItemDetailContent({
           <Button variant="secondary" onClick={onClose}>
             Cerrar
           </Button>
-          {actor?.role === "auditor" && (
+          {hasPermission(user?.permissions, "evidence", "write") && (
             <Link
               href={`/audit?workItem=${workItem.id}`}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-base font-semibold text-white shadow-button-brand hover:bg-brand-700 md:min-h-11 md:text-sm"

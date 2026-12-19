@@ -13,6 +13,7 @@ from src.modules.project.repositories.list_work_items_repository import (
 )
 from src.modules.project.repositories.list_zones_repository import ListZonesRepository
 from src.modules.report.services.get_report_service import GetReportService
+from src.shared.constants.tenant_constants import DEMO_TENANT_ID
 from src.shared.enums.flag_enum import Flag
 from src.shared.enums.work_item_status_enum import WorkItemStatus
 from src.shared.enums.zone_tone_enum import ZoneTone
@@ -35,7 +36,7 @@ async def build_report(session_factory: async_sessionmaker[AsyncSession]):
             list_work_items_repository,
             list_evidences_repository,
         )
-        return await get_report_service.execute("Marta")
+        return await get_report_service.execute(DEMO_TENANT_ID, "Marta")
 
 
 class TestGetReportIntegration:

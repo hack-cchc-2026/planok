@@ -4,20 +4,21 @@ import { HttpDataSource } from "./http-data-source";
 import { MemoryDataSource } from "./memory-data-source";
 import { MEMORY_REVIEW_EVIDENCE_MESSAGE } from "./memory-messages";
 
-const REVIEWER = { role: "revisor", name: "Revisor Uno" } as const;
+const TOKEN = "token-revisor";
+const onUnauthorized = () => {};
 
 describe("HttpDataSource.reviewEvidence", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("sends a PATCH with the role headers and a JSON body", async () => {
+  it("sends a PATCH with the bearer token and a JSON body", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ id: "E5", status: "verificada" }), { status: 200 }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const dataSource = new HttpDataSource(() => REVIEWER);
+    const dataSource = new HttpDataSource(() => TOKEN, onUnauthorized);
     const evidence = await dataSource.reviewEvidence({ evidenceId: "E5", status: "verificada" });
 
     const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -25,9 +26,8 @@ describe("HttpDataSource.reviewEvidence", () => {
 
     expect(path).toBe("/api/evidences/E5");
     expect(init.method).toBe("PATCH");
-    expect(headers["X-Role"]).toBe("revisor");
-    expect(headers["X-Name"]).toBe("Revisor Uno");
-    expect(headers["Content-Type"]).toBe("application/json");
+    expect(headers.Authorization).toBe("Bearer token-revisor");
+    expect(headers["content-type"]).toBe("application/json");
     expect(JSON.parse(init.body as string)).toEqual({ status: "verificada" });
     expect(evidence.status).toBe("verificada");
   });
@@ -36,7 +36,7 @@ describe("HttpDataSource.reviewEvidence", () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await new HttpDataSource(() => REVIEWER).reviewEvidence({
+    await new HttpDataSource(() => TOKEN, onUnauthorized).reviewEvidence({
       evidenceId: "E5",
       status: "rechazada",
       rejectionReason: "Foto borrosa",
@@ -59,7 +59,7 @@ describe("HttpDataSource.reviewEvidence", () => {
         .mockResolvedValueOnce(new Response(JSON.stringify({ error: "Motivo obligatorio" }), { status: 400 }))
         .mockResolvedValueOnce(new Response("{}", { status: 200 })),
     );
-    const dataSource = new HttpDataSource(() => REVIEWER);
+    const dataSource = new HttpDataSource(() => TOKEN, onUnauthorized);
 
     await expect(
       dataSource.reviewEvidence({ evidenceId: "E5", status: "rechazada" }),
@@ -87,7 +87,7 @@ describe("HttpDataSource.getReport", () => {
     vi.unstubAllGlobals();
   });
 
-  it("reads the report with the role headers and does not notify changes", async () => {
+  it("reads the report with the bearer token and does not notify changes", async () => {
     const listener = vi.fn();
     window.addEventListener(DATA_CHANGED_EVENT, listener);
     const fetchMock = vi.fn().mockResolvedValue(
@@ -95,13 +95,13 @@ describe("HttpDataSource.getReport", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const report = await new HttpDataSource(() => REVIEWER).getReport();
+    const report = await new HttpDataSource(() => TOKEN, onUnauthorized).getReport();
 
     const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = init.headers as Record<string, string>;
     expect(path).toBe("/api/report");
     expect(init.method ?? "GET").toBe("GET");
-    expect(headers["X-Role"]).toBe("revisor");
+    expect(headers.Authorization).toBe("Bearer token-revisor");
     expect(report.projectName).toBe("Auditorio");
     expect(listener).not.toHaveBeenCalled();
     window.removeEventListener(DATA_CHANGED_EVENT, listener);

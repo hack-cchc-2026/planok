@@ -5,6 +5,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from src.core.database import get_session
+from src.shared.constants.tenant_constants import DEMO_TENANT_ID
+from src.core.guards.get_current_tenant_user_guard import get_current_tenant_user
+from src.core.guards.tests.role_headers_support import principal_from_role_headers
 from src.core.exceptions.forbidden_exception import ForbiddenException
 from src.core.exceptions.forbidden_exception_handler import forbidden_exception_handler
 from src.core.exceptions.not_found_exception import NotFoundException
@@ -23,6 +26,7 @@ def build_client() -> TestClient:
     app.add_exception_handler(ForbiddenException, forbidden_exception_handler)
     app.add_exception_handler(NotFoundException, not_found_exception_handler)
     app.dependency_overrides[get_session] = lambda: MagicMock()
+    app.dependency_overrides[get_current_tenant_user] = principal_from_role_headers
     app.include_router(router)
     return TestClient(app)
 
@@ -70,7 +74,7 @@ class TestGetReportRouter:
         with patch(SERVICE_PATH, service_class):
             build_client().get("/report", headers={"X-Role": "mandante", "X-Name": "Marta"})
 
-        service_class.return_value.execute.assert_awaited_once_with("Marta")
+        service_class.return_value.execute.assert_awaited_once_with(DEMO_TENANT_ID, "Marta")
 
     @pytest.mark.unit
     def test_the_auditor_is_forbidden(self):

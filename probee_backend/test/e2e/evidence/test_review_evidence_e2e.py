@@ -4,6 +4,8 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.core.database import get_session
+from src.core.guards.get_current_tenant_user_guard import get_current_tenant_user
+from src.core.guards.tests.role_headers_support import principal_from_role_headers
 from src.main import create_app
 
 REVIEWER = {"X-Role": "revisor", "X-Name": "Dani"}
@@ -18,6 +20,7 @@ def build_app(session_factory: async_sessionmaker[AsyncSession]) -> FastAPI:
             yield session
 
     app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[get_current_tenant_user] = principal_from_role_headers
 
     return app
 

@@ -254,17 +254,28 @@ Escenarios cubiertos por las pruebas del backend sobre la semilla:
 | Desarrollo | Alcance | Estado |
 |---|---|---|
 | `probee-base` | Modelo, migraciones, semilla, reglas, lectura, roles, Plano (2D, 3D y kanban) y Panel | Listo |
-| `probee-auditar` | Captura de fotos, huellas, ubicación y `POST /evidences` | Pendiente |
-| `probee-revision` | Revisión, confirmar y rechazar | Pendiente |
-| `probee-informe` | Informe imprimible en dos páginas A4 | Implementado, en QA del usuario |
-| Despliegue | EC2 con Caddy, HTTPS y S3 real | Pendiente |
+| `probee-auditar` | Captura de fotos, huellas, ubicación y `POST /evidences` | Listo |
+| `probee-revision` | Revisión, confirmar y rechazar | Listo |
+| `multitenancy-rbac` | Organizaciones con slug, login JWT, permisos por módulo y backoffice de plataforma | Listo |
+| `tenant-assistant-mcp` | Asistente por organización (Bedrock, Anthropic, OpenAI, Gemini), MCP con OAuth 2.1, documentos y planos, registro de actividad | Listo |
+| `probee-informe` | Informe imprimible en dos páginas A4 | Listo |
+| Despliegue | Lightsail con Caddy y HTTPS; almacenamiento en disco (S3 real pendiente) | Listo |
 | Extras | Visión por computador que solo sugiere, plano propio y auditor externo | Si sobra tiempo |
 
-**Fuera del MVP:** login real, varios proyectos, modo sin conexión, notificaciones y lectura automática de planos.
+**Fuera del MVP:** varios proyectos por organización, modo sin conexión, notificaciones y lectura automática de planos.
 
 ## Demo en vivo
 
-La versión desplegada está en [formula-acrobat-compounds-financial.trycloudflare.com](https://formula-acrobat-compounds-financial.trycloudflare.com/plan). Es un túnel temporal de Cloudflare, así que la dirección puede cambiar o dejar de responder. Al abrirla, elige un rol y un nombre para entrar.
+La versión desplegada está en [18-207-124-240.sslip.io](https://18-207-124-240.sslip.io). Se ingresa con la organización `demo` y un usuario de ejemplo (pide la contraseña al equipo).
+
+## Organizaciones, permisos, asistente y MCP
+
+- **Organizaciones (multitenencia):** cada una se identifica por un slug que se escribe al ingresar, con sus propios datos, módulos y usuarios en una base compartida (`tenant_id`).
+- **Permisos por módulo (RBAC):** plano, auditar, revisión, panel, informe, usuarios, asistente y MCP, con las acciones ver, registrar y aprobar. Los antiguos roles quedan como usuarios de ejemplo de la organización `demo` (`admin@`, `auditor@`, `revisor@` y `mandante@demo.probee.cl`, contraseña `DEMO_USER_PASSWORD`).
+- **Backoffice de plataforma** (`probee_backoffice/`): organizaciones, módulos, usuarios y permisos, administradores de plataforma (entidad aparte), modelo e instrucciones del asistente, conexión MCP y registro de actividad. Se publica solo en `127.0.0.1`; en el servidor se entra por túnel SSH (`ssh -L 3020:127.0.0.1:3020`). El primer administrador sale de `PLATFORM_ADMIN_EMAIL` y `PLATFORM_ADMIN_PASSWORD`.
+- **Asistente por organización:** opera el sistema con los permisos de cada persona y pide confirmación antes de cambiar datos. Acepta fotos, PDF, DWG y DXF. Cada organización elige el modelo en el backoffice: el predeterminado de la plataforma (Bedrock con rol de IAM), Bedrock con clave, Anthropic, OpenAI o compatible, o Gemini. Las claves se guardan cifradas con una llave derivada de `JWT_SECRET`.
+- **MCP por organización** en `<PUBLIC_BASE_URL>/mcp/<slug>`, con OAuth 2.1 por usuario (registro dinámico, PKCE y tokens rotativos): no hay claves que copiar. Las instrucciones por agente están en la app, en «Agentes MCP». `PUBLIC_BASE_URL` es la URL pública del frontend, que reenvía `/mcp`, `/oauth` y `/.well-known` al backend.
+- **Registro de actividad por usuario** de todo lo que se hace en la web, con el asistente y por MCP.
 
 ## Despliegue
 

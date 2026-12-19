@@ -6,13 +6,9 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
+import src.core.model_registry  # noqa: F401
 from src.core.base_model import BaseModel
 from src.core.config import settings
-from src.modules.evidence.models.evidence_model import Evidence  # noqa: F401
-from src.modules.evidence.models.evidence_photo_model import EvidencePhoto  # noqa: F401
-from src.modules.project.models.project_model import Project  # noqa: F401
-from src.modules.project.models.work_item_model import WorkItem  # noqa: F401
-from src.modules.project.models.zone_model import Zone  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url)

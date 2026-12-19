@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import reportFixture from "@/shared/lib/data-source/fixtures/report.json";
-import type { Actor, BackingEvidence, Report } from "@/types";
+import type { BackingEvidence, Permissions, Report } from "@/types";
 
 import { ReportView } from "./ReportView";
 
@@ -14,14 +14,14 @@ const reportState = vi.hoisted(() => ({
     isLoading: boolean;
   },
 }));
-const sessionState = vi.hoisted(() => ({ actor: null as Actor | null }));
+const sessionState = vi.hoisted(() => ({ user: null as { name: string; permissions: Permissions } | null }));
 
 vi.mock("../hooks", () => ({
   useReportData: () => ({ ...reportState.value, reload }),
 }));
 
 vi.mock("@/shared/lib/session", () => ({
-  useSession: () => ({ actor: sessionState.actor }),
+  useSession: () => ({ user: sessionState.user }),
 }));
 
 const report = reportFixture as Report;
@@ -43,7 +43,7 @@ function showReport(overrides: Partial<Report> = {}) {
 describe("ReportView", () => {
   beforeEach(() => {
     reload.mockReset();
-    sessionState.actor = { role: "mandante", name: "Ana" };
+    sessionState.user = { name: "Ana", permissions: { dashboard: ["read"], report: ["read"] } };
     showReport();
   });
 
@@ -76,12 +76,12 @@ describe("ReportView", () => {
     expect(screen.queryByRole("button", { name: "Imprimir" })).not.toBeInTheDocument();
   });
 
-  it("shows a notice to the auditor and no report", () => {
-    sessionState.actor = { role: "auditor", name: "Gus" };
+  it("shows a notice without the report permission and no report", () => {
+    sessionState.user = { name: "Gus", permissions: { evidence: ["read", "write"] } };
 
     render(<ReportView />);
 
-    expect(screen.getByText("Solo para mandantes y revisores")).toBeInTheDocument();
+    expect(screen.getByText("Sin permiso para el informe")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   });
 
@@ -139,7 +139,7 @@ describe("ReportView", () => {
   });
 
   it("keeps the report available for the reviewer", () => {
-    sessionState.actor = { role: "revisor", name: "Rita" };
+    sessionState.user = { name: "Rita", permissions: { review: ["read", "approve"], report: ["read"] } };
 
     render(<ReportView />);
 

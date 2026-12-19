@@ -8,7 +8,8 @@ class ListZonesRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def execute(self) -> list[Zone]:
-        result = await self.session.execute(select(Zone).order_by(Zone.id))
-
+    async def execute(self, tenant_id: str) -> list[Zone]:
+        result = await self.session.execute(
+            select(Zone).where(Zone.tenant_id == tenant_id).order_by(Zone.id)
+        )
         return list(result.scalars().all())

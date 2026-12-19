@@ -10,7 +10,6 @@ from src.modules.evidence.services.create_evidence_service import CreateEvidence
 from src.shared.enums.evidence_status_enum import EvidenceStatus
 from src.shared.enums.flag_enum import Flag
 from src.shared.enums.result_enum import Result
-from src.shared.enums.role_enum import Role
 from src.shared.helpers.evidence.compute_dhash_helper import compute_dhash
 from src.shared.helpers.evidence.compute_sha256_helper import compute_sha256
 from src.shared.helpers.evidence.tests.evidence_support import (
@@ -19,10 +18,10 @@ from src.shared.helpers.evidence.tests.evidence_support import (
     build_noise_image_bytes,
     build_uploaded_photo,
 )
-from src.shared.schemas.actor_schema import ActorSchema
+from src.core.guards.tests.role_headers_support import principal_for
 from src.shared.schemas.evidence_upload_schema import EvidenceUploadSchema
 
-ACTOR = ActorSchema(role=Role.AUDITOR, name="Nico")
+ACTOR = principal_for("auditor", "Nico")
 CRITERIA = ["Fijas", "Sin daño"]
 
 
@@ -114,7 +113,7 @@ class TestCreateEvidenceService:
         assert evidence.comment == "Todo bien"
         assert evidence.photos[0].hash == compute_sha256(content)
         save_service.execute.assert_awaited_once()
-        create_repository.execute.assert_awaited_once_with(evidence)
+        create_repository.execute.assert_awaited_once_with(ACTOR.tenant_id, evidence)
 
     @pytest.mark.unit
     async def test_t7_the_same_photo_in_another_work_item_is_repeated(self):

@@ -1,32 +1,34 @@
-import type { Actor } from "@/types";
+import type { Session } from "@/types";
 
-import { ROLES } from "../constants";
+const STORAGE_KEY = "probee.session";
 
-const STORAGE_KEY = "probee.actor";
+export function isSessionValid(session: Partial<Session> | null, now: number): session is Session {
+  return Boolean(
+    session
+    && typeof session.accessToken === "string"
+    && typeof session.expiresAt === "number"
+    && session.expiresAt > now
+    && session.user?.tenant?.slug,
+  );
+}
 
-export function readStoredActor(): Actor | null {
+export function readStoredSession(): Session | null {
   try {
     const rawValue = window.localStorage.getItem(STORAGE_KEY);
-
     if (!rawValue)
       return null;
 
-    const actor = JSON.parse(rawValue) as Partial<Actor>;
-    const hasValidRole = ROLES.includes(actor.role as Actor["role"]);
-
-    if (!hasValidRole || !actor.name)
-      return null;
-
-    return actor as Actor;
+    const session = JSON.parse(rawValue) as Partial<Session>;
+    return isSessionValid(session, Date.now()) ? session : null;
   } catch {
     return null;
   }
 }
 
-export function writeStoredActor(actor: Actor): void {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(actor));
+export function writeStoredSession(session: Session): void {
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
 }
 
-export function clearStoredActor(): void {
+export function clearStoredSession(): void {
   window.localStorage.removeItem(STORAGE_KEY);
 }

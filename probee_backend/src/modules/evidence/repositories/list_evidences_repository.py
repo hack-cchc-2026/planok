@@ -11,10 +11,15 @@ class ListEvidencesRepository:
 
     async def execute(
         self,
+        tenant_id: str,
         status: EvidenceStatus | None = None,
         work_item_id: str | None = None,
     ) -> list[Evidence]:
-        query = select(Evidence).order_by(Evidence.registered_at, Evidence.id)
+        query = (
+            select(Evidence)
+            .where(Evidence.tenant_id == tenant_id)
+            .order_by(Evidence.registered_at, Evidence.id)
+        )
 
         if status is not None:
             query = query.where(Evidence.status == status.value)
@@ -23,5 +28,4 @@ class ListEvidencesRepository:
             query = query.where(Evidence.work_item_id == work_item_id)
 
         result = await self.session.execute(query)
-
         return list(result.scalars().all())

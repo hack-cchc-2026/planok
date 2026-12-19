@@ -27,10 +27,10 @@ from src.shared.helpers.project.build_project_schema_helper import build_project
 from src.shared.helpers.rules.calculate_evidence_flags_helper import (
     calculate_evidence_flags,
 )
-from src.shared.schemas.actor_schema import ActorSchema
 from src.shared.schemas.evidence_schema import EvidenceSchema
 from src.shared.schemas.evidence_upload_schema import EvidenceUploadSchema
 from src.shared.schemas.photo_schema import PhotoSchema
+from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 from src.shared.schemas.work_item_schema import WorkItemSchema
 from src.shared.services.storage.save_photo_service import SavePhotoService
 
@@ -56,7 +56,7 @@ class CreateEvidenceService:
 
     async def execute(
         self,
-        actor: ActorSchema,
+        actor: TenantPrincipalSchema,
         upload: EvidenceUploadSchema,
     ) -> EvidenceSchema:
         photo_count = len(upload.photos)
@@ -67,7 +67,7 @@ class CreateEvidenceService:
                 "photos",
             )
 
-        work_item_model = await self.find_work_item_by_id_repository.execute(upload.work_item_id)
+        work_item_model = await self.find_work_item_by_id_repository.execute(actor.tenant_id, upload.work_item_id)
 
         if work_item_model is None:
             raise BadRequestException("La partida no existe", "workItemId")
@@ -80,7 +80,7 @@ class CreateEvidenceService:
         if unknown_criteria:
             raise BadRequestException("Hay criterios que no pertenecen a la partida", "criteriaMet")
 
-        project_model = await self.find_project_repository.execute()
+        project_model = await self.find_project_repository.execute(actor.tenant_id)
 
         if project_model is None:
             raise NotFoundException("No hay un proyecto cargado")
@@ -97,7 +97,7 @@ class CreateEvidenceService:
             )
         )
 
-        existing_photo_models = await self.list_photos_repository.execute()
+        existing_photo_models = await self.list_photos_repository.execute(actor.tenant_id)
         existing_photos = [PhotoSchema.model_validate(model) for model in existing_photo_models]
 
         registered_at = get_utc_now()
@@ -140,6 +140,6 @@ class CreateEvidenceService:
                 "No pudimos guardar las fotos. Intenta de nuevo"
             ) from error
 
-        await self.create_evidence_repository.execute(evidence)
+        await self.create_evidence_repository.execute(actor.tenant_id, evidence)
 
         return evidence

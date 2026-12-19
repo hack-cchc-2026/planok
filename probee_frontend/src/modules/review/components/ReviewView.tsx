@@ -2,6 +2,7 @@
 
 import { ClipboardCheck } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { hasPermission } from "@/shared/lib/permissions";
 import { useSession } from "@/shared/lib/session";
 import { EmptyState, ErrorState, PageSkeleton } from "@/shared/ui";
 import { useReviewData } from "../hooks";
@@ -11,19 +12,19 @@ import { ReviewModal } from "./ReviewModal";
 const EVIDENCE_PARAM = "evidence";
 
 export function ReviewView() {
-  const { actor } = useSession();
+  const { user } = useSession();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { data, error, reload } = useReviewData();
   const selectedId = searchParams.get(EVIDENCE_PARAM);
 
-  if (actor && actor.role !== "revisor") {
+  if (user && !hasPermission(user.permissions, "review", "approve")) {
     return (
       <EmptyState
         icon={ClipboardCheck}
-        title="Solo para revisores"
-        message="Revisar evidencia está disponible para el rol Revisor."
+        title="Sin permiso para revisar"
+        message="Revisar evidencia requiere el permiso «Revisión: confirmar o rechazar evidencias»."
       />
     );
   }

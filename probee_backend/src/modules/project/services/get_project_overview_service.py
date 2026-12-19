@@ -23,14 +23,14 @@ class GetProjectOverviewService:
         self.list_zones_repository = list_zones_repository
         self.list_work_items_repository = list_work_items_repository
 
-    async def execute(self) -> ProjectOverviewSchema:
-        project = await self.find_project_repository.execute()
+    async def execute(self, tenant_id: str) -> ProjectOverviewSchema:
+        project = await self.find_project_repository.execute(tenant_id)
 
         if project is None:
             raise NotFoundException("No hay un proyecto cargado")
 
-        zones = await self.list_zones_repository.execute()
-        work_items = await self.list_work_items_repository.execute()
+        zones = await self.list_zones_repository.execute(tenant_id)
+        work_items = await self.list_work_items_repository.execute(tenant_id)
 
         return ProjectOverviewSchema(
             project=build_project_schema(project),

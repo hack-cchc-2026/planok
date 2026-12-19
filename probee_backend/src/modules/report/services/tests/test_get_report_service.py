@@ -51,7 +51,7 @@ class TestGetReportService:
         seed = load_seed_data()
         service = build_service(seed, build_project(seed))
 
-        report = await service.execute("Marta")
+        report = await service.execute("t1", "Marta")
 
         assert (
             report.planned_progress,
@@ -67,7 +67,7 @@ class TestGetReportService:
         seed = load_seed_data()
         service = build_service(seed, build_project(seed))
 
-        report = await service.execute("Marta")
+        report = await service.execute("t1", "Marta")
 
         assert [item.work_item_id for item in report.late_work_items] == ["P04", "P06", "P11"]
         assert report.status_counts[WorkItemStatus.COMPLETED] == 3
@@ -78,7 +78,7 @@ class TestGetReportService:
         seed = load_seed_data()
         service = build_service(seed, build_project(seed))
 
-        report = await service.execute("Marta")
+        report = await service.execute("t1", "Marta")
 
         assert [item.work_item_id for item in report.backing_evidences] == ["P05", "P13", "P01"]
 
@@ -87,7 +87,7 @@ class TestGetReportService:
         seed = load_seed_data()
         service = build_service(seed, build_project(seed))
 
-        report = await service.execute("Marta")
+        report = await service.execute("t1", "Marta")
 
         tones = {zone.zone_id: zone.tone for zone in report.zones}
         assert (tones["z-stalls"], tones["z-access"]) == (ZoneTone.RED, ZoneTone.GREEN)
@@ -97,4 +97,4 @@ class TestGetReportService:
         service = build_service(load_seed_data(), None)
 
         with pytest.raises(NotFoundException):
-            await service.execute("Marta")
+            await service.execute("t1", "Marta")

@@ -13,10 +13,11 @@ class TestLoadSeedIfEmptyService:
         load_seed_service = AsyncMock()
         service = LoadSeedIfEmptyService(count_projects_repository, load_seed_service)
 
-        was_loaded = await service.execute()
+        was_loaded = await service.execute("tenant-1")
 
         assert was_loaded is True
-        load_seed_service.execute.assert_awaited_once()
+        load_seed_service.execute.assert_awaited_once_with("tenant-1")
+        count_projects_repository.execute.assert_awaited_once_with("tenant-1")
 
     @pytest.mark.unit
     async def test_keeps_existing_data_when_a_project_exists(self):
@@ -25,7 +26,7 @@ class TestLoadSeedIfEmptyService:
         load_seed_service = AsyncMock()
         service = LoadSeedIfEmptyService(count_projects_repository, load_seed_service)
 
-        was_loaded = await service.execute()
+        was_loaded = await service.execute("tenant-1")
 
         assert was_loaded is False
         load_seed_service.execute.assert_not_awaited()

@@ -197,6 +197,15 @@ Se suma `probee-informe` (informe imprimible) y, si sobra tiempo y en este orden
 
 - 2026-12-18 — La tarjeta "Planta general" alterna entre vista Plana y vista 3D con un selector en su encabezado. La 3D usa Three.js (`three`, `@react-three/fiber`, `@react-three/drei`) con muros extruidos, escenario, butacas instanciadas, acceso, cabina y salidas; recintos teñidos por estado; órbita con mouse o táctil. Las etiquetas y los pines son HTML propio proyectado cada frame (no `Html` de drei, que provocaba errores de React al desmontar). El modelo se carga bajo demanda.
 
+- 2026-12-19 — Multitenencia en una base compartida con `tenant_id` en cada tabla y llaves compuestas `(tenant_id, id)`. Cada organización se identifica por un slug, que se escribe en el login. Los datos anteriores pasan a la organización `demo` (migración 002).
+- 2026-12-19 — Login real con JWT (correo y contraseña, bcrypt). Los administradores de plataforma son otra entidad, con su propio login y audiencia de token. Reemplaza los roles por header.
+- 2026-12-19 — RBAC por módulo (plano, auditar, revisión, panel, informe, usuarios, asistente, MCP) con acciones ver, registrar y aprobar. Cada organización habilita sus módulos; un usuario solo otorga permisos que tiene. Los roles del MVP quedan como usuarios de ejemplo.
+- 2026-12-19 — Backoffice de plataforma como app separada (`probee_backoffice`), publicada solo en `127.0.0.1`.
+- 2026-12-19 — Escrituras: `POST /evidences` (multipart, 1 a 3 fotos; huellas y banderas en el servidor), `PATCH /evidences/{id}` (rechazar exige motivo), documentos y planos (`/documents`: JPG, PNG, WEBP, GIF, PDF, DWG y DXF, reconocidos por su contenido). Archivos en disco o S3, descargados con enlaces firmados y temporales.
+- 2026-12-19 — Asistente por organización con Amazon Bedrock (Converse, `us.anthropic.claude-sonnet-4-6` configurable) y el rol de IAM. Usa las mismas herramientas y permisos que la web, pide confirmación antes de cambiar datos y nunca calcula resultados por su cuenta. Las instrucciones extra de cada organización se configuran en el backoffice.
+- 2026-12-19 — Servidor MCP por organización en `/mcp/<slug>` (Streamable HTTP, respuestas JSON) con OAuth 2.1 por usuario: registro dinámico, PKCE S256, tokens ligados a la URL de la organización y tokens de renovación rotativos con detección de reúso.
+- 2026-12-19 — Registro de actividad por usuario para la web, el asistente y MCP, incluidos ingresos e intentos sin permiso.
+
 ## Pendientes
 - Nombre del subdominio y de la zona en Route 53 (valor de `PUBLIC_DOMAIN`).
 - Nombre y región del bucket S3 de producción, y el rol de IAM de la instancia con permiso sobre ese bucket.

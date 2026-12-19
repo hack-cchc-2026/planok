@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.config import settings
 from src.core.database import get_session
 from src.core.exceptions.bad_request_exception import BadRequestException
-from src.core.guards.require_roles_guard import require_roles
+from src.core.guards.require_permission_guard import require_permission
 from src.modules.evidence.repositories.create_evidence_repository import (
     CreateEvidenceRepository,
 )
@@ -18,11 +18,12 @@ from src.modules.project.repositories.find_work_item_by_id_repository import (
 )
 from src.shared.constants.evidence_constants import MAX_COMMENT_LENGTH
 from src.shared.enums.result_enum import Result
-from src.shared.enums.role_enum import Role
+from src.shared.enums.module_enum import Module
+from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.helpers.evidence.parse_criteria_met_helper import parse_criteria_met
 from src.shared.helpers.evidence.parse_photos_meta_helper import parse_photos_meta
-from src.shared.schemas.actor_schema import ActorSchema
 from src.shared.schemas.evidence_schema import EvidenceSchema
+from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 from src.shared.schemas.evidence_upload_schema import EvidenceUploadSchema
 from src.shared.schemas.uploaded_photo_schema import UploadedPhotoSchema
 from src.shared.services.storage.save_photo_service import SavePhotoService
@@ -43,7 +44,7 @@ async def create_evidence(
     comment: str = Form(default="", max_length=MAX_COMMENT_LENGTH),
     photos_meta: str = Form(alias="photosMeta"),
     photos: list[UploadFile] = File(),
-    actor: ActorSchema = Depends(require_roles(Role.AUDITOR)),
+    actor: TenantPrincipalSchema = Depends(require_permission(Module.EVIDENCE, PermissionAction.WRITE)),
     session: AsyncSession = Depends(get_session),
 ) -> EvidenceSchema:
     parsed_photos_meta = parse_photos_meta(photos_meta)

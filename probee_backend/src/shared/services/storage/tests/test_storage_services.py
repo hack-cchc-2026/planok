@@ -1,9 +1,8 @@
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
 from botocore.exceptions import ClientError
 
-from src.core.config import settings
 from src.core.exceptions.not_found_exception import NotFoundException
 from src.shared.services.storage.read_photo_service import ReadPhotoService
 from src.shared.services.storage.save_photo_service import SavePhotoService
@@ -15,57 +14,38 @@ def build_client_error(code: str) -> ClientError:
 
 class TestSavePhotoService:
     @pytest.mark.unit
-    async def test_puts_the_object_in_the_configured_bucket(self):
-        storage_client = MagicMock()
+    async def test_saves_under_the_photos_prefix(self):
+        storage_client = AsyncMock()
 
         await SavePhotoService(storage_client).execute("key.jpg", b"data", "image/jpeg")
 
-        storage_client.put_object.assert_called_once_with(
-            Bucket=settings.storage_bucket,
-            Key="key.jpg",
-            Body=b"data",
-            ContentType="image/jpeg",
-        )
+        storage_client.save.assert_awaited_once_with("photos/key.jpg", b"data", "image/jpeg")
 
 
 class TestReadPhotoService:
     @pytest.mark.unit
-    async def test_returns_the_content_and_closes_the_body(self):
-        body = MagicMock()
-        body.read.return_value = b"data"
-        storage_client = MagicMock()
-        storage_client.get_object.return_value = {"Body": body, "ContentType": "image/png"}
+    async def test_returns_the_content_and_the_type_from_the_extension(self):
+        storage_client = AsyncMock()
+        storage_client.load.return_value = b"data"
 
         content, content_type = await ReadPhotoService(storage_client).execute("key.png")
 
         assert (content, content_type) == (b"data", "image/png")
-        body.close.assert_called_once()
+        storage_client.load.assert_awaited_once_with("photos/key.png")
 
     @pytest.mark.unit
-    async def test_closes_the_body_even_when_reading_fails(self):
-        body = MagicMock()
-        body.read.side_effect = OSError("broken pipe")
-        storage_client = MagicMock()
-        storage_client.get_object.return_value = {"Body": body}
-
-        with pytest.raises(OSError):
-            await ReadPhotoService(storage_client).execute("key.png")
-
-        body.close.assert_called_once()
-
-    @pytest.mark.unit
-    @pytest.mark.parametrize("code", ["NoSuchKey", "404", "NotFound"])
-    async def test_a_missing_object_is_not_found(self, code: str):
-        storage_client = MagicMock()
-        storage_client.get_object.side_effect = build_client_error(code)
+    @pytest.mark.parametrize("error", [FileNotFoundError(), build_client_error("NoSuchKey"), build_client_error("404")])
+    async def test_a_missing_object_is_not_found(self, error: Exception):
+        storage_client = AsyncMock()
+        storage_client.load.side_effect = error
 
         with pytest.raises(NotFoundException):
             await ReadPhotoService(storage_client).execute("key.png")
 
     @pytest.mark.unit
     async def test_other_storage_errors_are_not_hidden(self):
-        storage_client = MagicMock()
-        storage_client.get_object.side_effect = build_client_error("AccessDenied")
+        storage_client = AsyncMock()
+        storage_client.load.side_effect = build_client_error("AccessDenied")
 
         with pytest.raises(ClientError):
             await ReadPhotoService(storage_client).execute("key.png")
