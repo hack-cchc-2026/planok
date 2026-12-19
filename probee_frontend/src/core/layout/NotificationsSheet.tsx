@@ -62,7 +62,7 @@ export function NotificationsSheet({
           aria-modal="true"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className="dark absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-line/10 bg-elevated p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-content shadow-menu outline-none motion-safe:animate-rise-in"
+          className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-line/10 bg-elevated p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-menu outline-none motion-safe:animate-rise-in"
         >
           <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-line/20" />
           <span id={titleId} className="sr-only">Notificaciones</span>

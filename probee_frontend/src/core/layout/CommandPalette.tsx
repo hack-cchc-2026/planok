@@ -63,20 +63,20 @@ export function CommandPalette({ isOpen, commands, onClose }: CommandPaletteProp
   }
 
   return createPortal(
-    <div className="dark fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]" role="presentation">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]" role="presentation">
       <button
         type="button"
         aria-label="Cerrar la búsqueda"
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 bg-space-950/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Buscar"
-        className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-line/10 bg-elevated text-content shadow-menu motion-safe:animate-rise-in"
+        className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-line/10 bg-elevated shadow-menu motion-safe:animate-rise-in"
       >
         <div className="flex items-center gap-3 border-b border-line/10 px-4">
           <Search className="h-5 w-5 shrink-0 text-content-muted" aria-hidden />
