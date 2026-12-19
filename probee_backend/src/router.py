@@ -49,6 +49,7 @@ from src.modules.platform_admin.routes.update_platform_admin_router import (
 from src.modules.project.routes.get_project_overview_router import (
     router as get_project_overview_router,
 )
+from src.modules.report.routes.get_report_router import router as get_report_router
 from src.modules.seed.routes.reset_seed_router import router as reset_seed_router
 from src.modules.tenant.routes.create_tenant_router import router as create_tenant_router
 from src.modules.tenant.routes.get_tenant_router import router as get_tenant_router
@@ -96,6 +97,7 @@ api_router.include_router(create_evidence_router)
 api_router.include_router(read_photo_router)
 api_router.include_router(review_evidence_router)
 api_router.include_router(get_dashboard_router)
+api_router.include_router(get_report_router)
 api_router.include_router(list_users_router)
 api_router.include_router(create_user_router)
 api_router.include_router(update_user_router)

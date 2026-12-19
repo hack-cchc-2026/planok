@@ -12,7 +12,7 @@ from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 
 ROLE_PERMISSIONS: dict[str, dict[str, list[str]]] = {
     "auditor": {"plan": ["read"], "evidence": ["read", "write"], "dashboard": ["read"]},
-    "revisor": {"plan": ["read"], "evidence": ["read"], "review": ["read", "approve"], "dashboard": ["read"]},
+    "revisor": {"plan": ["read"], "evidence": ["read"], "review": ["read", "approve"], "dashboard": ["read"], "report": ["read"]},
     "mandante": {"plan": ["read"], "dashboard": ["read"], "report": ["read"]},
 }
 

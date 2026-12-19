@@ -40,6 +40,7 @@ from src.modules.project.repositories.find_project_repository import FindProject
 from src.modules.project.repositories.list_work_items_repository import ListWorkItemsRepository
 from src.modules.project.repositories.list_zones_repository import ListZonesRepository
 from src.modules.project.services.get_project_overview_service import GetProjectOverviewService
+from src.modules.report.services.get_report_service import GetReportService
 from src.modules.stored_file.repositories.find_stored_file_repository import (
     FindStoredFileRepository,
 )
@@ -266,6 +267,22 @@ async def get_dashboard(context: ToolContext, _: BaseModel) -> dict:
     return data
 
 
+async def get_report(context: ToolContext, _: BaseModel) -> dict:
+    find_project_repository = FindProjectRepository(context.session)
+    list_work_items_repository = ListWorkItemsRepository(context.session)
+    list_evidences_repository = ListEvidencesRepository(context.session)
+    report = await GetReportService(
+        GetDashboardService(find_project_repository, list_work_items_repository, list_evidences_repository),
+        find_project_repository,
+        ListZonesRepository(context.session),
+        list_work_items_repository,
+        list_evidences_repository,
+    ).execute(context.principal.tenant_id, context.principal.name)
+    data = _dump(report)
+    data.pop("curve", None)
+    return data
+
+
 async def list_evidences(context: ToolContext, args: BaseModel) -> dict:
     assert isinstance(args, ListEvidencesInput)
     evidences = await ListEvidencesService(ListEvidencesRepository(context.session)).execute(
@@ -458,6 +475,7 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("get_my_access", "Mis permisos", "Devuelve quién eres, tu organización y tus permisos por módulo.", NoInput, get_my_access, annotations=READ_ONLY),
     ToolDefinition("get_project_overview", "Proyecto y partidas", "Proyecto actual con recintos y partidas: peso, fecha del plan, criterios y estado calculado.", NoInput, get_project_overview, PROJECT_VIEW_PERMISSIONS, module="plan", annotations=READ_ONLY),
     ToolDefinition("get_dashboard", "Panel de avance", "Avance real, avance del plan, desviación en puntos y días, partidas atrasadas y estado de cada partida.", NoInput, get_dashboard, DASHBOARD_VIEW_PERMISSIONS, module="dashboard", annotations=READ_ONLY),
+    ToolDefinition("get_report", "Informe de avance", "Informe para el mandante: resumen, estado por recinto, hallazgos, partidas atrasadas y evidencias que respaldan el avance.", NoInput, get_report, ((Module.REPORT, PermissionAction.READ),), module="report", annotations=READ_ONLY),
     ToolDefinition("list_evidences", "Listar evidencias", "Lista evidencias, con filtro opcional por estado o partida.", ListEvidencesInput, list_evidences, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("get_evidence", "Ver evidencia", "Detalle de una evidencia: fotos (con enlace temporal), ubicación, banderas y revisión.", EvidenceIdInput, get_evidence, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos. El servidor calcula huellas y banderas; queda pendiente de revisión.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),

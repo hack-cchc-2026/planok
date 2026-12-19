@@ -1,0 +1,206 @@
+{
+  "projectName": "Auditorio (obra simulada)",
+  "simulatedToday": "2026-12-18",
+  "generatedBy": "Mandante de ejemplo",
+  "plannedProgress": 59,
+  "actualProgress": 27,
+  "deviationPoints": -32,
+  "deviationDays": 1.2,
+  "curve": [
+    {
+      "day": "2026-12-10",
+      "planned": 8,
+      "actual": 8
+    },
+    {
+      "day": "2026-12-11",
+      "planned": 18,
+      "actual": 8
+    },
+    {
+      "day": "2026-12-12",
+      "planned": 18,
+      "actual": 18
+    },
+    {
+      "day": "2026-12-14",
+      "planned": 27,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-15",
+      "planned": 39,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-16",
+      "planned": 46,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-17",
+      "planned": 56,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-18",
+      "planned": 59,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-19",
+      "planned": 74,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-21",
+      "planned": 85,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-22",
+      "planned": 91,
+      "actual": 27
+    },
+    {
+      "day": "2026-12-23",
+      "planned": 100,
+      "actual": 27
+    }
+  ],
+  "zones": [
+    {
+      "zoneId": "z-access",
+      "name": "Acceso",
+      "plannedPct": 100,
+      "actualPct": 73,
+      "lateCount": 0,
+      "tone": "verde"
+    },
+    {
+      "zoneId": "z-booth",
+      "name": "Cabina técnica",
+      "plannedPct": 0,
+      "actualPct": 0,
+      "lateCount": 0,
+      "tone": "gris"
+    },
+    {
+      "zoneId": "z-exits",
+      "name": "Salidas de emergencia",
+      "plannedPct": 53,
+      "actualPct": 53,
+      "lateCount": 0,
+      "tone": "verde"
+    },
+    {
+      "zoneId": "z-stage",
+      "name": "Escenario",
+      "plannedPct": 13,
+      "actualPct": 0,
+      "lateCount": 1,
+      "tone": "rojo"
+    },
+    {
+      "zoneId": "z-stalls",
+      "name": "Platea",
+      "plannedPct": 100,
+      "actualPct": 26,
+      "lateCount": 2,
+      "tone": "rojo"
+    }
+  ],
+  "statusCounts": {
+    "cumplida": 3,
+    "observada": 0,
+    "en_revision": 4,
+    "atrasada": 3,
+    "pendiente": 5
+  },
+  "lateWorkItems": [
+    {
+      "workItemId": "P04",
+      "zoneId": "z-stalls",
+      "name": "Luminarias de platea",
+      "plannedDate": "2026-12-16",
+      "daysLate": 2
+    },
+    {
+      "workItemId": "P06",
+      "zoneId": "z-stalls",
+      "name": "Difusores de climatización",
+      "plannedDate": "2026-12-17",
+      "daysLate": 1
+    },
+    {
+      "workItemId": "P11",
+      "zoneId": "z-stage",
+      "name": "Tomacorrientes",
+      "plannedDate": "2026-12-17",
+      "daysLate": 1
+    }
+  ],
+  "findings": [
+    {
+      "kind": "observada",
+      "evidenceId": "E4",
+      "workItemId": "P03",
+      "workItemName": "Butacas de las filas A a F",
+      "flag": null,
+      "explanation": "Cumple 1 de 3 criterios."
+    },
+    {
+      "kind": "advertencia",
+      "evidenceId": "E5",
+      "workItemId": "P07",
+      "workItemName": "Pantalla o proyector",
+      "flag": "fuera_de_zona",
+      "explanation": "Se tomó lejos de la obra."
+    },
+    {
+      "kind": "advertencia",
+      "evidenceId": "E6",
+      "workItemId": "P08",
+      "workItemName": "Parlantes",
+      "flag": "foto_repetida",
+      "explanation": "La misma foto ya se usó en otra evidencia."
+    },
+    {
+      "kind": "advertencia",
+      "evidenceId": "E7",
+      "workItemId": "P09",
+      "workItemName": "Cortinas o telón",
+      "flag": "foto_antigua",
+      "explanation": "Se tomó más de 24 horas antes de registrarla."
+    }
+  ],
+  "backingEvidences": [
+    {
+      "evidenceId": "E3",
+      "workItemId": "P05",
+      "workItemName": "Alfombra o piso",
+      "zoneId": "z-stalls",
+      "photoUrl": "/seed-photos/E3.svg",
+      "reviewedBy": "Dani",
+      "verifiedAt": "2026-12-14T12:00:00Z"
+    },
+    {
+      "evidenceId": "E2",
+      "workItemId": "P13",
+      "workItemName": "Puertas de emergencia",
+      "zoneId": "z-exits",
+      "photoUrl": "/seed-photos/E2.svg",
+      "reviewedBy": "Dani",
+      "verifiedAt": "2026-12-12T12:00:00Z"
+    },
+    {
+      "evidenceId": "E1",
+      "workItemId": "P01",
+      "workItemName": "Puertas de acceso principales",
+      "zoneId": "z-access",
+      "photoUrl": "/seed-photos/E1.svg",
+      "reviewedBy": "Dani",
+      "verifiedAt": "2026-12-10T12:00:00Z"
+    }
+  ]
+}

@@ -63,7 +63,7 @@ Sin login en el MVP: la persona elige su rol y nombre al abrir, y el backend hac
 | Rol | Puede | Pantallas |
 |---|---|---|
 | **Auditor** | Registrar evidencias en terreno | Plano, Auditar, Panel |
-| **Revisor** | Confirmar o rechazar evidencias | Revisión, Panel, Plano |
+| **Revisor** | Confirmar o rechazar evidencias | Revisión, Panel, Plano, Informe |
 | **Mandante** | Consultar el avance (solo lectura) | Panel, Plano, Informe |
 
 ### Controles automáticos
@@ -220,7 +220,7 @@ Prefijo `/api/v1`. Los roles viajan en los headers `X-Role` y `X-Name`.
 | `POST` | `/seed/reset` | Listo | Restablece la semilla. Responde 404 salvo con `ENABLE_DEMO_RESET=true`. |
 | `POST` | `/evidences` | Pendiente | Registra una evidencia (multipart, 1 a 3 fotos). |
 | `PATCH` | `/evidences/{id}` | Pendiente | Confirma o rechaza (solo Revisor). |
-| `GET` | `/report` | Pendiente | Datos del informe imprimible. |
+| `GET` | `/report` | Listo | Datos del informe imprimible: avance, curva, recintos, atrasadas, hallazgos y evidencia de respaldo (Mandante y Revisor). |
 
 Los errores responden `400` con `{ "error": "...", "field": "..." }` y un mensaje en español. Un rol sin permiso recibe `403`.
 
@@ -258,7 +258,7 @@ Escenarios cubiertos por las pruebas del backend sobre la semilla:
 | `probee-revision` | Revisión, confirmar y rechazar | Listo |
 | `multitenancy-rbac` | Organizaciones con slug, login JWT, permisos por módulo y backoffice de plataforma | Listo |
 | `tenant-assistant-mcp` | Asistente por organización (Bedrock, Anthropic, OpenAI, Gemini), MCP con OAuth 2.1, documentos y planos, registro de actividad | Listo |
-| `probee-informe` | Informe imprimible en dos páginas A4 | Pendiente |
+| `probee-informe` | Informe imprimible en dos páginas A4 | Listo |
 | Despliegue | Lightsail con Caddy y HTTPS; almacenamiento en disco (S3 real pendiente) | Listo |
 | Extras | Visión por computador que solo sugiere, plano propio y auditor externo | Si sobra tiempo |
 

@@ -146,6 +146,54 @@ export interface Dashboard {
   statuses: Record<string, WorkItemStatus>;
 }
 
+export type ZoneTone = "rojo" | "amarillo" | "verde" | "gris";
+
+export type ReportFindingKind = "advertencia" | "observada";
+
+export interface ReportZone {
+  zoneId: string;
+  name: string;
+  plannedPct: number;
+  actualPct: number;
+  lateCount: number;
+  tone: ZoneTone;
+}
+
+export interface ReportFinding {
+  kind: ReportFindingKind;
+  evidenceId: string;
+  workItemId: string;
+  workItemName: string;
+  flag: Flag | null;
+  explanation: string;
+}
+
+export interface BackingEvidence {
+  evidenceId: string;
+  workItemId: string;
+  workItemName: string;
+  zoneId: string;
+  photoUrl: string;
+  reviewedBy: string | null;
+  verifiedAt: string;
+}
+
+export interface Report {
+  projectName: string;
+  simulatedToday: string;
+  generatedBy: string;
+  plannedProgress: number;
+  actualProgress: number;
+  deviationPoints: number;
+  deviationDays: number;
+  curve: CurvePoint[];
+  zones: ReportZone[];
+  statusCounts: Record<WorkItemStatus, number>;
+  lateWorkItems: LateWorkItem[];
+  findings: ReportFinding[];
+  backingEvidences: BackingEvidence[];
+}
+
 export interface PreparedPhoto {
   id: string;
   file: Blob;

@@ -5,6 +5,7 @@ import type {
   EvidenceFilters,
   EvidenceReviewRequest,
   ProjectOverview,
+  Report,
 } from "@/types";
 
 import { requestJson, type RequestOptions } from "../api";
@@ -50,6 +51,10 @@ export class HttpDataSource implements DataSource {
 
   getDashboard(): Promise<Dashboard> {
     return this.request(`${API_BASE_PATH}/dashboard`);
+  }
+
+  getReport(): Promise<Report> {
+    return this.request(`${API_BASE_PATH}/report`);
   }
 
   async createEvidence(draft: EvidenceDraft): Promise<Evidence> {
