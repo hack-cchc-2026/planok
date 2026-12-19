@@ -1,0 +1,484 @@
+"""Herramientas que el asistente y los agentes MCP usan para operar Probee.
+
+Cada herramienta declara los permisos de módulo que exige y si escribe datos. Solo se ofrecen las que
+el usuario puede usar, y se vuelve a comprobar el permiso al ejecutarlas. Las reglas de negocio viven
+en los servicios: las herramientas solo los llaman, así un modelo nunca decide un resultado.
+"""
+
+import base64
+import binascii
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from pydantic import BaseModel, Field, ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.core.clients.storage_client import StorageClient
+from src.core.exceptions.bad_request_exception import BadRequestException
+from src.core.exceptions.conflict_exception import ConflictException
+from src.core.exceptions.forbidden_exception import ForbiddenException
+from src.core.exceptions.not_found_exception import NotFoundException
+from src.modules.activity.repositories.list_activity_repository import ListActivityRepository
+from src.modules.activity.services.list_activity_service import ListActivityService
+from src.modules.dashboard.services.get_dashboard_service import GetDashboardService
+from src.modules.evidence.repositories.find_evidence_repository import FindEvidenceRepository
+from src.modules.evidence.repositories.list_evidences_repository import ListEvidencesRepository
+from src.modules.evidence.repositories.save_evidence_repository import SaveEvidenceRepository
+from src.modules.evidence.services.create_evidence_service import PHOTO_KINDS, CreateEvidenceService
+from src.modules.evidence.services.list_evidences_service import ListEvidencesService
+from src.modules.evidence.services.review_evidence_service import ReviewEvidenceService
+from src.modules.project.repositories.find_project_repository import FindProjectRepository
+from src.modules.project.repositories.list_work_items_repository import ListWorkItemsRepository
+from src.modules.project.repositories.list_zones_repository import ListZonesRepository
+from src.modules.project.services.get_project_overview_service import GetProjectOverviewService
+from src.modules.stored_file.repositories.find_stored_file_repository import (
+    FindStoredFileRepository,
+)
+from src.modules.stored_file.repositories.list_stored_files_repository import (
+    ListStoredFilesRepository,
+)
+from src.modules.stored_file.repositories.save_stored_file_repository import (
+    SaveStoredFileRepository,
+)
+from src.modules.stored_file.services.store_file_service import StoreFileService
+from src.modules.tenant_user.repositories.find_tenant_user_repository import (
+    FindTenantUserRepository,
+)
+from src.modules.tenant_user.repositories.list_tenant_users_repository import (
+    ListTenantUsersRepository,
+)
+from src.modules.tenant_user.repositories.replace_tenant_user_permissions_repository import (
+    ReplaceTenantUserPermissionsRepository,
+)
+from src.modules.tenant_user.services.list_tenant_users_service import ListTenantUsersService
+from src.modules.tenant_user.services.replace_tenant_user_permissions_service import (
+    ReplaceTenantUserPermissionsService,
+)
+from src.shared.constants.evidence_constants import MAX_COMMENT_LENGTH, MAX_PHOTOS_PER_EVIDENCE
+from src.shared.constants.file_constants import (
+    DOCUMENT_KINDS,
+    MAX_DOCUMENT_BYTES,
+    MAX_PHOTO_BYTES,
+    UNSUPPORTED_PHOTO_MESSAGE,
+)
+from src.shared.constants.permission_group_constants import (
+    DASHBOARD_VIEW_PERMISSIONS,
+    PROJECT_VIEW_PERMISSIONS,
+)
+from src.shared.enums.evidence_status_enum import EvidenceStatus
+from src.shared.enums.file_category_enum import FileCategory
+from src.shared.enums.module_enum import Module
+from src.shared.enums.permission_action_enum import PermissionAction
+from src.shared.enums.result_enum import Result
+from src.shared.helpers.files.build_stored_file_schema_helper import build_stored_file_schema
+from src.shared.schemas.evidence_command_schemas import (
+    CreateEvidenceInputSchema,
+    ReviewEvidenceInputSchema,
+)
+from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
+
+PermissionRequirement = tuple[Module, PermissionAction]
+
+
+class ToolError(Exception):
+    """Error que se devuelve al modelo como resultado de la herramienta (no rompe la conversación)."""
+
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(message)
+
+
+@dataclass
+class ToolContext:
+    session: AsyncSession
+    principal: TenantPrincipalSchema
+    storage: StorageClient
+    now: datetime
+
+
+@dataclass
+class ToolDefinition:
+    name: str
+    title: str
+    description: str
+    input_model: type[BaseModel]
+    handler: Callable[[ToolContext, BaseModel], Awaitable[dict]]
+    any_of: tuple[PermissionRequirement, ...] = ()
+    is_write: bool = False
+    module: str | None = None
+    annotations: dict = field(default_factory=dict)
+
+    def is_allowed_for(self, principal: TenantPrincipalSchema) -> bool:
+        return not self.any_of or any(principal.has_permission(module, action) for module, action in self.any_of)
+
+    def input_schema(self) -> dict:
+        schema = self.input_model.model_json_schema(by_alias=True)
+        schema.pop("title", None)
+        return schema
+
+
+# ---------- entradas ----------
+
+
+class NoInput(BaseModel):
+    pass
+
+
+class ListEvidencesInput(BaseModel):
+    status: EvidenceStatus | None = Field(default=None, description="pendiente, verificada o rechazada")
+    work_item_id: str | None = Field(default=None, alias="workItemId", description="Id de la partida, por ejemplo P04")
+
+
+class EvidenceIdInput(BaseModel):
+    evidence_id: str = Field(alias="evidenceId", min_length=1, max_length=50, description="Id de la evidencia, por ejemplo E3")
+
+
+class PhotoToolInput(BaseModel):
+    file_id: str | None = Field(default=None, alias="fileId", description="Id de una foto adjunta en la conversación")
+    data_base64: str | None = Field(default=None, alias="dataBase64", description="Foto JPG, PNG o WEBP en base64 (agentes MCP)")
+    filename: str | None = Field(default=None, max_length=120)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
+    captured_at: datetime | None = Field(default=None, alias="capturedAt", description="Fecha y hora ISO 8601 de la foto")
+
+
+class CreateEvidenceToolInput(BaseModel):
+    work_item_id: str = Field(alias="workItemId", min_length=1, max_length=50)
+    result: Result = Field(description="cumple, observado o no_ejecutado")
+    criteria_met: list[str] = Field(default_factory=list, alias="criteriaMet", max_length=10, description="Criterios de la partida que se cumplen, con el texto exacto")
+    comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
+    photos: list[PhotoToolInput] = Field(min_length=1, max_length=MAX_PHOTOS_PER_EVIDENCE)
+
+
+class ReviewEvidenceToolInput(BaseModel):
+    evidence_id: str = Field(alias="evidenceId", min_length=1, max_length=50)
+    decision: str = Field(pattern="^(confirmar|rechazar)$", description="confirmar o rechazar")
+    rejection_reason: str | None = Field(default=None, alias="rejectionReason", max_length=500, description="Obligatorio al rechazar")
+
+
+class DocumentIdInput(BaseModel):
+    document_id: str = Field(alias="documentId", min_length=1, max_length=36)
+
+
+class UploadDocumentToolInput(BaseModel):
+    file_id: str | None = Field(default=None, alias="fileId", description="Id de un archivo adjunto en la conversación")
+    data_base64: str | None = Field(default=None, alias="dataBase64", description="Archivo en base64 (agentes MCP)")
+    filename: str | None = Field(default=None, max_length=120)
+    description: str = Field(default="", max_length=300)
+
+
+class UpdateUserPermissionsToolInput(BaseModel):
+    user_id: str = Field(alias="userId", min_length=1, max_length=36)
+    permissions: dict[str, list[str]] = Field(description='Permisos completos, por ejemplo {"plan": ["read"], "review": ["read", "approve"]}')
+
+
+class ListActivityToolInput(BaseModel):
+    user_id: str | None = Field(default=None, alias="userId", description="Solo si tienes permiso para ver usuarios")
+    limit: int = Field(default=20, ge=1, le=100)
+
+
+# ---------- ayudas ----------
+
+
+def _decode_base64(data: str) -> bytes:
+    try:
+        return base64.b64decode(data, validate=True)
+    except (binascii.Error, ValueError) as error:
+        raise ToolError("El archivo en base64 no es válido") from error
+
+
+async def _file_id_from_input(
+    context: ToolContext,
+    file_id: str | None,
+    data_base64: str | None,
+    filename: str | None,
+    category: FileCategory,
+    allowed_kinds,
+    max_bytes: int,
+    description: str = "",
+    unsupported_message: str | None = None,
+) -> str:
+    if file_id:
+        stored_file = await FindStoredFileRepository(context.session).execute(context.principal.tenant_id, file_id)
+        if stored_file is None:
+            raise ToolError(f"No se encontró el archivo {file_id}")
+        return stored_file.id
+    if not data_base64:
+        raise ToolError("Indica fileId o dataBase64")
+
+    extra = {"unsupported_message": unsupported_message} if unsupported_message else {}
+    stored_file = await StoreFileService(SaveStoredFileRepository(context.session), context.storage).execute(
+        context.principal,
+        category,
+        _decode_base64(data_base64),
+        filename,
+        description,
+        allowed_kinds,
+        max_bytes,
+        context.now,
+        **extra,
+    )
+    return stored_file.id
+
+
+def _dump(model: BaseModel) -> dict:
+    return model.model_dump(mode="json", by_alias=True)
+
+
+# ---------- manejadores ----------
+
+
+async def get_project_overview(context: ToolContext, _: BaseModel) -> dict:
+    tenant_id = context.principal.tenant_id
+    overview = await GetProjectOverviewService(
+        FindProjectRepository(context.session),
+        ListZonesRepository(context.session),
+        ListWorkItemsRepository(context.session),
+    ).execute(tenant_id)
+    dashboard = await GetDashboardService(
+        FindProjectRepository(context.session),
+        ListWorkItemsRepository(context.session),
+        ListEvidencesRepository(context.session),
+    ).execute(tenant_id)
+    data = _dump(overview)
+    for work_item in data["workItems"]:
+        work_item["status"] = dashboard.statuses.get(work_item["id"])
+    for zone in data["zones"]:
+        zone.pop("floorPlan", None)
+    return data
+
+
+async def get_dashboard(context: ToolContext, _: BaseModel) -> dict:
+    dashboard = await GetDashboardService(
+        FindProjectRepository(context.session),
+        ListWorkItemsRepository(context.session),
+        ListEvidencesRepository(context.session),
+    ).execute(context.principal.tenant_id)
+    data = _dump(dashboard)
+    data.pop("curve", None)
+    return data
+
+
+async def list_evidences(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, ListEvidencesInput)
+    evidences = await ListEvidencesService(ListEvidencesRepository(context.session)).execute(
+        context.principal.tenant_id, args.status, args.work_item_id
+    )
+    return {
+        "evidences": [
+            {
+                "id": item.id,
+                "workItemId": item.work_item_id,
+                "auditor": item.auditor,
+                "result": item.result.value,
+                "status": item.status.value,
+                "flags": [flag.value for flag in item.flags],
+                "registeredAt": item.registered_at.isoformat(),
+                "photoCount": len(item.photos),
+            }
+            for item in evidences
+        ]
+    }
+
+
+async def get_evidence(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, EvidenceIdInput)
+    evidences = await ListEvidencesService(ListEvidencesRepository(context.session)).execute(context.principal.tenant_id)
+    evidence = next((item for item in evidences if item.id == args.evidence_id), None)
+    if evidence is None:
+        raise ToolError(f"No existe la evidencia {args.evidence_id}")
+    return _dump(evidence)
+
+
+async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, CreateEvidenceToolInput)
+    photos = []
+    for photo in args.photos:
+        file_id = await _file_id_from_input(
+            context,
+            photo.file_id,
+            photo.data_base64,
+            photo.filename,
+            FileCategory.EVIDENCE_PHOTO,
+            PHOTO_KINDS,
+            MAX_PHOTO_BYTES,
+            unsupported_message=UNSUPPORTED_PHOTO_MESSAGE,
+        )
+        photos.append({"fileId": file_id, "lat": photo.lat, "lon": photo.lon, "capturedAt": photo.captured_at})
+
+    request = CreateEvidenceInputSchema.model_validate(
+        {
+            "workItemId": args.work_item_id,
+            "result": args.result,
+            "criteriaMet": args.criteria_met,
+            "comment": args.comment,
+            "photos": photos,
+        }
+    )
+    evidence = await CreateEvidenceService(
+        FindProjectRepository(context.session),
+        ListWorkItemsRepository(context.session),
+        ListEvidencesRepository(context.session),
+        FindStoredFileRepository(context.session),
+        SaveEvidenceRepository(context.session),
+        context.storage,
+    ).execute(context.principal, request, context.now)
+    return {
+        "id": evidence.id,
+        "workItemId": evidence.work_item_id,
+        "status": evidence.status.value,
+        "flags": [flag.value for flag in evidence.flags],
+        "note": "La evidencia queda pendiente hasta que una persona con permiso de revisión la confirme o la rechace.",
+    }
+
+
+async def review_evidence(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, ReviewEvidenceToolInput)
+    decision = EvidenceStatus.VERIFIED.value if args.decision == "confirmar" else EvidenceStatus.REJECTED.value
+    evidence = await ReviewEvidenceService(
+        FindEvidenceRepository(context.session),
+        FindProjectRepository(context.session),
+        SaveEvidenceRepository(context.session),
+    ).execute(
+        context.principal,
+        args.evidence_id,
+        ReviewEvidenceInputSchema(decision=decision, rejection_reason=args.rejection_reason),
+        context.now,
+    )
+    return {"id": evidence.id, "status": evidence.status.value, "reviewedBy": evidence.reviewed_by}
+
+
+async def list_documents(context: ToolContext, _: BaseModel) -> dict:
+    files = await ListStoredFilesRepository(context.session).execute(
+        context.principal.tenant_id, FileCategory.DOCUMENT.value
+    )
+    return {
+        "documents": [
+            {
+                "id": item.id,
+                "filename": item.filename,
+                "kind": item.kind,
+                "description": item.description,
+                "uploadedBy": item.uploaded_by_name,
+                "createdAt": item.created_at.isoformat(),
+            }
+            for item in files
+        ]
+    }
+
+
+async def get_document(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, DocumentIdInput)
+    stored_file = await FindStoredFileRepository(context.session).execute(context.principal.tenant_id, args.document_id)
+    if stored_file is None or stored_file.category != FileCategory.DOCUMENT.value:
+        raise ToolError("No se encontró el documento")
+    return _dump(build_stored_file_schema(stored_file, context.now))
+
+
+async def upload_document(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, UploadDocumentToolInput)
+    if args.file_id:
+        source = await FindStoredFileRepository(context.session).execute(context.principal.tenant_id, args.file_id)
+        if source is None:
+            raise ToolError(f"No se encontró el archivo {args.file_id}")
+        data = await context.storage.load(source.storage_key)
+        filename = args.filename or source.filename
+    elif args.data_base64:
+        data = _decode_base64(args.data_base64)
+        filename = args.filename
+    else:
+        raise ToolError("Indica fileId o dataBase64")
+
+    stored_file = await StoreFileService(SaveStoredFileRepository(context.session), context.storage).execute(
+        context.principal,
+        FileCategory.DOCUMENT,
+        data,
+        filename,
+        args.description,
+        DOCUMENT_KINDS,
+        MAX_DOCUMENT_BYTES,
+        context.now,
+    )
+    return {"id": stored_file.id, "filename": stored_file.filename, "kind": stored_file.kind, "summary": stored_file.summary}
+
+
+async def list_users(context: ToolContext, _: BaseModel) -> dict:
+    users = await ListTenantUsersService(ListTenantUsersRepository(context.session)).execute(context.principal.tenant_id)
+    return {"users": [_dump(user) for user in users]}
+
+
+async def update_user_permissions(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, UpdateUserPermissionsToolInput)
+    user = await ReplaceTenantUserPermissionsService(
+        FindTenantUserRepository(context.session),
+        ReplaceTenantUserPermissionsRepository(context.session),
+    ).execute(context.principal.tenant_id, args.user_id, args.permissions, grantor=context.principal)
+    return _dump(user)
+
+
+async def get_my_access(context: ToolContext, _: BaseModel) -> dict:
+    principal = context.principal
+    return {
+        "name": principal.name,
+        "email": principal.email,
+        "organization": {"slug": principal.tenant_slug, "name": principal.tenant_name},
+        "permissions": principal.permissions,
+    }
+
+
+async def list_activity(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, ListActivityToolInput)
+    logs = await ListActivityService(ListActivityRepository(context.session)).execute(
+        context.principal.tenant_id, args.user_id, None, None, args.limit, viewer=context.principal
+    )
+    return {
+        "activity": [
+            {
+                "userName": log.user_name,
+                "channel": log.channel,
+                "summary": log.summary,
+                "status": log.status,
+                "createdAt": log.created_at.isoformat(),
+            }
+            for log in logs
+        ]
+    }
+
+
+READ_ONLY = {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}
+WRITE = {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False}
+
+TOOLS: list[ToolDefinition] = [
+    ToolDefinition("get_my_access", "Mis permisos", "Devuelve quién eres, tu organización y tus permisos por módulo.", NoInput, get_my_access, annotations=READ_ONLY),
+    ToolDefinition("get_project_overview", "Proyecto y partidas", "Proyecto actual con recintos y partidas: peso, fecha del plan, criterios y estado calculado.", NoInput, get_project_overview, PROJECT_VIEW_PERMISSIONS, module="plan", annotations=READ_ONLY),
+    ToolDefinition("get_dashboard", "Panel de avance", "Avance real, avance del plan, desviación en puntos y días, partidas atrasadas y estado de cada partida.", NoInput, get_dashboard, DASHBOARD_VIEW_PERMISSIONS, module="dashboard", annotations=READ_ONLY),
+    ToolDefinition("list_evidences", "Listar evidencias", "Lista evidencias, con filtro opcional por estado o partida.", ListEvidencesInput, list_evidences, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
+    ToolDefinition("get_evidence", "Ver evidencia", "Detalle de una evidencia: fotos (con enlace temporal), ubicación, banderas y revisión.", EvidenceIdInput, get_evidence, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
+    ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos. El servidor calcula huellas y banderas; queda pendiente de revisión.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
+    ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Hazlo solo si la persona lo pidió explícitamente.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
+    ToolDefinition("list_documents", "Listar documentos", "Lista planos y documentos de la obra (PDF, DWG, DXF e imágenes).", NoInput, list_documents, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
+    ToolDefinition("get_document", "Ver documento", "Datos de un documento: tipo, tamaño, enlace temporal y resumen (capas y entidades de DXF, versión de DWG, páginas de PDF).", DocumentIdInput, get_document, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
+    ToolDefinition("upload_document", "Subir documento", "Guarda un plano o documento (PDF, DWG, DXF o imagen) en la obra, desde un adjunto o en base64.", UploadDocumentToolInput, upload_document, ((Module.PLAN, PermissionAction.WRITE),), is_write=True, module="plan", annotations=WRITE),
+    ToolDefinition("list_users", "Listar usuarios", "Lista los usuarios de la organización con sus permisos por módulo.", NoInput, list_users, ((Module.USERS, PermissionAction.READ),), module="users", annotations=READ_ONLY),
+    ToolDefinition("update_user_permissions", "Cambiar permisos", "Reemplaza los permisos de otro usuario. Solo puedes otorgar permisos que tú tienes.", UpdateUserPermissionsToolInput, update_user_permissions, ((Module.USERS, PermissionAction.WRITE),), is_write=True, module="users", annotations=WRITE),
+    ToolDefinition("list_activity", "Ver actividad", "Últimas acciones registradas. Sin permiso de usuarios, solo las tuyas.", ListActivityToolInput, list_activity, annotations=READ_ONLY),
+]
+
+TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
+
+
+def available_tools(principal: TenantPrincipalSchema, allow_write: bool) -> list[ToolDefinition]:
+    return [tool for tool in TOOLS if tool.is_allowed_for(principal) and (allow_write or not tool.is_write)]
+
+
+def parse_tool_input(tool: ToolDefinition, raw: dict) -> BaseModel:
+    try:
+        return tool.input_model.model_validate(raw or {})
+    except ValidationError as error:
+        first = error.errors()[0]
+        location = ".".join(str(part) for part in first["loc"]) or "entrada"
+        raise ToolError(f"Revisa «{location}»: {first['msg']}") from error
+
+
+DOMAIN_ERRORS = (BadRequestException, NotFoundException, ForbiddenException, ConflictException)
