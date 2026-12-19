@@ -1,4 +1,10 @@
+import re
+
 from src.shared.schemas.import_proposal_schemas import ImportProposalSchema
+
+# Los avisos del presupuesto escriben montos con dos decimales ("1.234,50"); los códigos EDT no tienen coma.
+AMOUNT_PATTERN = re.compile(r"-?\d{1,3}(?:\.\d{3})*,\d{2}")
+HIDDEN_AMOUNT = "(monto oculto)"
 
 
 def hide_proposal_costs(proposal: ImportProposalSchema) -> ImportProposalSchema:
@@ -12,6 +18,14 @@ def hide_proposal_costs(proposal: ImportProposalSchema) -> ImportProposalSchema:
                 "chapters": [chapter.model_copy(update={"direct_cost": None}) for chapter in budget.chapters],
             }
         )
+    warnings = [
+        warning.model_copy(update={"message": AMOUNT_PATTERN.sub(HIDDEN_AMOUNT, warning.message)})
+        for warning in proposal.warnings
+    ]
     return proposal.model_copy(
-        update={"budget": budget, "project": proposal.project.model_copy(update={"contract_amount": None})}
+        update={
+            "budget": budget,
+            "warnings": warnings,
+            "project": proposal.project.model_copy(update={"contract_amount": None}),
+        }
     )
