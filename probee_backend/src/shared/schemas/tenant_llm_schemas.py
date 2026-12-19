@@ -7,6 +7,15 @@ from src.shared.enums.llm_provider_enum import LlmProvider
 from src.shared.schemas.api_schema import ApiSchema
 
 
+def _normalize_https_url(value: str) -> str:
+    value = value.strip().rstrip("/")
+    if value:
+        parsed = urlparse(value)
+        if parsed.scheme != "https" or not parsed.netloc:
+            raise ValueError("La URL base debe empezar con https://")
+    return value
+
+
 class LlmProviderOptionSchema(ApiSchema):
     provider: LlmProvider
     label: str
@@ -39,20 +48,44 @@ class UpdateTenantLlmSettingsSchema(ApiSchema):
     def check_model(cls, value: str) -> str:
         value = value.strip()
         if value and not all(char.isalnum() or char in "-._:/@" for char in value):
-            raise ValueError("invalid model")
+            raise ValueError("El modelo solo puede tener letras, números y los signos - . _ : / @")
         return value
 
     @field_validator("base_url")
     @classmethod
     def check_base_url(cls, value: str) -> str:
-        value = value.strip().rstrip("/")
-        if value:
-            parsed = urlparse(value)
-            if parsed.scheme != "https" or not parsed.netloc:
-                raise ValueError("base url must be https")
-        return value
+        return _normalize_https_url(value)
 
 
 class TenantLlmTestResultSchema(ApiSchema):
     ok: bool
     message: str
+    # Códigos estables (invalid_api_key, model_not_found, rate_limited…) para que la interfaz pueda reaccionar.
+    code: str = ""
+    detail: str = ""
+
+
+class ListTenantLlmModelsSchema(ApiSchema):
+    provider: LlmProvider
+    region: str = Field(default="", max_length=30, pattern=r"^([a-z]{2}(-[a-z]+)+-\d)?$")
+    base_url: str = Field(default="", max_length=300)
+    # None: usa la clave guardada si el proveedor es el mismo.
+    api_key: str | None = Field(default=None, max_length=MAX_API_KEY_LENGTH)
+
+    @field_validator("base_url")
+    @classmethod
+    def check_base_url(cls, value: str) -> str:
+        return _normalize_https_url(value)
+
+
+class LlmModelOptionSchema(ApiSchema):
+    id: str
+    label: str
+
+
+class TenantLlmModelsSchema(ApiSchema):
+    models: list[LlmModelOptionSchema]
+    # "live": la lista salió del proveedor. "catalog": lista mínima de respaldo.
+    source: str
+    message: str = ""
+    code: str = ""

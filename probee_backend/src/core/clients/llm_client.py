@@ -8,8 +8,12 @@ logger = logging.getLogger(__name__)
 
 
 class LlmUnavailableError(Exception):
-    def __init__(self, message: str):
+    """Falla del modelo. `message` ya es legible para la persona; `code` y `detail` sirven para diagnosticar."""
+
+    def __init__(self, message: str, code: str = "unknown", detail: str = ""):
         self.message = message
+        self.code = code
+        self.detail = detail
         super().__init__(message)
 
 
@@ -59,14 +63,16 @@ class BedrockLlmClient:
         try:
             response = await asyncio.to_thread(self.client.converse, **request)
         except ClientError as error:
-            code = error.response.get("Error", {}).get("Code", "")
-            logger.error("Bedrock converse failed: code=%s", code)
-            if code in ("ThrottlingException", "ServiceQuotaExceededException"):
-                raise LlmUnavailableError("El asistente está con mucha demanda. Intenta en un momento.") from error
-            raise LlmUnavailableError("El asistente no pudo responder. Intenta de nuevo.") from error
+            from src.core.clients.llm_errors import classify_bedrock_client_error
+
+            details = error.response.get("Error", {})
+            logger.error("Bedrock converse failed: code=%s", details.get("Code", ""))
+            raise classify_bedrock_client_error(self.model_id, details.get("Code", ""), details.get("Message", "")) from error
         except BotoCoreError as error:
+            from src.core.clients.llm_errors import classify_bedrock_transport_error
+
             logger.error("Bedrock converse failed: error_type=%s", type(error).__name__)
-            raise LlmUnavailableError("El asistente no está disponible. Revisa la configuración de AWS.") from error
+            raise classify_bedrock_transport_error(self.model_id, error) from error
         return {
             "message": response["output"]["message"],
             "stopReason": response.get("stopReason", "end_turn"),
@@ -76,7 +82,10 @@ class BedrockLlmClient:
 
 class DisabledLlmClient:
     async def converse(self, system: str, messages: list[dict], tools: list[dict], max_tokens: int) -> dict:
-        raise LlmUnavailableError("El asistente no está configurado en este servidor.")
+        raise LlmUnavailableError(
+            "El asistente no tiene un modelo configurado. Un administrador debe elegir proveedor, modelo y clave en el backoffice.",
+            code="not_configured",
+        )
 
 
 _llm_client: LlmClient | None = None
