@@ -70,6 +70,12 @@ export interface ProjectSummary {
   cutoffDate: string | null;
 }
 
+/** Datos para crear un proyecto: nace en borrador y se activa solo si se pide. */
+export interface ProjectDraft {
+  name: string;
+  activate: boolean;
+}
+
 export interface Project extends ProjectSummary {
   geofence: Geofence;
 }

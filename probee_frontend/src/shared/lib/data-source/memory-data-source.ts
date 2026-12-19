@@ -8,7 +8,11 @@ import type {
 } from "@/types";
 
 import type { DataSource } from "./data-source";
-import { MEMORY_CREATE_EVIDENCE_MESSAGE, MEMORY_REVIEW_EVIDENCE_MESSAGE } from "./memory-messages";
+import {
+  MEMORY_CREATE_EVIDENCE_MESSAGE,
+  MEMORY_CREATE_PROJECT_MESSAGE,
+  MEMORY_REVIEW_EVIDENCE_MESSAGE,
+} from "./memory-messages";
 import dashboardFixture from "./fixtures/dashboard.json";
 import evidencesFixture from "./fixtures/evidences.json";
 import projectOverviewFixture from "./fixtures/project-overview.json";
@@ -20,6 +24,10 @@ export class MemoryDataSource implements DataSource {
     const { id, name, status, cutoffDate } = (projectOverviewFixture as ProjectOverview).project;
 
     return [{ id, name, status, cutoffDate }];
+  }
+
+  async createProject(): Promise<ProjectSummary> {
+    throw new Error(MEMORY_CREATE_PROJECT_MESSAGE);
   }
 
   async getProjectOverview(): Promise<ProjectOverview> {

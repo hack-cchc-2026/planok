@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { SecondarySidebarSlot } from "@/shared/lib/layout";
-import { useProjectSelection } from "@/shared/lib/project-selection";
+import { hasPermission } from "@/shared/lib/permissions";
+import { ProjectSelectionProvider, useProjectSelection } from "@/shared/lib/project-selection";
 import { useSession } from "@/shared/lib/session";
 import { ErrorState, PageSkeleton } from "@/shared/ui";
 
@@ -15,6 +16,7 @@ import { buildCommands } from "./build-commands";
 import { CommandPalette } from "./CommandPalette";
 import { buildNavigationItems } from "./build-navigation-items";
 import { NavigationProgress } from "./NavigationProgress";
+import { CreateProjectModal } from "./CreateProjectModal";
 import { NoProjectsState } from "./NoProjectsState";
 import { ProjectSelector } from "./ProjectSelector";
 import { resolveActiveNav } from "./resolve-active-nav";
@@ -39,7 +41,15 @@ export function AppShell({ children }: AppShellProps) {
   const { user } = useSession();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
-  const projectSelection = useProjectSelection(user !== null);
+  const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
+  const selection = useProjectSelection(user !== null);
+  // El modo demo trabaja en memoria con un solo proyecto: crear proyectos necesita el servidor.
+  const canCreateProject = DATA_MODE === "live" && hasPermission(user?.permissions, "plan", "write");
+  const canActivateProject = hasPermission(user?.permissions, "plan", "approve");
+  const projectSelection = useMemo(
+    () => ({ ...selection, canCreateProject, openCreateProject: () => setIsCreateProjectOpen(true) }),
+    [selection, canCreateProject],
+  );
   const hasSelectedProject = projectSelection.selectedProject !== null;
   const { data } = useShellData(user !== null && hasSelectedProject);
 
@@ -83,7 +93,7 @@ export function AppShell({ children }: AppShellProps) {
       return <PageSkeleton />;
 
     if (projectSelection.projects.length === 0)
-      return <NoProjectsState />;
+      return <NoProjectsState onCreateProject={canCreateProject ? projectSelection.openCreateProject : undefined} />;
 
     if (!hasSelectedProject)
       return <PageSkeleton />;
@@ -121,6 +131,7 @@ export function AppShell({ children }: AppShellProps) {
               projects={projectSelection.projects}
               selectedProjectId={projectSelection.selectedProject?.id ?? null}
               onChange={projectSelection.selectProject}
+              onCreate={canCreateProject ? projectSelection.openCreateProject : undefined}
             />
           )}
           onSearchClick={() => setIsPaletteOpen(true)}
@@ -130,12 +141,21 @@ export function AppShell({ children }: AppShellProps) {
           <SecondarySidebarSlot />
 
           <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden pb-[calc(5rem+env(safe-area-inset-bottom))] print:block print:overflow-visible print:pb-0 md:pb-0">
-            {renderContent()}
+            <ProjectSelectionProvider value={projectSelection}>
+              {renderContent()}
+            </ProjectSelectionProvider>
           </main>
         </div>
       </div>
 
       <BottomNav items={navigationItems} activeIndex={activeIndex} />
+
+      <CreateProjectModal
+        isOpen={isCreateProjectOpen}
+        canActivate={canActivateProject}
+        onClose={() => setIsCreateProjectOpen(false)}
+        onCreate={projectSelection.createProject}
+      />
 
       <CommandPalette
         isOpen={isPaletteOpen}

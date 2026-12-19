@@ -4,6 +4,7 @@ import type {
   EvidenceDraft,
   EvidenceFilters,
   EvidenceReviewRequest,
+  ProjectDraft,
   ProjectOverview,
   ProjectSummary,
   Report,
@@ -47,6 +48,24 @@ export class HttpDataSource implements DataSource {
 
   listProjects(): Promise<ProjectSummary[]> {
     return this.request(`${API_BASE_PATH}/projects`);
+  }
+
+  async createProject(draft: ProjectDraft): Promise<ProjectSummary> {
+    let project = await this.request<ProjectSummary>(`${API_BASE_PATH}/projects`, {
+      method: "POST",
+      json: { name: draft.name },
+    });
+
+    if (draft.activate) {
+      project = await this.request<ProjectSummary>(
+        `${API_BASE_PATH}/projects/${encodeURIComponent(project.id)}`,
+        { method: "PATCH", json: { status: "activo" } },
+      );
+    }
+
+    notifyDataChanged();
+
+    return project;
   }
 
   async getProjectOverview(): Promise<ProjectOverview> {
