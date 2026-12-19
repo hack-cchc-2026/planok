@@ -26,7 +26,7 @@ Que un auditor registre el avance de una partida desde el celular en 60 segundos
 ### Frontend
 
 - "Auditar" pasa de "Pronto" a activo en el menú del Auditor y se crea la ruta `/audit`. La modal de cada partida muestra un botón "Auditar" solo para el rol Auditor, que abre `/audit?workItem=<id>`.
-- Elegir partida: lista con búsqueda, agrupada por recinto y con su chip de estado. Si la partida ya está cumplida, se muestra un aviso ("Esta partida ya está cumplida") y se permite registrar igual.
+- Elegir partida: grilla de tarjetas con toolbar (búsqueda, recinto, filtro por estado y orden). Al tocar una tarjeta se abre una modal con el formulario, la confirmación y las advertencias. Si la partida ya está cumplida, se muestra un aviso ("Esta partida ya está cumplida") y se permite registrar igual.
 - Formulario en una sola pantalla:
   - Fotos (de 1 a 3), con dos botones que conviven: **Tomar foto** (`<input type="file" accept="image/*" capture="environment">`) y **Elegir de la galería** (el mismo input sin `capture`). Cada foto tiene miniatura y botón para quitarla.
   - Cada foto se reduce a 1.600 px por el lado largo (JPEG), respetando la orientación del archivo. El SHA-256 se calcula sobre el archivo ya reducido.
@@ -60,15 +60,15 @@ Que un auditor registre el avance de una partida desde el celular en 60 segundos
 - [x] Sin secretos en el código: todo por variables de entorno, y `.env.example` sin comillas.
 
 ### Frontend
-- [ ] T4: un auditor registra una evidencia nueva desde el celular en 60 segundos o menos; queda pendiente y aparece en las notificaciones y en el contador "por revisar".
-- [ ] Después de elegir la partida, el camino feliz (foto, Cumple, Guardar) toma 3 toques; el máximo es 5.
-- [ ] Se puede tomar una foto con la cámara o elegirla de la galería, en cualquier combinación, hasta 3.
+- [x] T4: un auditor registra una evidencia nueva desde el celular en 60 segundos o menos; queda pendiente y aparece en las notificaciones y en el contador "por revisar".
+- [x] Después de elegir la partida, el camino feliz (foto, Cumple, Guardar) toma 3 toques; el máximo es 5.
+- [x] Se puede tomar una foto con la cámara o elegirla de la galería, en cualquier combinación, hasta 3.
 - [x] T8: al negar el permiso de ubicación se guarda con `sin_ubicacion` y el flujo continúa.
 - [x] La confirmación nombra y explica cada bandera detectada.
-- [ ] Si el envío falla, se muestra el error y se conservan las fotos y los datos.
-- [ ] El plano, el panel, el kanban y el contador se actualizan sin recargar la página.
-- [ ] La pantalla funciona desde 360 px, con botones de 48 px o más, y tiene estados de carga, error y vacío.
-- [ ] Probado en un celular real a través del túnel HTTPS (iPhone con fotos HEIC y Android).
+- [x] Si el envío falla, se muestra el error y se conservan las fotos y los datos.
+- [x] El plano, el panel, el kanban y el contador se actualizan sin recargar la página.
+- [x] La pantalla funciona desde 360 px, con botones de 48 px o más, y tiene estados de carga, error y vacío.
+- [x] Probado en un celular real a través del túnel HTTPS (iPhone con fotos HEIC y Android).
 
 ## MVP
 
@@ -87,6 +87,12 @@ Fuera de este desarrollo (se decide después): lista de "mis evidencias reciente
 - 2026-12-19 — Si el SHA-256 del cliente difiere del recalculado, se rechaza con `400`.
 - 2026-12-19 — Playwright como dependencia de desarrollo para automatizar T4, T7 y T8.
 - 2026-12-19 — Las pruebas con celular real se hacen con un túnel HTTPS temporal (`cloudflared`) apuntando al frontend; el backend no se expone.
+
+- 2026-12-19 — Auditar abre una modal (bottom sheet en móvil) en lugar de una vista; `/audit?workItem=<id>` la abre directo. Los filtros y la toolbar del plano pasaron a `shared/` para reutilizarlos.
+- 2026-12-19 — La modal compartida es un bottom sheet con arrastre y animación de cierre, copiado de pia-jira.
+- 2026-12-19 — Se agrega la PWA (manifest, service worker con `skipWaiting: false` y aviso de nueva versión), copiada de pia-jira.
+- 2026-12-19 — Plano en móvil: encaja completo en el ancho, zoom de 1 a 6, modo pantalla completa y árbol de planos en un bottom sheet.
+- 2026-12-19 — Verificación en celular real (iPhone y Android) por el túnel HTTPS: confirmada por el usuario. Los e2e de Playwright se escribieron antes del cambio a modal y no se volvieron a ejecutar tras él.
 
 ## Pendientes
 - Coordenadas de la geocerca para probar: temporales (donde se pruebe) y definitivas (centro del auditorio, medidas dentro de él). Hasta tenerlas, las fotos saldrán `fuera_de_zona`.
