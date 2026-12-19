@@ -11,7 +11,7 @@ import {
 } from "@/shared/lib/work-item-filters";
 import { EmptyState } from "@/shared/ui";
 import { SearchField, SortPopover, StatusFilter, ZoneSelect } from "@/shared/ui/work-item-toolbar";
-import type { WorkItem, WorkItemStatus, Zone } from "@/types";
+import type { WorkItem, WorkItemStatus, WorkItemStatusNote, Zone } from "@/types";
 
 import { WorkItemCard } from "./WorkItemCard";
 
@@ -19,10 +19,11 @@ interface WorkItemPickerProps {
   zones: Zone[];
   workItems: WorkItem[];
   statuses: Record<string, WorkItemStatus>;
+  statusNotes: Record<string, WorkItemStatusNote[]>;
   onSelect: (workItemId: string) => void;
 }
 
-export function WorkItemPicker({ zones, workItems, statuses, onSelect }: WorkItemPickerProps) {
+export function WorkItemPicker({ zones, workItems, statuses, statusNotes, onSelect }: WorkItemPickerProps) {
   const [query, setQuery] = useState("");
   const [zoneId, setZoneId] = useState<string | null>(null);
   const [status, setStatus] = useState<WorkItemStatus | null>(null);
@@ -63,6 +64,7 @@ export function WorkItemPicker({ zones, workItems, statuses, onSelect }: WorkIte
                     workItem={workItem}
                     zoneName={zoneNames.get(workItem.zoneId) ?? "Sin recinto"}
                     status={statuses[workItem.id] ?? "pendiente"}
+                    statusNotes={statusNotes[workItem.id]}
                     onSelect={onSelect}
                   />
                 </li>

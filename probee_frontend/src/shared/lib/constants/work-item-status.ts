@@ -1,4 +1,4 @@
-import type { WorkItemStatus } from "@/types";
+import type { WorkItemStatus, WorkItemStatusNote } from "@/types";
 
 export type StatusTone = "success" | "warning" | "danger" | "neutral";
 
@@ -9,6 +9,23 @@ export const WORK_ITEM_STATUS_LABELS: Record<WorkItemStatus, string> = {
   atrasada: "Atrasada",
   pendiente: "Pendiente",
 };
+
+export const WORK_ITEM_STATUS_NOTE_LABELS: Record<WorkItemStatusNote, string> = {
+  observada: "observada",
+  en_revision: "en revisión",
+};
+
+export const NO_STATUS_NOTES: readonly WorkItemStatusNote[] = [];
+
+export function describeWorkItemStatus(
+  status: WorkItemStatus,
+  notes: readonly WorkItemStatusNote[] = NO_STATUS_NOTES,
+): string {
+  return [
+    WORK_ITEM_STATUS_LABELS[status],
+    ...notes.map((note) => WORK_ITEM_STATUS_NOTE_LABELS[note]),
+  ].join(" · ");
+}
 
 export const WORK_ITEM_STATUS_TONES: Record<WorkItemStatus, StatusTone> = {
   cumplida: "success",

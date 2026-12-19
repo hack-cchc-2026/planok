@@ -1,13 +1,15 @@
 import { CheckCircle2 } from "lucide-react";
 
+import { describeWorkItemStatus } from "@/shared/lib/constants";
 import { formatShortDate } from "@/shared/lib/format";
 import { Card, CardHeader, EmptyState } from "@/shared/ui";
-import type { LateWorkItem, Zone } from "@/types";
+import type { LateWorkItem, WorkItemStatusNote, Zone } from "@/types";
 
 import { ZoneFilter } from "./ZoneFilter";
 
 interface LateWorkItemsCardProps {
   lateWorkItems: LateWorkItem[];
+  statusNotes: Record<string, WorkItemStatusNote[]>;
   zones: Zone[];
   selectedZoneId: string | null;
   onZoneChange: (zoneId: string | null) => void;
@@ -17,6 +19,7 @@ const MAX_BAR_DAYS = 7;
 
 export function LateWorkItemsCard({
   lateWorkItems,
+  statusNotes,
   zones,
   selectedZoneId,
   onZoneChange,
@@ -43,6 +46,7 @@ export function LateWorkItemsCard({
                 const zoneName = zones.find((zone) => zone.id === lateWorkItem.zoneId)?.name;
                 const dayLabel = lateWorkItem.daysLate === 1 ? "día" : "días";
                 const barWidth = Math.min(lateWorkItem.daysLate / MAX_BAR_DAYS, 1) * 100;
+                const notes = statusNotes[lateWorkItem.workItemId];
 
                 return (
                   <li key={lateWorkItem.workItemId} className="flex flex-col gap-2 rounded-xl border border-red-200/70 bg-red-50/60 p-3.5">
@@ -54,6 +58,11 @@ export function LateWorkItemsCard({
                         <p className="text-sm text-content-muted">
                           {`${zoneName ?? ""} · plan ${formatShortDate(lateWorkItem.plannedDate)}`}
                         </p>
+                        {notes && notes.length > 0 && (
+                          <p className="text-sm font-medium text-amber-800">
+                            {describeWorkItemStatus("atrasada", notes)}
+                          </p>
+                        )}
                       </div>
 
                       <p className="tabular shrink-0 text-sm font-semibold text-red-700">

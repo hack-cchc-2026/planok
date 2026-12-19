@@ -26,6 +26,9 @@ from src.shared.helpers.rules.calculate_work_item_statuses_helper import (
 )
 from src.shared.helpers.rules.list_late_work_items_helper import list_late_work_items
 from src.shared.helpers.rules.map_current_evidences_helper import map_current_evidences
+from src.shared.helpers.rules.map_work_item_status_notes_helper import (
+    map_work_item_status_notes,
+)
 from src.shared.schemas.dashboard_schema import DashboardSchema
 from src.shared.schemas.evidence_schema import EvidenceSchema
 from src.shared.schemas.work_item_schema import WorkItemSchema
@@ -74,4 +77,5 @@ class GetDashboardService:
             curve=calculate_progress_curve(work_items, statuses, current_evidences, today),
             late_work_items=list_late_work_items(work_items, statuses, today),
             statuses=statuses,
+            status_notes=map_work_item_status_notes(work_items, evidences, statuses),
         )

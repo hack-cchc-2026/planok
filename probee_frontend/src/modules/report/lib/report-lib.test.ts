@@ -101,8 +101,8 @@ describe("buildStatusEntries", () => {
     const entries = buildStatusEntries({
       cumplida: 3,
       observada: 0,
-      en_revision: 4,
-      atrasada: 3,
+      en_revision: 3,
+      atrasada: 4,
       pendiente: 5,
     });
 
@@ -113,7 +113,7 @@ describe("buildStatusEntries", () => {
       "atrasada",
       "pendiente",
     ]);
-    expect(entries.map((entry) => entry.count)).toEqual([3, 4, 0, 3, 5]);
+    expect(entries.map((entry) => entry.count)).toEqual([3, 3, 0, 4, 5]);
   });
 });
 

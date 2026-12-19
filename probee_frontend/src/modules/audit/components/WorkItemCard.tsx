@@ -2,16 +2,17 @@ import { CalendarDays, MapPinned } from "lucide-react";
 
 import { formatShortDate } from "@/shared/lib/format";
 import { StatusChip } from "@/shared/ui";
-import type { WorkItem, WorkItemStatus } from "@/types";
+import type { WorkItem, WorkItemStatus, WorkItemStatusNote } from "@/types";
 
 interface WorkItemCardProps {
   workItem: WorkItem;
   zoneName: string;
   status: WorkItemStatus;
+  statusNotes?: readonly WorkItemStatusNote[];
   onSelect: (workItemId: string) => void;
 }
 
-export function WorkItemCard({ workItem, zoneName, status, onSelect }: WorkItemCardProps) {
+export function WorkItemCard({ workItem, zoneName, status, statusNotes, onSelect }: WorkItemCardProps) {
   return (
     <button
       type="button"
@@ -20,7 +21,7 @@ export function WorkItemCard({ workItem, zoneName, status, onSelect }: WorkItemC
     >
       <span className="flex items-start justify-between gap-3">
         <span className="text-base font-semibold text-content-strong">{workItem.id}</span>
-        <StatusChip status={status} />
+        <StatusChip status={status} notes={statusNotes} />
       </span>
       <span className="line-clamp-2 text-base font-medium text-content-strong md:text-sm">
         {workItem.name}

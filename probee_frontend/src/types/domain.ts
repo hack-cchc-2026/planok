@@ -16,6 +16,8 @@ export type WorkItemStatus =
   | "atrasada"
   | "pendiente";
 
+export type WorkItemStatusNote = "observada" | "en_revision";
+
 export type ModuleKey =
   | "plan"
   | "evidence"
@@ -144,6 +146,7 @@ export interface Dashboard {
   curve: CurvePoint[];
   lateWorkItems: LateWorkItem[];
   statuses: Record<string, WorkItemStatus>;
+  statusNotes: Record<string, WorkItemStatusNote[]>;
 }
 
 export type ZoneTone = "rojo" | "amarillo" | "verde" | "gris";
@@ -190,6 +193,7 @@ export interface Report {
   zones: ReportZone[];
   statusCounts: Record<WorkItemStatus, number>;
   lateWorkItems: LateWorkItem[];
+  statusNotes: Record<string, WorkItemStatusNote[]>;
   findings: ReportFinding[];
   backingEvidences: BackingEvidence[];
 }

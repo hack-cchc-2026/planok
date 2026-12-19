@@ -10,7 +10,7 @@ import { useSession } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { Button, EmptyState, Modal, StatusChip } from "@/shared/ui";
 import { CriteriaList } from "@/shared/ui/evidence";
-import type { Evidence, Geofence, WorkItem, WorkItemStatus, Zone } from "@/types";
+import type { Evidence, Geofence, WorkItem, WorkItemStatus, WorkItemStatusNote, Zone } from "@/types";
 
 import { describeDueDate } from "../../lib";
 import { EvidenceCard } from "./EvidenceCard";
@@ -19,6 +19,7 @@ interface WorkItemDetailContentProps {
   isOpen: boolean;
   workItem: WorkItem;
   status: WorkItemStatus;
+  statusNotes?: readonly WorkItemStatusNote[];
   zone: Zone | undefined;
   evidences: Evidence[];
   geofence: Geofence;
@@ -34,6 +35,7 @@ function WorkItemDetailContent({
   isOpen,
   workItem,
   status,
+  statusNotes,
   zone,
   evidences,
   geofence,
@@ -54,7 +56,7 @@ function WorkItemDetailContent({
       isOpen={isOpen}
       title={workItem.name}
       description={`${workItem.id} · ${zone?.name ?? "Sin recinto"}`}
-      headerExtra={<StatusChip status={status} className="mt-1 w-fit" />}
+      headerExtra={<StatusChip status={status} notes={statusNotes} className="mt-1 w-fit" />}
       onClose={onClose}
       footer={(
         <div className="flex items-center justify-end gap-3">

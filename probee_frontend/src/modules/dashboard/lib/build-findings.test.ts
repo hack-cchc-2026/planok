@@ -33,6 +33,7 @@ const DASHBOARD: Dashboard = {
   deviationDays: 1.2,
   curve: [],
   statuses: {},
+  statusNotes: {},
   lateWorkItems: [
     { workItemId: "P04", zoneId: "z", name: "Luminarias", plannedDate: "2026-12-16", daysLate: 2 },
   ],

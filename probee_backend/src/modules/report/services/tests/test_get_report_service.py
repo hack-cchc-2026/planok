@@ -7,6 +7,7 @@ from src.core.exceptions.not_found_exception import NotFoundException
 from src.modules.dashboard.services.get_dashboard_service import GetDashboardService
 from src.modules.report.services.get_report_service import GetReportService
 from src.shared.enums.work_item_status_enum import WorkItemStatus
+from src.shared.enums.work_item_status_note_enum import WorkItemStatusNote
 from src.shared.enums.zone_tone_enum import ZoneTone
 from src.shared.helpers.seed.load_seed_data_helper import load_seed_data
 
@@ -69,9 +70,16 @@ class TestGetReportService:
 
         report = await service.execute("t1", "Marta")
 
-        assert [item.work_item_id for item in report.late_work_items] == ["P04", "P06", "P11"]
-        assert report.status_counts[WorkItemStatus.COMPLETED] == 3
+        assert [item.work_item_id for item in report.late_work_items] == ["P03", "P04", "P06", "P11"]
+        assert report.status_counts == {
+            WorkItemStatus.COMPLETED: 3,
+            WorkItemStatus.OBSERVED: 0,
+            WorkItemStatus.IN_REVIEW: 3,
+            WorkItemStatus.LATE: 4,
+            WorkItemStatus.PENDING: 5,
+        }
         assert sum(report.status_counts.values()) == len(seed.work_items)
+        assert report.status_notes == {"P03": [WorkItemStatusNote.IN_REVIEW]}
 
     @pytest.mark.unit
     async def test_backing_evidence_is_the_completed_work_items_newest_first(self):
@@ -90,7 +98,9 @@ class TestGetReportService:
         report = await service.execute("t1", "Marta")
 
         tones = {zone.zone_id: zone.tone for zone in report.zones}
+        late_counts = {zone.zone_id: zone.late_count for zone in report.zones}
         assert (tones["z-stalls"], tones["z-access"]) == (ZoneTone.RED, ZoneTone.GREEN)
+        assert late_counts["z-stalls"] == 3
 
     @pytest.mark.unit
     async def test_raises_not_found_without_a_project(self):

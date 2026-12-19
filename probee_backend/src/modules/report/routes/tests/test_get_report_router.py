@@ -44,6 +44,7 @@ def build_report() -> ReportSchema:
         zones=[],
         status_counts={},
         late_work_items=[],
+        status_notes={},
         findings=[],
         backing_evidences=[],
     )

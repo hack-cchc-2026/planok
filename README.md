@@ -81,7 +81,9 @@ El servidor calcula las banderas al guardar y no confía en lo que envía el cli
 
 Se **calcula siempre, nunca se guarda**, y se evalúa en este orden:
 
-`cumplida` → `observada` → `en_revision` → `atrasada` → `pendiente`
+`cumplida` → `atrasada` → `observada` → `en_revision` → `pendiente`
+
+Una partida vencida que no está cumplida queda `atrasada` aunque tenga evidencia pendiente u observada. Esa información va como etiqueta secundaria (`statusNotes`: `en_revision`, `observada`) y la interfaz la muestra como «Atrasada · en revisión».
 
 - **Avance real** = suma de los pesos de las partidas cumplidas.
 - **Avance planificado** = suma de los pesos de las partidas con fecha de plan igual o anterior a hoy.
@@ -217,7 +219,7 @@ Prefijo `/api/v1`. Los roles viajan en los headers `X-Role` y `X-Name`.
 | `GET` | `/projects/current` | Listo | Proyecto, recintos y partidas. |
 | `GET` | `/evidences?status=&workItemId=` | Listo | Evidencias con filtros. |
 | `GET` | `/dashboard` | Listo | Avance real y plan, desviación, curva y atrasadas. |
-| `POST` | `/seed/reset` | Listo | Restablece la semilla. Responde 404 salvo con `ENABLE_DEMO_RESET=true`. |
+| `POST` | `/seed/reset` | Listo | Restablece la semilla. Responde 404 salvo con `ENABLE_DEMO_RESET=true`; con el flag activo exige el permiso `plan:approve` y queda en el registro de actividad. |
 | `POST` | `/evidences` | Pendiente | Registra una evidencia (multipart, 1 a 3 fotos). |
 | `PATCH` | `/evidences/{id}` | Pendiente | Confirma o rechaza (solo Revisor). |
 | `GET` | `/report` | Listo | Datos del informe imprimible: avance, curva, recintos, atrasadas, hallazgos y evidencia de respaldo (Mandante y Revisor). |

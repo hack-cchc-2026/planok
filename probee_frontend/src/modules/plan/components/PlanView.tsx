@@ -137,6 +137,7 @@ export function PlanView() {
               <KanbanBoard
                 workItems={sortedWorkItems}
                 statuses={dashboard.statuses}
+                statusNotes={dashboard.statusNotes}
                 zones={overview.zones}
                 latestEvidences={latestEvidences}
                 visibleStatus={controls.status}
@@ -148,6 +149,7 @@ export function PlanView() {
               <PlanMapView
                 overview={overview}
                 statuses={dashboard.statuses}
+                statusNotes={dashboard.statusNotes}
                 visibleWorkItemIds={visibleWorkItemIds}
                 selectedZoneId={controls.zoneId}
                 selectedWorkItemId={selectedWorkItemId}
@@ -172,6 +174,7 @@ export function PlanView() {
       <WorkItemDetailModal
         workItem={selectedWorkItem}
         status={selectedWorkItem ? dashboard.statuses[selectedWorkItem.id] ?? "pendiente" : "pendiente"}
+        statusNotes={selectedWorkItem ? dashboard.statusNotes[selectedWorkItem.id] : undefined}
         zone={overview.zones.find((zone) => zone.id === selectedWorkItem?.zoneId)}
         evidences={data.evidences.filter((evidence) => evidence.workItemId === selectedWorkItemId)}
         geofence={overview.project.geofence}

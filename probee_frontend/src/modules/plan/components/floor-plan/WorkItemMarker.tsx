@@ -1,11 +1,12 @@
-import type { WorkItemStatus } from "@/types";
+import type { WorkItemStatus, WorkItemStatusNote } from "@/types";
 
-import { STATUS_TONE_HEX, WORK_ITEM_STATUS_LABELS, WORK_ITEM_STATUS_TONES } from "@/shared/lib/constants";
+import { describeWorkItemStatus, STATUS_TONE_HEX, WORK_ITEM_STATUS_TONES } from "@/shared/lib/constants";
 
 interface WorkItemMarkerProps {
   workItemId: string;
   name: string;
   status: WorkItemStatus;
+  statusNotes?: readonly WorkItemStatusNote[];
   x: number;
   y: number;
   isSelected: boolean;
@@ -60,6 +61,7 @@ export function WorkItemMarker({
   workItemId,
   name,
   status,
+  statusNotes,
   x,
   y,
   isSelected,
@@ -68,13 +70,14 @@ export function WorkItemMarker({
   onSelect,
 }: WorkItemMarkerProps) {
   const color = STATUS_TONE_HEX[WORK_ITEM_STATUS_TONES[status]];
+  const statusLabel = describeWorkItemStatus(status, statusNotes);
 
   return (
     <g
       role="button"
       tabIndex={0}
       aria-pressed={isSelected}
-      aria-label={`${name}: ${WORK_ITEM_STATUS_LABELS[status]}`}
+      aria-label={`${name}: ${statusLabel}`}
       transform={`translate(${x} ${y})`}
       onClick={(event) => {
         event.stopPropagation();
@@ -90,7 +93,7 @@ export function WorkItemMarker({
       opacity={isDimmed ? 0.22 : 1}
       className="group cursor-pointer outline-none transition-opacity duration-200"
     >
-      <title>{`${name} · ${WORK_ITEM_STATUS_LABELS[status]}`}</title>
+      <title>{`${name} · ${statusLabel}`}</title>
 
       {isSelected && (
         <circle r={20} fill={color} fillOpacity={0.35} className="origin-center animate-pulse-ring [transform-box:fill-box]" />

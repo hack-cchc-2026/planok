@@ -1,4 +1,4 @@
-import type { Evidence, WorkItem, WorkItemStatus, Zone } from "@/types";
+import type { Evidence, WorkItem, WorkItemStatus, WorkItemStatusNote, Zone } from "@/types";
 
 import { STATUS_FILTER_ORDER } from "@/shared/lib/work-item-filters";
 import { KanbanColumn } from "./KanbanColumn";
@@ -6,6 +6,7 @@ import { KanbanColumn } from "./KanbanColumn";
 interface KanbanBoardProps {
   workItems: WorkItem[];
   statuses: Record<string, WorkItemStatus>;
+  statusNotes: Record<string, WorkItemStatusNote[]>;
   zones: Zone[];
   latestEvidences: Record<string, Evidence>;
   visibleStatus: WorkItemStatus | null;
@@ -16,6 +17,7 @@ interface KanbanBoardProps {
 export function KanbanBoard({
   workItems,
   statuses,
+  statusNotes,
   zones,
   latestEvidences,
   visibleStatus,
@@ -32,6 +34,7 @@ export function KanbanBoard({
           key={status}
           status={status}
           workItems={workItems.filter((workItem) => (statuses[workItem.id] ?? "pendiente") === status)}
+          statusNotes={statusNotes}
           zoneNames={zoneNames}
           latestEvidences={latestEvidences}
           simulatedToday={simulatedToday}

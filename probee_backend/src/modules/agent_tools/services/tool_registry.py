@@ -251,6 +251,7 @@ async def get_project_overview(context: ToolContext, _: BaseModel) -> dict:
     data = _dump(overview)
     for work_item in data["workItems"]:
         work_item["status"] = dashboard.statuses.get(work_item["id"])
+        work_item["statusNotes"] = dashboard.status_notes.get(work_item["id"], [])
     for zone in data["zones"]:
         zone.pop("floorPlan", None)
     return data
@@ -473,8 +474,8 @@ WRITE = {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False
 
 TOOLS: list[ToolDefinition] = [
     ToolDefinition("get_my_access", "Mis permisos", "Devuelve quién eres, tu organización y tus permisos por módulo.", NoInput, get_my_access, annotations=READ_ONLY),
-    ToolDefinition("get_project_overview", "Proyecto y partidas", "Proyecto actual con recintos y partidas: peso, fecha del plan, criterios y estado calculado.", NoInput, get_project_overview, PROJECT_VIEW_PERMISSIONS, module="plan", annotations=READ_ONLY),
-    ToolDefinition("get_dashboard", "Panel de avance", "Avance real, avance del plan, desviación en puntos y días, partidas atrasadas y estado de cada partida.", NoInput, get_dashboard, DASHBOARD_VIEW_PERMISSIONS, module="dashboard", annotations=READ_ONLY),
+    ToolDefinition("get_project_overview", "Proyecto y partidas", "Proyecto actual con recintos y partidas: peso, fecha del plan, criterios, estado calculado y etiquetas secundarias (statusNotes: en_revision, observada).", NoInput, get_project_overview, PROJECT_VIEW_PERMISSIONS, module="plan", annotations=READ_ONLY),
+    ToolDefinition("get_dashboard", "Panel de avance", "Avance real, avance del plan, desviación en puntos y días, partidas atrasadas, estado de cada partida y sus etiquetas secundarias (statusNotes: en_revision, observada). Una partida atrasada puede estar además en revisión u observada.", NoInput, get_dashboard, DASHBOARD_VIEW_PERMISSIONS, module="dashboard", annotations=READ_ONLY),
     ToolDefinition("get_report", "Informe de avance", "Informe para el mandante: resumen, estado por recinto, hallazgos, partidas atrasadas y evidencias que respaldan el avance.", NoInput, get_report, ((Module.REPORT, PermissionAction.READ),), module="report", annotations=READ_ONLY),
     ToolDefinition("list_evidences", "Listar evidencias", "Lista evidencias, con filtro opcional por estado o partida.", ListEvidencesInput, list_evidences, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("get_evidence", "Ver evidencia", "Detalle de una evidencia: fotos (con enlace temporal), ubicación, banderas y revisión.", EvidenceIdInput, get_evidence, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
