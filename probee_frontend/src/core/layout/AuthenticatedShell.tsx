@@ -2,10 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-
 import { useSession } from "@/shared/lib/session";
 import { PageSkeleton } from "@/shared/ui";
-
 import { AppShell } from "./AppShell";
 
 interface AuthenticatedShellProps {
@@ -14,14 +12,14 @@ interface AuthenticatedShellProps {
 
 export function AuthenticatedShell({ children }: AuthenticatedShellProps) {
   const router = useRouter();
-  const { actor, isReady } = useSession();
+  const { user, isReady } = useSession();
 
   useEffect(() => {
-    if (isReady && !actor)
+    if (isReady && !user)
       router.replace("/");
-  }, [isReady, actor, router]);
+  }, [isReady, user, router]);
 
-  if (!isReady || !actor)
+  if (!isReady || !user)
     return <PageSkeleton />;
 
   return <AppShell>{children}</AppShell>;
