@@ -1,3 +1,5 @@
+import type { WorkItemKind } from "./project-import";
+
 
 export type Result = "cumple" | "observado" | "no_ejecutado";
 
@@ -119,12 +121,20 @@ export interface Zone {
 
 export interface WorkItem {
   id: string;
-  zoneId: string;
+  zoneId: string | null;
   name: string;
   /** Peso en centésimas de punto: 10.000 es el 100% de la obra. */
   weightBp: number;
   plannedDate: string;
   criteria: string[];
+  /** Datos que llegan de la Gantt importada; el auditorio de demostración no los tiene. */
+  edtCode?: string | null;
+  chapter?: string | null;
+  level?: number | null;
+  plannedStart?: string | null;
+  declaredPct?: number | null;
+  kind?: WorkItemKind;
+  source?: string | null;
 }
 
 export interface ProjectOverview {
@@ -189,7 +199,7 @@ export interface CurvePoint {
 
 export interface LateWorkItem {
   workItemId: string;
-  zoneId: string;
+  zoneId: string | null;
   name: string;
   plannedDate: string;
   daysLate: number;
@@ -211,7 +221,7 @@ export type ZoneTone = "rojo" | "amarillo" | "verde" | "gris";
 export type ReportFindingKind = "advertencia" | "observada";
 
 export interface ReportZone {
-  zoneId: string;
+  zoneId: string | null;
   name: string;
   plannedPct: number;
   actualPct: number;
@@ -232,7 +242,7 @@ export interface BackingEvidence {
   evidenceId: string;
   workItemId: string;
   workItemName: string;
-  zoneId: string;
+  zoneId: string | null;
   photoUrl: string;
   reviewedBy: string | null;
   verifiedAt: string;

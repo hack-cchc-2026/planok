@@ -9,3 +9,6 @@ export const MEMORY_UPDATE_PROJECT_MESSAGE
 
 export const MEMORY_REVIEW_EVIDENCE_MESSAGE
   = "Revisar evidencia requiere conexión con el servidor.";
+
+export const MEMORY_IMPORT_MESSAGE
+  = "Cargar documentos de un proyecto requiere conexión con el servidor.";

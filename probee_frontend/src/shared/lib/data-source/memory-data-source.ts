@@ -2,7 +2,9 @@ import type {
   Dashboard,
   Evidence,
   EvidenceFilters,
+  ImportProposal,
   ProjectCard,
+  ProjectDocument,
   ProjectOverview,
   ProjectSummary,
   Report,
@@ -12,6 +14,7 @@ import type { DataSource } from "./data-source";
 import {
   MEMORY_CREATE_EVIDENCE_MESSAGE,
   MEMORY_CREATE_PROJECT_MESSAGE,
+  MEMORY_IMPORT_MESSAGE,
   MEMORY_UPDATE_PROJECT_MESSAGE,
   MEMORY_REVIEW_EVIDENCE_MESSAGE,
 } from "./memory-messages";
@@ -48,6 +51,18 @@ export class MemoryDataSource implements DataSource {
 
   async updateProject(): Promise<ProjectSummary> {
     throw new Error(MEMORY_UPDATE_PROJECT_MESSAGE);
+  }
+
+  async uploadProjectDocuments(): Promise<ProjectDocument[]> {
+    throw new Error(MEMORY_IMPORT_MESSAGE);
+  }
+
+  async getImportProposal(): Promise<ImportProposal> {
+    throw new Error(MEMORY_IMPORT_MESSAGE);
+  }
+
+  async applyImport(): Promise<ProjectSummary> {
+    throw new Error(MEMORY_IMPORT_MESSAGE);
   }
 
   async getProjectOverview(): Promise<ProjectOverview> {

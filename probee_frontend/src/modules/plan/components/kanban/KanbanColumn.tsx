@@ -46,7 +46,7 @@ export function KanbanColumn({
                 workItem={workItem}
                 status={status}
                 statusNotes={statusNotes[workItem.id]}
-                zoneName={zoneNames.get(workItem.zoneId) ?? ""}
+                zoneName={(workItem.zoneId && zoneNames.get(workItem.zoneId)) || ""}
                 evidence={latestEvidences[workItem.id]}
                 today={today}
                 onOpen={onOpen}

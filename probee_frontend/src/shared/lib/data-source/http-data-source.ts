@@ -1,11 +1,15 @@
 import type {
+  ApplyImportRequest,
   Dashboard,
   Evidence,
   EvidenceDraft,
   EvidenceFilters,
   EvidenceReviewRequest,
+  ImportProposal,
   ProjectCard,
   ProjectChanges,
+  ProjectDocument,
+  ProjectDocumentUpload,
   ProjectDraft,
   ProjectOverview,
   ProjectSummary,
@@ -67,6 +71,32 @@ export class HttpDataSource implements DataSource {
     const project = await this.request<ProjectSummary>(
       `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}`,
       { method: "PATCH", json: changes },
+    );
+
+    notifyDataChanged();
+
+    return project;
+  }
+
+  async uploadProjectDocuments(projectId: string, uploads: ProjectDocumentUpload[]): Promise<ProjectDocument[]> {
+    const body = new FormData();
+
+    for (const upload of uploads) {
+      body.append("files", upload.file, upload.file.name);
+      body.append("docTypes", upload.docType ?? "");
+    }
+
+    return this.request(`${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/imports`, { method: "POST", body });
+  }
+
+  getImportProposal(projectId: string): Promise<ImportProposal> {
+    return this.request(`${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/imports/proposal`);
+  }
+
+  async applyImport(projectId: string, request: ApplyImportRequest): Promise<ProjectSummary> {
+    const project = await this.request<ProjectSummary>(
+      `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/imports/apply`,
+      { method: "POST", json: request },
     );
 
     notifyDataChanged();

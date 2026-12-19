@@ -1,11 +1,15 @@
 import type {
+  ApplyImportRequest,
   Dashboard,
   Evidence,
   EvidenceDraft,
   EvidenceFilters,
   EvidenceReviewRequest,
+  ImportProposal,
   ProjectCard,
   ProjectChanges,
+  ProjectDocument,
+  ProjectDocumentUpload,
   ProjectDraft,
   ProjectOverview,
   ProjectSummary,
@@ -23,4 +27,8 @@ export interface DataSource {
   getReport: () => Promise<Report>;
   createEvidence: (draft: EvidenceDraft) => Promise<Evidence>;
   reviewEvidence: (request: EvidenceReviewRequest) => Promise<Evidence>;
+  /** Carga de documentos de un proyecto en borrador (no tiene que ser el elegido). */
+  uploadProjectDocuments: (projectId: string, uploads: ProjectDocumentUpload[]) => Promise<ProjectDocument[]>;
+  getImportProposal: (projectId: string) => Promise<ImportProposal>;
+  applyImport: (projectId: string, request: ApplyImportRequest) => Promise<ProjectSummary>;
 }
