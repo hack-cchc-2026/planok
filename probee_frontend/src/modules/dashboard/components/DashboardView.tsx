@@ -1,8 +1,9 @@
 "use client";
 
+import { FolderOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { ErrorState, PageHeader, PageSkeleton } from "@/shared/ui";
+import { EmptyState, ErrorState, PageHeader, PageSkeleton } from "@/shared/ui";
 
 import { useDashboardData } from "../hooks";
 import { buildFindings, calculateZoneProgress, filterLateWorkItems } from "../lib";
@@ -13,7 +14,7 @@ import { SummaryCard } from "./SummaryCard";
 import { ZoneProgressCard } from "./ZoneProgressCard";
 
 export function DashboardView() {
-  const { data, error, isLoading, reload } = useDashboardData();
+  const { data, error, errorStatus, isLoading, reload } = useDashboardData();
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
 
   const zoneProgress = useMemo(() => {
@@ -37,6 +38,16 @@ export function DashboardView() {
 
   if (isLoading)
     return <PageSkeleton />;
+
+  if (errorStatus === 404) {
+    return (
+      <EmptyState
+        icon={FolderOpen}
+        title="Todavía no hay un proyecto"
+        message="Cuando tu organización cargue su proyecto, el avance aparecerá aquí."
+      />
+    );
+  }
 
   if (error)
     return <ErrorState message={error} onRetry={reload} />;

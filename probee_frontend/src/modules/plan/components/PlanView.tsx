@@ -21,7 +21,7 @@ import { PlanToolbar } from "./plan-toolbar/PlanToolbar";
 import { WorkItemDetailModal } from "./work-item-detail";
 
 export function PlanView() {
-  const { data, error, isLoading, reload } = usePlanData();
+  const { data, error, errorStatus, isLoading, reload } = usePlanData();
   const controls = usePlanControls();
   const [selectedWorkItemId, setSelectedWorkItemId] = useState<string | null>(null);
   const requestedWorkItemId = useSearchParams().get("workItem");
@@ -81,7 +81,7 @@ export function PlanView() {
   if (isLoading)
     return <PageSkeleton />;
 
-  if (error)
+  if (error && errorStatus !== 404)
     return <ErrorState message={error} onRetry={reload} />;
 
   if (!data || !tree || data.overview.zones.length === 0) {
