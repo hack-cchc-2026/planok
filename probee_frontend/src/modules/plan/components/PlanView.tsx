@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { SecondarySidebarPortal } from "@/shared/lib/layout";
-import { formatProjectName, useProjectSelectionContext } from "@/shared/lib/project-selection";
+import { useProjectSelectionContext } from "@/shared/lib/project-selection";
 import { filterWorkItems, sortWorkItems } from "@/shared/lib/work-item-filters";
 import { EmptyState, ErrorState, Modal, PageSkeleton } from "@/shared/ui";
 
@@ -71,7 +71,7 @@ export function PlanView() {
 
   const projectNodes = useMemo(
     () => (projectSelection
-      ? buildProjectForest(projectSelection.projects, selectedProjectId, tree, formatProjectName)
+      ? buildProjectForest(projectSelection.projects, selectedProjectId, tree)
       : tree ? [tree] : []),
     [projectSelection, selectedProjectId, tree],
   );

@@ -65,17 +65,24 @@ export function PlanTreeRow({
         >
           <TreeBadge label={node.badge} color={node.badgeColor} />
 
-          <span
-            className={cn(
-              "truncate text-sm",
-              isSelected
-                ? "font-semibold text-accent"
-                : isAncestor
+          <span className="flex min-w-0 flex-col">
+            <span
+              className={cn(
+                "truncate text-sm",
+                isSelected
                   ? "font-semibold text-accent"
-                  : "font-medium text-content-strong",
+                  : isAncestor
+                    ? "font-semibold text-accent"
+                    : "font-medium text-content-strong",
+              )}
+            >
+              {node.label}
+            </span>
+            {node.subtitle && (
+              <span className="truncate text-[0.6875rem] leading-tight text-content-muted">
+                {node.subtitle}
+              </span>
             )}
-          >
-            {node.label}
           </span>
         </button>
 

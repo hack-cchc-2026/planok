@@ -1,4 +1,4 @@
-import type { ProjectSummary, WorkItem, WorkItemStatus, Zone } from "@/types";
+import type { ProjectStatus, ProjectSummary, WorkItem, WorkItemStatus, Zone } from "@/types";
 
 import { calculateZoneTone } from "./calculate-zone-tone";
 import { ZONE_TONE_COLORS } from "./zone-tone";
@@ -20,6 +20,8 @@ export interface PlanTreeNode {
   zoneId: string | null;
   /** Solo en los nodos de proyecto. */
   projectId?: string;
+  /** Línea pequeña bajo el nombre; en los proyectos, "Proyecto · Activo". */
+  subtitle?: string;
   children: PlanTreeNode[];
 }
 
@@ -76,6 +78,16 @@ export function buildPlanTree(
   };
 }
 
+const PROJECT_STATUS_NAMES: Record<ProjectStatus, string> = {
+  borrador: "Borrador",
+  activo: "Activo",
+  archivado: "Archivado",
+};
+
+export function buildProjectSubtitle(status: ProjectStatus): string {
+  return `Proyecto · ${PROJECT_STATUS_NAMES[status]}`;
+}
+
 /**
  * Un nodo por proyecto de la organización, en el orden en que llegan. El elegido lleva su árbol
  * (planta general y recintos); los demás solo se nombran y al tocarlos se eligen.
@@ -84,10 +96,10 @@ export function buildProjectForest(
   projects: readonly ProjectSummary[],
   selectedProjectId: string | null,
   selectedTree: PlanTreeNode | null,
-  formatName: (project: ProjectSummary) => string = (project) => project.name,
 ): PlanTreeNode[] {
   return projects.map((project) => {
-    const label = formatName(project);
+    const label = project.name;
+    const subtitle = buildProjectSubtitle(project.status);
 
     if (project.id === selectedProjectId) {
       return {
@@ -100,6 +112,7 @@ export function buildProjectForest(
           children: [],
         }),
         label,
+        subtitle,
         badge: firstLetter(project.name),
         projectId: project.id,
       };
@@ -109,6 +122,7 @@ export function buildProjectForest(
       id: `project:${project.id}`,
       kind: "project",
       label,
+      subtitle,
       badge: firstLetter(project.name),
       badgeColor: OTHER_PROJECT_BADGE_COLOR,
       count: null,

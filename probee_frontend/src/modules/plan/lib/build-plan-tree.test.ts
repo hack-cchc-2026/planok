@@ -73,10 +73,13 @@ describe("buildProjectForest", () => {
     expect(forest[1]?.count).toBeNull();
   });
 
-  it("names the projects with the given formatter", () => {
-    const forest = buildProjectForest(projects, "north", null, (project) => `${project.name}!`);
+  it("names each project and tells its status under the name", () => {
+    const forest = buildProjectForest(projects, "north", null);
 
-    expect(forest.map((node) => node.label)).toEqual(["Auditorio!", "Teatro Norte!"]);
+    expect(forest.map((node) => [node.label, node.subtitle])).toEqual([
+      ["Auditorio", "Proyecto · Activo"],
+      ["Teatro Norte", "Proyecto · Borrador"],
+    ]);
     expect(forest[1]).toMatchObject({ id: SELECTED_PROJECT_NODE_ID, count: 0, children: [] });
   });
 });

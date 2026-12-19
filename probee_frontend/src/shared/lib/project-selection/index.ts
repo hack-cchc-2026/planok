@@ -5,4 +5,4 @@ export {
 } from "./project-selection-context";
 export { resolveSelectedProjectId } from "./resolve-selected-project-id";
 export { useProjectSelection, type ProjectSelection } from "./use-project-selection";
-export { formatProjectName } from "./format-project-name";
+export { PROJECT_STATUS_LABELS, PROJECT_STATUS_TONES } from "./project-status";
