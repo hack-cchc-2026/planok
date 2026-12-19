@@ -8,8 +8,8 @@ const ZONES: Zone[] = [
 ];
 
 const WORK_ITEMS: WorkItem[] = [
-  { id: "P04", zoneId: "z-stalls", name: "Luminarias", weightPct: 7, plannedDate: "2026-12-16", criteria: [] },
-  { id: "P05", zoneId: "z-stalls", name: "Alfombra", weightPct: 9, plannedDate: "2026-12-14", criteria: [] },
+  { id: "P04", zoneId: "z-stalls", name: "Luminarias", weightBp: 700, plannedDate: "2026-12-16", criteria: [] },
+  { id: "P05", zoneId: "z-stalls", name: "Alfombra", weightBp: 900, plannedDate: "2026-12-14", criteria: [] },
 ];
 
 describe("buildPlanTree", () => {

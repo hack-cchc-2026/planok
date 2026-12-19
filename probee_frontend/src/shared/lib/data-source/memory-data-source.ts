@@ -3,6 +3,7 @@ import type {
   Evidence,
   EvidenceFilters,
   ProjectOverview,
+  ProjectSummary,
   Report,
 } from "@/types";
 
@@ -13,7 +14,14 @@ import evidencesFixture from "./fixtures/evidences.json";
 import projectOverviewFixture from "./fixtures/project-overview.json";
 import reportFixture from "./fixtures/report.json";
 
+/** Datos de ejemplo de un solo proyecto (el auditorio). */
 export class MemoryDataSource implements DataSource {
+  async listProjects(): Promise<ProjectSummary[]> {
+    const { id, name, status, cutoffDate } = (projectOverviewFixture as ProjectOverview).project;
+
+    return [{ id, name, status, cutoffDate }];
+  }
+
   async getProjectOverview(): Promise<ProjectOverview> {
     return projectOverviewFixture as ProjectOverview;
   }

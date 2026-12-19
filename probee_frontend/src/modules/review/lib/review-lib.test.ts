@@ -33,7 +33,7 @@ function buildWorkItem(overrides: Partial<WorkItem>): WorkItem {
     id: "P01",
     zoneId: "Z1",
     name: "Instalación eléctrica",
-    weightPct: 5,
+    weightBp: 500,
     plannedDate: "2026-12-20",
     criteria: [],
     ...overrides,

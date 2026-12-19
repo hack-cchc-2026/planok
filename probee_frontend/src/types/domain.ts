@@ -51,6 +51,8 @@ export interface Session {
   accessToken: string;
   expiresAt: number;
   user: SessionUser;
+  /** Proyecto elegido en el selector del topbar. */
+  projectId?: string | null;
 }
 
 export interface Geofence {
@@ -59,10 +61,16 @@ export interface Geofence {
   radiusM: number;
 }
 
-export interface Project {
+export type ProjectStatus = "borrador" | "activo" | "archivado";
+
+export interface ProjectSummary {
   id: string;
   name: string;
-  simulatedToday: string;
+  status: ProjectStatus;
+  cutoffDate: string | null;
+}
+
+export interface Project extends ProjectSummary {
   geofence: Geofence;
 }
 
@@ -83,13 +91,16 @@ export interface WorkItem {
   id: string;
   zoneId: string;
   name: string;
-  weightPct: number;
+  /** Peso en centésimas de punto: 10.000 es el 100% de la obra. */
+  weightBp: number;
   plannedDate: string;
   criteria: string[];
 }
 
 export interface ProjectOverview {
   project: Project;
+  /** Fecha de trabajo: la fecha de corte o, sin ella, hoy en Chile. */
+  today: string;
   zones: Zone[];
   workItems: WorkItem[];
 }
@@ -199,7 +210,7 @@ export interface BackingEvidence {
 
 export interface Report {
   projectName: string;
-  simulatedToday: string;
+  today: string;
   generatedBy: string;
   plannedProgress: number;
   actualProgress: number;

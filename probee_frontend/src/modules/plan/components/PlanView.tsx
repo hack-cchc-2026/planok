@@ -141,7 +141,7 @@ export function PlanView() {
                 zones={overview.zones}
                 latestEvidences={latestEvidences}
                 visibleStatus={controls.status}
-                simulatedToday={overview.project.simulatedToday}
+                today={overview.today}
                 onOpen={setSelectedWorkItemId}
               />
             )
@@ -178,7 +178,7 @@ export function PlanView() {
         zone={overview.zones.find((zone) => zone.id === selectedWorkItem?.zoneId)}
         evidences={data.evidences.filter((evidence) => evidence.workItemId === selectedWorkItemId)}
         geofence={overview.project.geofence}
-        simulatedToday={overview.project.simulatedToday}
+        today={overview.today}
         onClose={() => setSelectedWorkItemId(null)}
       />
     </>

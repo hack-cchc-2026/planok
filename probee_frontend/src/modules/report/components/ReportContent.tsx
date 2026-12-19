@@ -46,11 +46,11 @@ export function ReportContent() {
       <ReportPage label="Página 1: resumen">
         <ReportHeader
           projectName={report.projectName}
-          simulatedToday={report.simulatedToday}
+          today={report.today}
           generatedBy={report.generatedBy}
         />
         <ReportSummary report={report} />
-        <ReportCurve curve={report.curve} today={report.simulatedToday} />
+        <ReportCurve curve={report.curve} today={report.today} />
         <ReportZones zones={report.zones} />
         <ReportStatusCounts statusCounts={report.statusCounts} />
       </ReportPage>
@@ -58,7 +58,7 @@ export function ReportContent() {
         <ReportLateItems lateWorkItems={report.lateWorkItems} statusNotes={report.statusNotes} zones={report.zones} />
         <ReportFindings findings={report.findings} />
         <ReportBackingEvidence backingEvidences={report.backingEvidences} />
-        <ReportFooterNote simulatedToday={report.simulatedToday} />
+        <ReportFooterNote today={report.today} />
       </ReportPage>
     </div>
   );

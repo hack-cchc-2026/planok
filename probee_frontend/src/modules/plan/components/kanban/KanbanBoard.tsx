@@ -10,7 +10,7 @@ interface KanbanBoardProps {
   zones: Zone[];
   latestEvidences: Record<string, Evidence>;
   visibleStatus: WorkItemStatus | null;
-  simulatedToday: string;
+  today: string;
   onOpen: (workItemId: string) => void;
 }
 
@@ -21,7 +21,7 @@ export function KanbanBoard({
   zones,
   latestEvidences,
   visibleStatus,
-  simulatedToday,
+  today,
   onOpen,
 }: KanbanBoardProps) {
   const zoneNames = new Map(zones.map((zone) => [zone.id, zone.name]));
@@ -37,7 +37,7 @@ export function KanbanBoard({
           statusNotes={statusNotes}
           zoneNames={zoneNames}
           latestEvidences={latestEvidences}
-          simulatedToday={simulatedToday}
+          today={today}
           onOpen={onOpen}
         />
       ))}

@@ -5,6 +5,7 @@ import type {
   EvidenceFilters,
   EvidenceReviewRequest,
   ProjectOverview,
+  ProjectSummary,
   Report,
 } from "@/types";
 
@@ -12,27 +13,47 @@ import { requestJson, type RequestOptions } from "../api";
 import { buildEvidenceFormData } from "./build-evidence-form-data";
 import { notifyDataChanged } from "./data-change-event";
 import type { DataSource } from "./data-source";
+import { NO_PROJECT_SELECTED_MESSAGE } from "./project-messages";
 
 const API_BASE_PATH = "/api";
 
 export class HttpDataSource implements DataSource {
   private readonly getToken: () => string | null;
   private readonly onUnauthorized: () => void;
+  private readonly getProjectId: () => string | null;
 
-  constructor(getToken: () => string | null, onUnauthorized: () => void) {
+  constructor(
+    getToken: () => string | null,
+    onUnauthorized: () => void,
+    getProjectId: () => string | null = () => null,
+  ) {
     this.getToken = getToken;
     this.onUnauthorized = onUnauthorized;
+    this.getProjectId = getProjectId;
   }
 
   private request<T>(path: string, options: Omit<RequestOptions, "token" | "onUnauthorized"> = {}): Promise<T> {
     return requestJson<T>(path, { ...options, token: this.getToken(), onUnauthorized: this.onUnauthorized });
   }
 
-  getProjectOverview(): Promise<ProjectOverview> {
-    return this.request(`${API_BASE_PATH}/projects/current`);
+  private projectPath(suffix = ""): string {
+    const projectId = this.getProjectId();
+
+    if (!projectId)
+      throw new Error(NO_PROJECT_SELECTED_MESSAGE);
+
+    return `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}${suffix}`;
   }
 
-  listEvidences(filters: EvidenceFilters = {}): Promise<Evidence[]> {
+  listProjects(): Promise<ProjectSummary[]> {
+    return this.request(`${API_BASE_PATH}/projects`);
+  }
+
+  async getProjectOverview(): Promise<ProjectOverview> {
+    return this.request(this.projectPath());
+  }
+
+  async listEvidences(filters: EvidenceFilters = {}): Promise<Evidence[]> {
     const searchParams = new URLSearchParams();
 
     if (filters.status)
@@ -42,23 +63,21 @@ export class HttpDataSource implements DataSource {
       searchParams.set("workItemId", filters.workItemId);
 
     const queryString = searchParams.toString();
-    const path = queryString
-      ? `${API_BASE_PATH}/evidences?${queryString}`
-      : `${API_BASE_PATH}/evidences`;
+    const path = this.projectPath("/evidences");
 
-    return this.request(path);
+    return this.request(queryString ? `${path}?${queryString}` : path);
   }
 
-  getDashboard(): Promise<Dashboard> {
-    return this.request(`${API_BASE_PATH}/dashboard`);
+  async getDashboard(): Promise<Dashboard> {
+    return this.request(this.projectPath("/dashboard"));
   }
 
-  getReport(): Promise<Report> {
-    return this.request(`${API_BASE_PATH}/report`);
+  async getReport(): Promise<Report> {
+    return this.request(this.projectPath("/report"));
   }
 
   async createEvidence(draft: EvidenceDraft): Promise<Evidence> {
-    const evidence = await this.request<Evidence>(`${API_BASE_PATH}/evidences`, {
+    const evidence = await this.request<Evidence>(this.projectPath("/evidences"), {
       method: "POST",
       body: buildEvidenceFormData(draft),
     });
@@ -70,7 +89,7 @@ export class HttpDataSource implements DataSource {
 
   async reviewEvidence(request: EvidenceReviewRequest): Promise<Evidence> {
     const evidence = await this.request<Evidence>(
-      `${API_BASE_PATH}/evidences/${encodeURIComponent(request.evidenceId)}`,
+      this.projectPath(`/evidences/${encodeURIComponent(request.evidenceId)}`),
       {
         method: "PATCH",
         json: { status: request.status, rejectionReason: request.rejectionReason },

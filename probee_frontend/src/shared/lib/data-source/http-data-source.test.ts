@@ -3,8 +3,10 @@ import { DATA_CHANGED_EVENT } from "./data-change-event";
 import { HttpDataSource } from "./http-data-source";
 import { MemoryDataSource } from "./memory-data-source";
 import { MEMORY_REVIEW_EVIDENCE_MESSAGE } from "./memory-messages";
+import { NO_PROJECT_SELECTED_MESSAGE } from "./project-messages";
 
 const TOKEN = "token-revisor";
+const PROJECT_ID = "auditorium";
 const onUnauthorized = () => {};
 
 describe("HttpDataSource.reviewEvidence", () => {
@@ -18,13 +20,13 @@ describe("HttpDataSource.reviewEvidence", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const dataSource = new HttpDataSource(() => TOKEN, onUnauthorized);
+    const dataSource = new HttpDataSource(() => TOKEN, onUnauthorized, () => PROJECT_ID);
     const evidence = await dataSource.reviewEvidence({ evidenceId: "E5", status: "verificada" });
 
     const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = init.headers as Record<string, string>;
 
-    expect(path).toBe("/api/evidences/E5");
+    expect(path).toBe("/api/projects/auditorium/evidences/E5");
     expect(init.method).toBe("PATCH");
     expect(headers.Authorization).toBe("Bearer token-revisor");
     expect(headers["content-type"]).toBe("application/json");
@@ -36,7 +38,7 @@ describe("HttpDataSource.reviewEvidence", () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await new HttpDataSource(() => TOKEN, onUnauthorized).reviewEvidence({
+    await new HttpDataSource(() => TOKEN, onUnauthorized, () => PROJECT_ID).reviewEvidence({
       evidenceId: "E5",
       status: "rechazada",
       rejectionReason: "Foto borrosa",
@@ -59,7 +61,7 @@ describe("HttpDataSource.reviewEvidence", () => {
         .mockResolvedValueOnce(new Response(JSON.stringify({ error: "Motivo obligatorio" }), { status: 400 }))
         .mockResolvedValueOnce(new Response("{}", { status: 200 })),
     );
-    const dataSource = new HttpDataSource(() => TOKEN, onUnauthorized);
+    const dataSource = new HttpDataSource(() => TOKEN, onUnauthorized, () => PROJECT_ID);
 
     await expect(
       dataSource.reviewEvidence({ evidenceId: "E5", status: "rechazada" }),
@@ -71,6 +73,47 @@ describe("HttpDataSource.reviewEvidence", () => {
     expect(listener).toHaveBeenCalledTimes(1);
 
     window.removeEventListener(DATA_CHANGED_EVENT, listener);
+  });
+});
+
+describe("HttpDataSource projects", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("lists the projects of the organization without a selected project", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify([{ id: "auditorium", name: "Auditorio", status: "activo", cutoffDate: null }]), {
+        status: 200,
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const projects = await new HttpDataSource(() => TOKEN, onUnauthorized, () => null).listProjects();
+
+    const [path] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(path).toBe("/api/projects");
+    expect(projects.map((project) => project.id)).toEqual(["auditorium"]);
+  });
+
+  it("reads the overview of the selected project", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new HttpDataSource(() => TOKEN, onUnauthorized, () => "teatro norte").getProjectOverview();
+
+    const [path] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(path).toBe("/api/projects/teatro%20norte");
+  });
+
+  it("asks to choose a project before reading project data", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      new HttpDataSource(() => TOKEN, onUnauthorized, () => null).getDashboard(),
+    ).rejects.toThrow(NO_PROJECT_SELECTED_MESSAGE);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
@@ -95,11 +138,11 @@ describe("HttpDataSource.getReport", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const report = await new HttpDataSource(() => TOKEN, onUnauthorized).getReport();
+    const report = await new HttpDataSource(() => TOKEN, onUnauthorized, () => PROJECT_ID).getReport();
 
     const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = init.headers as Record<string, string>;
-    expect(path).toBe("/api/report");
+    expect(path).toBe("/api/projects/auditorium/report");
     expect(init.method ?? "GET").toBe("GET");
     expect(headers.Authorization).toBe("Bearer token-revisor");
     expect(report.projectName).toBe("Auditorio");

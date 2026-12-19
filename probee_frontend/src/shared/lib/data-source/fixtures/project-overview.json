@@ -2,13 +2,15 @@
   "project": {
     "id": "auditorium",
     "name": "Auditorio (obra simulada)",
-    "simulatedToday": "2026-12-18",
+    "status": "activo",
+    "cutoffDate": "2026-12-18",
     "geofence": {
       "lat": -33.407028,
       "lon": -70.560556,
       "radiusM": 150.0
     }
   },
+  "today": "2026-12-18",
   "zones": [
     {
       "id": "z-access",
@@ -66,7 +68,7 @@
       "id": "P01",
       "zoneId": "z-access",
       "name": "Puertas de acceso principales",
-      "weightPct": 8,
+      "weightBp": 800,
       "plannedDate": "2026-12-10",
       "criteria": [
         "Alineadas",
@@ -78,7 +80,7 @@
       "id": "P02",
       "zoneId": "z-access",
       "name": "Se\u00f1al\u00e9tica de ingreso",
-      "weightPct": 3,
+      "weightBp": 300,
       "plannedDate": "2026-12-18",
       "criteria": [
         "Visible desde la entrada",
@@ -89,7 +91,7 @@
       "id": "P03",
       "zoneId": "z-stalls",
       "name": "Butacas de las filas A a F",
-      "weightPct": 12,
+      "weightBp": 1200,
       "plannedDate": "2026-12-15",
       "criteria": [
         "Fijas al piso",
@@ -101,7 +103,7 @@
       "id": "P04",
       "zoneId": "z-stalls",
       "name": "Luminarias de platea",
-      "weightPct": 7,
+      "weightBp": 700,
       "plannedDate": "2026-12-16",
       "criteria": [
         "Fijas al cielo",
@@ -112,7 +114,7 @@
       "id": "P05",
       "zoneId": "z-stalls",
       "name": "Alfombra o piso",
-      "weightPct": 9,
+      "weightBp": 900,
       "plannedDate": "2026-12-14",
       "criteria": [
         "Sin ondulaciones",
@@ -123,7 +125,7 @@
       "id": "P06",
       "zoneId": "z-stalls",
       "name": "Difusores de climatizaci\u00f3n",
-      "weightPct": 6,
+      "weightBp": 600,
       "plannedDate": "2026-12-17",
       "criteria": [
         "Fijos",
@@ -134,7 +136,7 @@
       "id": "P07",
       "zoneId": "z-stage",
       "name": "Pantalla o proyector",
-      "weightPct": 8,
+      "weightBp": 800,
       "plannedDate": "2026-12-19",
       "criteria": [
         "Instalada firme",
@@ -145,7 +147,7 @@
       "id": "P08",
       "zoneId": "z-stage",
       "name": "Parlantes",
-      "weightPct": 7,
+      "weightBp": 700,
       "plannedDate": "2026-12-19",
       "criteria": [
         "Fijos",
@@ -156,7 +158,7 @@
       "id": "P09",
       "zoneId": "z-stage",
       "name": "Cortinas o tel\u00f3n",
-      "weightPct": 5,
+      "weightBp": 500,
       "plannedDate": "2026-12-21",
       "criteria": [
         "Corre sin trabarse",
@@ -167,7 +169,7 @@
       "id": "P10",
       "zoneId": "z-stage",
       "name": "Luminarias de escenario",
-      "weightPct": 6,
+      "weightBp": 600,
       "plannedDate": "2026-12-21",
       "criteria": [
         "Fijas",
@@ -178,7 +180,7 @@
       "id": "P11",
       "zoneId": "z-stage",
       "name": "Tomacorrientes",
-      "weightPct": 4,
+      "weightBp": 400,
       "plannedDate": "2026-12-17",
       "criteria": [
         "Con tapa",
@@ -189,7 +191,7 @@
       "id": "P12",
       "zoneId": "z-booth",
       "name": "Puerta y mesa de control",
-      "weightPct": 6,
+      "weightBp": 600,
       "plannedDate": "2026-12-22",
       "criteria": [
         "Puerta cierra con llave",
@@ -200,7 +202,7 @@
       "id": "P13",
       "zoneId": "z-exits",
       "name": "Puertas de emergencia",
-      "weightPct": 10,
+      "weightBp": 1000,
       "plannedDate": "2026-12-11",
       "criteria": [
         "Barra antip\u00e1nico",
@@ -212,7 +214,7 @@
       "id": "P14",
       "zoneId": "z-exits",
       "name": "Se\u00f1al\u00e9tica de evacuaci\u00f3n",
-      "weightPct": 5,
+      "weightBp": 500,
       "plannedDate": "2026-12-23",
       "criteria": [
         "Visible desde la platea",
@@ -223,7 +225,7 @@
       "id": "P15",
       "zoneId": "z-exits",
       "name": "Extintores",
-      "weightPct": 4,
+      "weightBp": 400,
       "plannedDate": "2026-12-23",
       "criteria": [
         "A la altura correcta",

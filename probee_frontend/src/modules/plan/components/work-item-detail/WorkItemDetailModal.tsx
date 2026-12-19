@@ -4,7 +4,7 @@ import { Camera, CalendarDays, ClipboardList, MapPinned, Weight } from "lucide-r
 import Link from "next/link";
 import { useRef } from "react";
 
-import { formatShortDate } from "@/shared/lib/format";
+import { formatShortDate, formatWeight } from "@/shared/lib/format";
 import { hasPermission } from "@/shared/lib/permissions";
 import { useSession } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
@@ -23,7 +23,7 @@ interface WorkItemDetailContentProps {
   zone: Zone | undefined;
   evidences: Evidence[];
   geofence: Geofence;
-  simulatedToday: string;
+  today: string;
   onClose: () => void;
 }
 
@@ -39,12 +39,12 @@ function WorkItemDetailContent({
   zone,
   evidences,
   geofence,
-  simulatedToday,
+  today,
   onClose,
 }: WorkItemDetailContentProps) {
   const { user } = useSession();
 
-  const due = describeDueDate(workItem.plannedDate, simulatedToday);
+  const due = describeDueDate(workItem.plannedDate, today);
   const isOverdue = due.isOverdue && status !== "cumplida";
   const sortedEvidences = [...evidences].sort((first, second) =>
     second.registeredAt.localeCompare(first.registeredAt),
@@ -92,7 +92,7 @@ function WorkItemDetailContent({
               <Weight className="h-4 w-4" aria-hidden />
               Peso en el avance
             </dt>
-            <dd className="tabular text-sm font-semibold text-content-strong">{`${workItem.weightPct} %`}</dd>
+            <dd className="tabular text-sm font-semibold text-content-strong">{formatWeight(workItem.weightBp)}</dd>
           </div>
 
           <div className="flex flex-col gap-1 rounded-xl bg-canvas p-3">
