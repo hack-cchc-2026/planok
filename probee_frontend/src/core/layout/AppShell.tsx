@@ -64,7 +64,7 @@ export function AppShell({ children }: AppShellProps) {
   const pendingReviewCount = data?.evidences.filter((evidence) => evidence.status === "pendiente").length ?? 0;
 
   return (
-    <div className="fixed inset-0 flex overflow-hidden bg-canvas bg-workspace-canvas text-content">
+    <div className="fixed inset-0 flex overflow-hidden bg-canvas bg-workspace-canvas text-content print:static print:block print:overflow-visible print:bg-white">
       <NavigationProgress />
 
       <Sidebar
@@ -77,7 +77,7 @@ export function AppShell({ children }: AppShellProps) {
         onSearchClick={() => setIsPaletteOpen(true)}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:block print:overflow-visible">
         <Topbar
           crumbs={crumbs}
           alerts={alerts}
@@ -87,10 +87,10 @@ export function AppShell({ children }: AppShellProps) {
           onSearchClick={() => setIsPaletteOpen(true)}
         />
 
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 print:block">
           <SecondarySidebarSlot />
 
-          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden pb-[calc(5rem+env(safe-area-inset-bottom))] print:block print:overflow-visible print:pb-0 md:pb-0">
             {children}
           </main>
         </div>
