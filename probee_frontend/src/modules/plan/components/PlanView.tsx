@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { SecondarySidebarPortal } from "@/shared/lib/layout";
 import { filterWorkItems, sortWorkItems } from "@/shared/lib/work-item-filters";
-import { EmptyState, ErrorState, PageSkeleton } from "@/shared/ui";
+import { EmptyState, ErrorState, Modal, PageSkeleton } from "@/shared/ui";
 
 import { usePlanControls, usePlanData } from "../hooks";
 import {
@@ -23,6 +23,7 @@ export function PlanView() {
   const { data, error, isLoading, reload } = usePlanData();
   const controls = usePlanControls();
   const [selectedWorkItemId, setSelectedWorkItemId] = useState<string | null>(null);
+  const [isTreeOpen, setIsTreeOpen] = useState(false);
   const requestedWorkItemId = useSearchParams().get("workItem");
   const { setView } = controls;
 
@@ -128,6 +129,7 @@ export function PlanView() {
           onSortChange={controls.setSort}
           onViewChange={controls.setView}
           onShowSidebar={() => controls.setIsSidebarHidden(false)}
+          onOpenTree={() => setIsTreeOpen(true)}
         />
 
         {controls.view === "kanban"
@@ -155,6 +157,18 @@ export function PlanView() {
             )}
       </div>
 
+      <Modal isOpen={isTreeOpen} title="Planos" onClose={() => setIsTreeOpen(false)}>
+        <PlanSidebar
+          isEmbedded
+          tree={tree}
+          selectedZoneId={controls.zoneId}
+          onSelectZone={(zoneId) => {
+            controls.setZoneId(zoneId);
+            setIsTreeOpen(false);
+          }}
+          onCollapse={() => setIsTreeOpen(false)}
+        />
+      </Modal>
       <WorkItemDetailModal
         workItem={selectedWorkItem}
         status={selectedWorkItem ? dashboard.statuses[selectedWorkItem.id] ?? "pendiente" : "pendiente"}

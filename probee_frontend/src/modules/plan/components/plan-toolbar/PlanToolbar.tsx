@@ -24,6 +24,7 @@ interface PlanToolbarProps {
   onSortChange: (sort: WorkItemSort) => void;
   onViewChange: (view: PlanViewMode) => void;
   onShowSidebar: () => void;
+  onOpenTree: () => void;
 }
 
 export function PlanToolbar({
@@ -40,10 +41,19 @@ export function PlanToolbar({
   onSortChange,
   onViewChange,
   onShowSidebar,
+  onOpenTree,
 }: PlanToolbarProps) {
   return (
     <header className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpenTree}
+          aria-label="Abrir el panel de planos"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line/15 bg-elevated text-content-muted shadow-sm outline-none transition-colors duration-150 hover:border-line/25 hover:text-content-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:hidden"
+        >
+          <SidebarToggleIcon className="h-[18px] w-[18px]" />
+        </button>
         {isSidebarHidden && (
           <button
             type="button"
