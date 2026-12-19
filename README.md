@@ -1,50 +1,320 @@
-# PlanOK
+<div align="center">
 
-Repositorio del equipo **PlanOK** en el Hack 2026 CChC (18 al 20 de diciembre de 2026).
+# Probee
 
-**Track:** Agentes para la obra
+**Verifica el avance de una obra con fotos geolocalizadas. Las reglas son código, la decisión es de una persona.**
 
-## Probee
+[![Hack CChC 2026](https://img.shields.io/badge/Hack%20CChC-2026-0B2545)](#)
+[![Track](https://img.shields.io/badge/track-Agentes%20para%20la%20obra-2563EB)](#)
+[![Backend](https://img.shields.io/badge/backend-FastAPI%20%C2%B7%20PostgreSQL-009688)](probee_backend)
+[![Frontend](https://img.shields.io/badge/frontend-Next.js%2015%20%C2%B7%20React%2019-000000)](probee_frontend)
+[![Estado](https://img.shields.io/badge/estado-MVP%20en%20desarrollo-F59E0B)](#estado-y-hoja-de-ruta)
 
-Verifica el avance de una obra con fotos geolocalizadas, mide la desviación contra la planificación y deja la decisión final en una persona. Las reglas y los cálculos son código determinista: ningún modelo decide un resultado. El caso de prueba es un auditorio tratado como obra en construcción.
+Equipo **PlanOK** · Hack 2026 CChC · 18 al 20 de diciembre de 2026
 
-La especificación y las decisiones acordadas están en [`docs/probee-mvp.md`](docs/probee-mvp.md).
+**[Ver demo en vivo](https://formula-acrobat-compounds-financial.trycloudflare.com/plan)**
+
+[El problema](#el-problema) · [La solución](#la-solución) · [Cómo funciona](#cómo-funciona) · [Arquitectura](#arquitectura) · [Empezar](#empezar-en-local) · [Hoja de ruta](#estado-y-hoja-de-ruta)
+
+</div>
+
+---
+
+## El problema
+
+Medir el avance real de una obra depende hoy de informes manuales, fotos sueltas sin contexto y planillas que nadie puede contrastar. Eso deja tres huecos:
+
+- **No hay evidencia confiable.** Una foto sin hora ni ubicación no prueba nada, y la misma foto puede reutilizarse en otra partida.
+- **La desviación se descubre tarde.** Cuando el atraso aparece en el informe mensual, ya costó plazo y dinero.
+- **La decisión se diluye.** Si un sistema opaco "aprueba" el avance, nadie responde por el resultado.
+
+## La solución
+
+Probee convierte cada foto tomada en terreno en una **evidencia verificable** y mide, partida por partida, cuánto se desvía la obra de su planificación.
+
+| Principio | Qué significa en el producto |
+|---|---|
+| **Determinista** | Estados, avance, desviación y banderas son funciones puras y probadas. Ningún modelo decide un resultado. |
+| **Evidencia a la vista** | Cada resultado muestra su foto, hora, ubicación y auditor. |
+| **Una persona decide** | El sistema solo señala. Un revisor confirma o rechaza cada evidencia dudosa, y el rechazo exige un motivo. |
+| **Simple para terreno** | Español claro, sin jerga ni siglas, una acción principal por pantalla, desde 360 px y con luz solar. |
+
+**Caso de prueba:** un auditorio tratado como obra en construcción, con 5 recintos y 15 partidas, y errores sembrados a propósito para demostrar cada control.
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    A[Auditor<br/>toma 1 a 3 fotos] --> B[Servidor<br/>recalcula huella y banderas]
+    B --> C{¿Hay banderas?}
+    C -- No --> D[Evidencia pendiente]
+    C -- Sí --> D2[Evidencia pendiente<br/>destacada]
+    D --> E[Revisor<br/>confirma o rechaza]
+    D2 --> E
+    E -- Confirma --> F[Partida cambia de estado]
+    E -- Rechaza con motivo --> G[No cuenta como vigente]
+    F --> H[Panel e informe<br/>para el mandante]
+```
+
+### Roles
+
+Sin login en el MVP: la persona elige su rol y nombre al abrir, y el backend hace cumplir los permisos.
+
+| Rol | Puede | Pantallas |
+|---|---|---|
+| **Auditor** | Registrar evidencias en terreno | Plano, Auditar, Panel |
+| **Revisor** | Confirmar o rechazar evidencias | Revisión, Panel, Plano |
+| **Mandante** | Consultar el avance (solo lectura) | Panel, Plano, Informe |
+
+### Controles automáticos
+
+El servidor calcula las banderas al guardar y no confía en lo que envía el cliente. Una bandera **no bloquea** el guardado: deja la evidencia pendiente y la destaca en Revisión.
+
+| Bandera | Se activa cuando |
+|---|---|
+| `foto_repetida` | Otra evidencia tiene la misma huella SHA-256 o una huella perceptual (dHash) casi idéntica. Se marca la posterior. |
+| `fuera_de_zona` | La distancia (Haversine) al centro de la obra supera el radio de la geocerca, 150 m por defecto. |
+| `foto_antigua` | Pasaron más de 24 h entre la captura y el registro. |
+| `sin_ubicacion` | La foto no trae latitud o longitud. |
+
+### Estado de cada partida
+
+Se **calcula siempre, nunca se guarda**, y se evalúa en este orden:
+
+`cumplida` → `observada` → `en_revision` → `atrasada` → `pendiente`
+
+- **Avance real** = suma de los pesos de las partidas cumplidas.
+- **Avance planificado** = suma de los pesos de las partidas con fecha de plan igual o anterior a hoy.
+- **Desviación** = real menos plan, en puntos y en días ponderados por peso.
+
+Con los datos de ejemplo: plan **59 %**, real **27 %**, desviación de **−32 puntos** y **1,2 días**.
+
+Las reglas completas (RN-1 a RN-9) están en [`docs/probee-mvp.md`](docs/probee-mvp.md).
+
+## Probee como agente: las cinco preguntas
+
+Las bases piden que toda solución responda cinco preguntas. Esta es la respuesta de Probee.
+
+| Pregunta | Respuesta |
+|---|---|
+| **¿Quién es su dueño?** | El revisor de la obra (oficina técnica o jefatura de obra). Él responde por cada evidencia que confirma o rechaza. |
+| **¿Cuándo actúa?** | Cada vez que un auditor registra una evidencia: calcula huellas, banderas, estado de la partida y desviación al instante. |
+| **¿Hasta dónde llega sola?** | Calcula y señala. No confirma ni rechaza evidencias, y una evidencia sin confirmar no cuenta como avance. |
+| **¿Cómo se corrige?** | El revisor rechaza con un motivo y la evidencia deja de ser vigente. Las reglas son código visible y probado, no un modelo opaco. |
+| **¿Qué necesita para funcionar en una empresa real?** | Importar el plano y las partidas de la obra, acceso con login real, almacenamiento de fotos propio y un piloto con auditores en terreno. Hoy no existe nada de eso: el MVP usa un solo proyecto de ejemplo y roles sin login. |
+
+## Arquitectura
+
+```mermaid
+flowchart TB
+    subgraph Navegador
+        UI[Next.js 15 · React 19<br/>Plano 2D/3D · Panel · Kanban]
+        DS[Capa DataSource<br/>memory o http]
+        UI --> DS
+    end
+    subgraph Servidor
+        PX[Route handlers de Next<br/>proxy /api/*]
+        API[FastAPI /api/v1<br/>router → service → repository → model]
+        RULES[Reglas puras<br/>helpers + pytest]
+        DB[(PostgreSQL<br/>pgvector)]
+        S3[(S3<br/>LocalStack en local)]
+        API --> RULES
+        API --> DB
+        API --> S3
+    end
+    DS --> PX --> API
+```
+
+- El navegador solo habla con Next. No hay CORS en el navegador porque los route handlers reenvían al backend.
+- La interfaz **funciona sin backend** con datos de ejemplo (`NEXT_PUBLIC_DATA_SOURCE=memory`), lo que permite desarrollar y demostrar de forma independiente.
+- Las reglas son helpers de Python puro que reciben el "ahora" como parámetro, por lo que son reproducibles en cualquier fecha.
+
+### Stack
+
+| Capa | Tecnología |
+|---|---|
+| Frontend | Next.js 15, React 19, TypeScript estricto, Tailwind CSS, Recharts, Three.js con React Three Fiber, `react-zoom-pan-pinch`, Vitest |
+| Backend | FastAPI, Pydantic 2, SQLAlchemy 2 async, asyncpg, Alembic, pytest |
+| Datos | PostgreSQL con pgvector, S3 para las fotos (LocalStack en local) |
+| Infraestructura | Docker Compose por repositorio, EC2, Caddy con HTTPS automático, Route 53 |
 
 ### Estructura del repositorio
 
-| Carpeta | Contenido |
+```
+planok/
+├── probee_backend/     API, modelo de datos, migraciones, semilla y reglas de negocio
+│   ├── src/modules/    project · evidence · dashboard · seed · health
+│   ├── src/shared/     enums, schemas y helpers de reglas
+│   ├── alembic/        migraciones versionadas
+│   └── seed/           datos de ejemplo (fuente de verdad)
+├── probee_frontend/    interfaz web
+│   └── src/modules/    plan · dashboard · session
+├── docs/               especificación y decisiones (probee-mvp.md)
+└── README.md
+```
+
+## Empezar en local
+
+### Requisitos
+
+- Docker y Docker Compose
+- Node.js 20 o superior y pnpm (solo para correr pruebas o desarrollar sin Docker)
+- Python 3.11 (solo para correr pruebas del backend sin Docker)
+
+### 1. Backend
+
+Crea la red `probee-network`, que luego usa el frontend.
+
+```bash
+cd probee_backend
+cp .env.example .env
+env -u DB_HOST ./scripts/docker-up.sh up -d --build
+```
+
+La API queda en `http://localhost:8010/api/v1/health`.
+
+### 2. Frontend
+
+Requiere el backend levantado.
+
+```bash
+cd probee_frontend
+cp .env.example .env
+./scripts/docker-up.sh up -d --build
+```
+
+La interfaz queda en `http://localhost:3010`.
+
+### Solo la interfaz, sin backend
+
+```bash
+cd probee_frontend
+cp .env.example .env
+# en .env: NEXT_PUBLIC_DATA_SOURCE=memory
+pnpm install
+pnpm dev
+```
+
+### Variables de entorno
+
+Cada carpeta trae su `.env.example` con comentarios. El backend falla al arrancar si falta alguna variable (*fail-fast*), y el archivo `.env` nunca se versiona.
+
+| Variable | Dónde | Para qué |
+|---|---|---|
+| `API_PREFIX` | ambos | Prefijo de la API. Debe coincidir en los dos. |
+| `ENABLE_DEMO_RESET` | backend | Habilita `POST /seed/reset`. Mantener en `false` en producción. |
+| `CORS_ORIGINS` | backend | Orígenes permitidos. |
+| `BACKEND_URL` | frontend | URL del backend vista desde el servidor de Next. No llega al navegador. |
+| `NEXT_PUBLIC_DATA_SOURCE` | frontend | `http` (backend real) o `memory` (datos de ejemplo). |
+
+## API
+
+Prefijo `/api/v1`. Los roles viajan en los headers `X-Role` y `X-Name`.
+
+| Método | Ruta | Estado | Descripción |
+|---|---|---|---|
+| `GET` | `/health` | Listo | Verificación de salud. |
+| `GET` | `/projects/current` | Listo | Proyecto, recintos y partidas. |
+| `GET` | `/evidences?status=&workItemId=` | Listo | Evidencias con filtros. |
+| `GET` | `/dashboard` | Listo | Avance real y plan, desviación, curva y atrasadas. |
+| `POST` | `/seed/reset` | Listo | Restablece la semilla. Responde 404 salvo con `ENABLE_DEMO_RESET=true`. |
+| `POST` | `/evidences` | Pendiente | Registra una evidencia (multipart, 1 a 3 fotos). |
+| `PATCH` | `/evidences/{id}` | Pendiente | Confirma o rechaza (solo Revisor). |
+| `GET` | `/report` | Pendiente | Datos del informe imprimible. |
+
+Los errores responden `400` con `{ "error": "...", "field": "..." }` y un mensaje en español. Un rol sin permiso recibe `403`.
+
+## Pruebas y calidad
+
+```bash
+# Backend
+cd probee_backend
+pip install -r requirements-dev.txt
+pytest
+
+# Frontend
+cd probee_frontend
+pnpm install
+pnpm test          # Vitest
+pnpm typecheck     # TypeScript estricto
+pnpm lint          # ESLint
+```
+
+Escenarios cubiertos por las pruebas del backend sobre la semilla:
+
+| Prueba | Verifica |
 |---|---|
-| `probee_backend/` | API FastAPI, PostgreSQL (pgvector), migraciones con Alembic y reglas de negocio en Python puro. |
-| `probee_frontend/` | Next.js 15, React 19, Tailwind y TypeScript estricto. Plano 2D y 3D, panel, kanban y roles. |
-| `docs/` | Documentos de trabajo del desarrollo. |
+| T1 | Panel con plan 59 %, real 27 %, desviación de −32 puntos y 1,2 días. |
+| T2 | Estado correcto de cada una de las 15 partidas. |
+| T3 | Banderas esperadas en las evidencias sembradas. |
+| T9 | Haversine con una diferencia de 1 m o menos a 100 m. |
 
-### Cómo levantarlo en local
+## Estado y hoja de ruta
 
-Cada carpeta tiene su propio `.env.example`. Cópialo a `.env` y ajusta los valores antes de levantar.
+| Desarrollo | Alcance | Estado |
+|---|---|---|
+| `probee-base` | Modelo, migraciones, semilla, reglas, lectura, roles, Plano (2D, 3D y kanban) y Panel | Listo |
+| `probee-auditar` | Captura de fotos, huellas, ubicación y `POST /evidences` | Pendiente |
+| `probee-revision` | Revisión, confirmar y rechazar | Pendiente |
+| `probee-informe` | Informe imprimible en dos páginas A4 | Pendiente |
+| Despliegue | EC2 con Caddy, HTTPS y S3 real | Pendiente |
+| Extras | Visión por computador que solo sugiere, plano propio y auditor externo | Si sobra tiempo |
 
-1. Backend (crea la red `probee-network`):
+**Fuera del MVP:** login real, varios proyectos, modo sin conexión, notificaciones y lectura automática de planos.
 
-   ```bash
-   cd probee_backend
-   cp .env.example .env
-   env -u DB_HOST ./scripts/docker-up.sh up -d --build
-   ```
+## Demo en vivo
 
-2. Frontend (requiere que el backend esté levantado):
+La versión desplegada está en [formula-acrobat-compounds-financial.trycloudflare.com](https://formula-acrobat-compounds-financial.trycloudflare.com/plan). Es un túnel temporal de Cloudflare, así que la dirección puede cambiar o dejar de responder. Al abrirla, elige un rol y un nombre para entrar.
 
-   ```bash
-   cd probee_frontend
-   cp .env.example .env
-   ./scripts/docker-up.sh up -d --build
-   ```
+## Despliegue
 
-Con los valores de ejemplo, la API queda en `http://localhost:8010/api/v1/health` y la interfaz en `http://localhost:3010`.
+Los dos repositorios se instalan en una instancia EC2 y cada uno se levanta con su propio `docker-compose.yml`.
 
-### Pruebas
+- **Perfiles de Compose** con `COMPOSE_PROFILES`: `local` levanta LocalStack (S3 de desarrollo) y `prod` levanta Caddy con HTTPS automático.
+- En producción solo Caddy publica puertos (80 y 443) y apunta únicamente al frontend. Backend y base de datos no se exponen.
+- Las fotos van a un bucket S3 real con rol de IAM de la instancia, sin llaves en el `.env`.
+- El subdominio vive en Route 53 con un registro A hacia una IP elástica.
 
-- Frontend: `cd probee_frontend && pnpm install && pnpm test`.
-- Backend: `cd probee_backend && pip install -r requirements-dev.txt && pytest`.
+## Accesibilidad y diseño
 
-### Flujo de trabajo
+- Mobile first desde 360 px, texto de 16 px o más y botones de 48 px o más.
+- El color nunca es el único indicador: cada estado lleva también una palabra.
+- Estados vacío, de carga y de error en cada pantalla.
+- Navegación inferior en celular y barra lateral en escritorio.
 
-Una rama por desarrollo (`feature/<desarrollo>`) que sale de `main` y vuelve por pull request. Los commits siguen Conventional Commits.
+## Decisiones de diseño
+
+Las decisiones acordadas, con su fecha, están en [`docs/probee-mvp.md`](docs/probee-mvp.md#decisiones). Las más importantes:
+
+- Reglas en código determinista, sin modelos de lenguaje en el camino de decisión.
+- Código, base de datos y API en inglés. Textos de interfaz y valores de datos en español.
+- La fecha de verificación y los cálculos usan una fecha simulada para que la demo se comporte igual cualquier día.
+
+## Cumplimiento de las bases del Hack CChC 2026
+
+- **Trabajo hecho durante el evento.** El historial de este repositorio parte el 18 de diciembre de 2026, después de la apertura del concurso. No se reutiliza ningún producto previo del equipo.
+- **Uso de inteligencia artificial.** El equipo usó asistentes de IA (Claude Code) para programar, documentar y revisar. Las decisiones técnicas son del equipo, que responde por ellas. Ningún modelo participa en las decisiones del producto.
+- **Componentes de terceros.** Solo software open source y servicios usados bajo sus licencias: Next.js, React, Tailwind CSS, Recharts, Three.js, FastAPI, SQLAlchemy, PostgreSQL y otros listados en `package.json` y `requirements.txt`. Las fuentes (Inter) y los íconos (Lucide) también son abiertos.
+- **Datos.** Todos los datos son sintéticos y las fotos de la semilla son imágenes de relleno. No hay datos personales reales.
+- **Propiedad intelectual.** Según las bases, la propiedad de lo desarrollado sigue siendo del equipo, y los repositorios del concurso son públicos. Por eso se usa la licencia MIT.
+
+## Cómo contribuir
+
+1. Crea una rama por desarrollo desde `main`: `feature/<desarrollo>`.
+2. Usa [Conventional Commits](https://www.conventionalcommits.org/es/) (`feat(plan): ...`, `fix(layout): ...`).
+3. Abre un pull request. Las pruebas del backend y del frontend deben pasar.
+4. Todo el texto visible va en español neutro simple. El código va en inglés.
+
+## Equipo
+
+**PlanOK**, Hack 2026 CChC, track *Agentes para la obra*.
+
+| Integrante |
+|---|
+| Daniel Duarte |
+| Nicolas Gfell |
+| Gustavo Gutierrez |
+
+## Licencia
+
+Distribuido bajo la licencia [MIT](LICENSE).
