@@ -53,14 +53,16 @@ Todo identificador de código, tabla, columna, módulo, ruta y clave JSON va en 
 | Español (documento original) | Código |
 |---|---|
 | Proyecto, Zona, Partida, Evidencia, Foto | `Project`, `Zone`, `WorkItem`, `Evidence`, `Photo` |
-| fechaPlan, pesoPct, criterios, hoySimulado | `plannedDate`, `weightPct`, `criteria`, `simulatedToday` |
+| fechaPlan, peso, criterios, fecha de corte, fecha de trabajo | `plannedDate`, `weightBp` (puntos base, 10.000 = 100 %), `criteria`, `cutoffDate`, `today` |
+| estado del proyecto | `status`: `borrador`, `activo`, `archivado` |
 | geocerca, plano | `geofence` (`radiusM`), `floorPlan` (`left`, `top`, `width`, `height`) |
 | resultado, estado, banderas, criteriosOk, comentario | `result`, `status`, `flags`, `criteriaMet`, `comment` |
 | capturadaEn, registradaEn, revisadaPor, revisadaEn, motivoRechazo | `capturedAt`, `registeredAt`, `reviewedBy`, `reviewedAt`, `rejectionReason` |
 | fotos, fotoHash | `photos`, `hash` y `perceptualHash` |
 | Panel (`/api/panel`) | `GET /dashboard` (`actualProgress`, `plannedProgress`, `deviationPoints`, `deviationDays`, `curve`, `lateWorkItems`, `statuses`) |
-| `/proyecto`, `/evidencias` | `GET /projects/current`, `GET /evidences?status=&workItemId=` |
-| `PATCH /evidencias/:id` | `PATCH /evidences/{id}` (probee-revision) |
+| Proyectos | `GET /projects`, `POST /projects`, `GET /projects/{projectId}`, `PATCH /projects/{projectId}` |
+| `/proyecto`, `/evidencias` | `GET /projects/{projectId}`, `GET /projects/{projectId}/evidences?status=&workItemId=` (alias obsoletos: `GET /projects/current`, `GET /evidences`) |
+| `PATCH /evidencias/:id` | `PATCH /projects/{projectId}/evidences/{id}` (probee-revision; alias obsoleto `PATCH /evidences/{id}`) |
 | rol `auditor`, `revisor`, `mandante` | `Role.AUDITOR`, `Role.REVIEWER`, `Role.CLIENT`; headers `X-Role` y `X-Name` |
 | error `{ error, campo }` | `{ error, field }` con mensaje en español |
 
@@ -84,7 +86,7 @@ Evidencia {
 }
 ```
 
-Proyecto: `id`, `nombre`, `hoySimulado` (por defecto 2026-12-18), geocerca (`lat`, `lon`, `radioM` por defecto 150). Zona: `id`, `nombre`, rectángulo en el SVG. Partida: `id`, `zonaId`, `nombre`, `pesoPct` (suman 100), `fechaPlan`, `criterios[2..3]`.
+Proyecto: `id`, `nombre`, `estado` (borrador, activo o archivado), `fechaCorte` (opcional; la semilla usa 2026-12-18), geocerca (`lat`, `lon`, `radioM` por defecto 150), `creadoEn`, `creadoPor`. Una organización tiene varios proyectos; recintos, partidas, evidencias y fotos llevan `project_id` en su llave. Zona: `id`, `nombre`, rectángulo en el SVG. Partida: `id`, `zonaId`, `nombre`, `pesoBp` en puntos base (suman 10.000), `fechaPlan`, `criterios[2..3]`.
 
 El estado de una partida no se guarda: se calcula (RN-2).
 
@@ -102,7 +104,7 @@ El estado de una partida no se guarda: se calcula (RN-2).
 
 Decisiones sobre fechas y reloj:
 - `foto_antigua` compara solo relojes reales: `capturadaEn` contra la hora real del servidor al guardar (`registradaEn`).
-- La fecha de verificación usada en RN-5 y en la curva es `hoySimulado`, no la fecha real, para que T5 y el panel se comporten igual cualquier día.
+- La fecha de trabajo de un proyecto es su fecha de corte; si no tiene, es hoy en America/Santiago (`resolve_project_today`). Se usa en el panel, la revisión, el informe y el asistente. Con la fecha de corte de la semilla, T5 y el panel se comportan igual cualquier día.
 - Las funciones de reglas reciben el "ahora" como parámetro y no leen el reloj.
 
 Semáforo por recinto (RF-1, completado): rojo si alguna partida está atrasada; si no, amarillo si alguna está observada o en revisión; si no, verde si hay al menos una cumplida; en los demás casos, gris.
@@ -179,7 +181,7 @@ Se suma `probee-informe` (informe imprimible) y, si sobra tiempo y en este orden
 - 2026-12-18 — El plano usa `left`, `top`, `width`, `height` y viewBox 100×88, con nombres de recinto de 4,6 unidades (16 px en 360 px de ancho).
 - 2026-12-18 — En `probee-base` el navegador habla con route handlers de Next (`/api/*`) que reenvían al backend; no hay CORS en el navegador. `NEXT_PUBLIC_DATA_SOURCE` elige `http` o `memory`.
 - 2026-12-18 — El botón Auditar de RF-2 se agrega en `probee-auditar`, cuando exista la pantalla.
-- 2026-12-18 — Para RN-5 la fecha de verificación es `reviewedAt` (fecha UTC). Al confirmar (probee-revision) `reviewedAt` se guardará con la fecha de `simulatedToday` y la hora real.
+- 2026-12-18 — Para RN-5 la fecha de verificación es `reviewedAt` (fecha UTC). Al confirmar (probee-revision) `reviewedAt` se guardará con la fecha de `simulatedToday` y la hora real. (Desde el 19 dic, la fecha de trabajo del proyecto.)
 
 - 2026-12-18 — Rediseño visual: sistema de tokens y componentes de `pia-jira-frontend` (Inter, tokens semánticos, navy y azul de marca), espacio de trabajo claro para uso en terreno y sidebar oscura colapsable. Librerías: `lucide-react`, `recharts`, `class-variance-authority`, `react-zoom-pan-pinch`, `@fontsource-variable/inter`.
 - 2026-12-18 — El plano es una planta arquitectónica dibujada en SVG (muros, butacas en arco, escenario, puertas, cotas, rótulo), con pines por partida y zoom táctil. El plano usa viewBox 1000×712 y los recintos de la semilla se ajustaron a esas coordenadas.
@@ -205,7 +207,11 @@ Se suma `probee-informe` (informe imprimible) y, si sobra tiempo y en este orden
 - 2026-12-19 — Asistente por organización con Amazon Bedrock (Converse, `us.anthropic.claude-sonnet-4-6` configurable) y el rol de IAM. Usa las mismas herramientas y permisos que la web, pide confirmación antes de cambiar datos y nunca calcula resultados por su cuenta. Las instrucciones extra de cada organización se configuran en el backoffice.
 - 2026-12-19 — Servidor MCP por organización en `/mcp/<slug>` (Streamable HTTP, respuestas JSON) con OAuth 2.1 por usuario: registro dinámico, PKCE S256, tokens ligados a la URL de la organización y tokens de renovación rotativos con detección de reúso.
 - 2026-12-19 — Registro de actividad por usuario para la web, el asistente y MCP, incluidos ingresos e intentos sin permiso.
-- 2026-12-19 — El atraso gana a en revisión y observada: P03 pasa a atrasada y entra en la lista de atrasadas. En revisión y observada quedan como etiquetas secundarias (`statusNotes`).
+- 2026-12-19 — El atraso gana a en revisión y observada: P03 pasa a atrasada y entra en la lista de atrasadas. En revisión y observada quedan como etiquetas secundarias (`statusNotes`).- 2026-12-19 — Varios proyectos por organización (migración 005). `projects` gana `status`, `created_at` y `created_by`; `simulated_today` pasa a `cutoff_date` opcional. Recintos, partidas, evidencias y fotos usan llaves `(tenant_id, project_id, id)` con llaves foráneas compuestas; los archivos guardados llevan `project_id` opcional. El correlativo de evidencias es por proyecto y la foto repetida se busca dentro del proyecto.
+- 2026-12-19 — Los pesos se guardan en puntos base enteros (`weight_bp`, suman 10.000) y las reglas suman enteros; el avance sale en porcentaje con decimales. La web muestra el peso con dos decimales.
+- 2026-12-19 — Rutas por proyecto: `/projects/{projectId}` y sus `evidences`, `dashboard` y `report`. Las rutas anteriores (`/projects/current`, `/evidences`, `/dashboard`, `/report`) quedan como alias del primer proyecto activo por fecha de creación y se marcan obsoletas en OpenAPI. Un `projectId` ajeno o inexistente responde 404. Crear un proyecto exige `plan:write` y lo deja en borrador; activarlo exige además `plan:approve`.
+- 2026-12-19 — El reinicio, la semilla y "cargar datos de ejemplo" del backoffice reemplazan solo el proyecto auditorio; los demás proyectos no se tocan. El asistente y MCP tienen `list_projects` y sus herramientas aceptan `projectId` opcional (por defecto el primer activo, y lo dicen).
+- 2026-12-19 — La web elige el proyecto desde la barra superior y lo guarda en la sesión; sin proyectos muestra un estado vacío. El modo demo (memoria) sigue con un solo proyecto.
 
 ## Pendientes
 - Nombre del subdominio y de la zona en Route 53 (valor de `PUBLIC_DOMAIN`).
