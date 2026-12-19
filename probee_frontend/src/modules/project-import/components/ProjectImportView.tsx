@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight, CheckCircle2, FileUp, Loader2, Save } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useDataSource } from "@/shared/lib/data-source";
 import { useProjectSelectionContext } from "@/shared/lib/project-selection";
@@ -34,6 +34,12 @@ export function ProjectImportView() {
   const [workItems, setWorkItems] = useState<ImportWorkItem[]>([]);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Cada paso empieza arriba: la tabla de partidas es larga.
+  useEffect(() => {
+    window.scrollTo?.({ top: 0 });
+    document.querySelector("main")?.scrollTo?.({ top: 0 });
+  }, [step]);
 
   if (!selection)
     return null;

@@ -71,7 +71,7 @@ export function ImportWorkItemsTable({ items, onChange }: ImportWorkItemsTablePr
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-line/10">
-        <table className="w-full min-w-[980px] text-left text-sm">
+        <table className="w-full min-w-[1100px] text-left text-sm">
           <thead className="bg-canvas text-content-muted">
             <tr>
               <th className="px-2 py-2 font-medium">EDT</th>
@@ -94,7 +94,7 @@ export function ImportWorkItemsTable({ items, onChange }: ImportWorkItemsTablePr
                     value={item.name}
                     maxLength={200}
                     onChange={(event) => onChange(item.id, { name: event.target.value })}
-                    className={CELL_INPUT_CLASS}
+                    className={cn(CELL_INPUT_CLASS, "min-w-64")}
                   />
                   {item.chapter && <p className="mt-0.5 truncate text-xs text-content-muted">{item.chapter}</p>}
                 </td>
@@ -107,7 +107,7 @@ export function ImportWorkItemsTable({ items, onChange }: ImportWorkItemsTablePr
                     title={formatLevel(item.level)}
                     value={item.level ?? ""}
                     onChange={(event) => onChange(item.id, { level: event.target.value === "" ? null : Number(event.target.value) })}
-                    className={CELL_INPUT_CLASS}
+                    className={cn(CELL_INPUT_CLASS, "min-w-20")}
                   />
                 </td>
                 <td className="w-28 px-2 py-1.5">
@@ -115,7 +115,7 @@ export function ImportWorkItemsTable({ items, onChange }: ImportWorkItemsTablePr
                     aria-label={`Tipo de ${item.name}`}
                     value={item.kind}
                     onChange={(event) => onChange(item.id, { kind: event.target.value as WorkItemKind })}
-                    className={CELL_INPUT_CLASS}
+                    className={cn(CELL_INPUT_CLASS, "min-w-28")}
                   >
                     {Object.entries(KIND_LABELS).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
                   </select>
@@ -130,7 +130,7 @@ export function ImportWorkItemsTable({ items, onChange }: ImportWorkItemsTablePr
                     disabled={item.kind === "control"}
                     value={item.weightBp / 100}
                     onChange={(event) => onChange(item.id, { weightBp: percentToBasisPoints(Number(event.target.value) || 0) })}
-                    className={cn(CELL_INPUT_CLASS, "text-right disabled:opacity-60")}
+                    className={cn(CELL_INPUT_CLASS, "min-w-24 text-right disabled:opacity-60")}
                   />
                 </td>
                 <td className="w-40 px-2 py-1.5">
@@ -139,7 +139,7 @@ export function ImportWorkItemsTable({ items, onChange }: ImportWorkItemsTablePr
                     type="date"
                     value={item.plannedStart ?? ""}
                     onChange={(event) => onChange(item.id, { plannedStart: event.target.value || null })}
-                    className={CELL_INPUT_CLASS}
+                    className={cn(CELL_INPUT_CLASS, "min-w-36")}
                   />
                 </td>
                 <td className="w-40 px-2 py-1.5">
@@ -149,7 +149,7 @@ export function ImportWorkItemsTable({ items, onChange }: ImportWorkItemsTablePr
                     required
                     value={item.plannedDate}
                     onChange={(event) => event.target.value && onChange(item.id, { plannedDate: event.target.value })}
-                    className={CELL_INPUT_CLASS}
+                    className={cn(CELL_INPUT_CLASS, "min-w-36")}
                   />
                 </td>
                 <td className="tabular px-2 py-1.5 text-right text-content-muted">
