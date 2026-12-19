@@ -53,6 +53,7 @@ class CreatePlanSheetService:
                 code=code or None,
                 levels=sorted(set(levels)),
                 proposed_zones=stored.rendered.proposed_zones,
+                frame=stored.rendered.frame,
                 image_file_id=stored.image.id,
                 source_file_id=stored.source.id,
                 source_page=page if stored.source.kind == "pdf" else None,

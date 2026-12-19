@@ -50,6 +50,8 @@ def upgrade() -> None:
         sa.Column("code", sa.String(30), nullable=True),
         sa.Column("levels", postgresql.JSONB(), nullable=False, server_default="[]"),
         sa.Column("proposed_zones", postgresql.JSONB(), nullable=False, server_default="[]"),
+        # Encuadre del DXF [min_x, min_y, max_x, max_y]: las capas DXF se dibujan con él para calzar.
+        sa.Column("frame", postgresql.JSONB(), nullable=True),
         *_image_columns(),
         sa.ForeignKeyConstraint(
             ["tenant_id", "project_id"],

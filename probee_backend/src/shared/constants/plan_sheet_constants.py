@@ -1,4 +1,5 @@
 from src.shared.enums.file_kind_enum import FileKind
+from src.shared.enums.layer_discipline_enum import LayerDiscipline
 
 # Lo que se puede subir como lámina o capa: PDF, imagen o DXF de texto (DWG no se puede dibujar aquí).
 SHEET_SOURCE_KINDS = frozenset({FileKind.PDF, FileKind.JPEG, FileKind.PNG, FileKind.WEBP, FileKind.DXF})
@@ -17,3 +18,11 @@ ZONE_OUTSIDE_MESSAGE = "El recinto «{name}» queda fuera de la lámina"
 ZONE_DUPLICATE_MESSAGE = "Hay dos recintos con el mismo identificador"
 WORK_ITEM_NOT_FOUND_MESSAGE = "No se encontró la partida"
 ZONE_NOT_FOUND_MESSAGE = "No se encontró el recinto"
+
+# Color de las líneas de una capa DXF: se superpone a la planta en el navegador con "multiplicar".
+LAYER_COLORS: dict[LayerDiscipline, tuple[int, int, int]] = {
+    LayerDiscipline.ELECTRICAL: (217, 119, 6),
+    LayerDiscipline.PLUMBING: (37, 99, 235),
+    LayerDiscipline.STRUCTURE: (190, 24, 93),
+    LayerDiscipline.OTHER: (22, 163, 74),
+}

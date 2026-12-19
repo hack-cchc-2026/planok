@@ -29,6 +29,8 @@ class PlanSheet(BaseModel):
     levels: Mapped[list] = mapped_column(JSONB, default=list)
     # Recintos leídos de un DXF que la persona aún no confirma: [{name, floorPlan}].
     proposed_zones: Mapped[list] = mapped_column(JSONB, default=list)
+    # Encuadre del DXF [min_x, min_y, max_x, max_y]: las capas DXF se dibujan con él para calzar sobre la planta.
+    frame: Mapped[list | None] = mapped_column(JSONB, nullable=True)
     image_file_id: Mapped[str] = mapped_column(ForeignKey("stored_files.id"))
     source_file_id: Mapped[str | None] = mapped_column(ForeignKey("stored_files.id", ondelete="SET NULL"), nullable=True)
     source_page: Mapped[int | None] = mapped_column(Integer, nullable=True)

@@ -48,6 +48,8 @@ class StoreSheetImageService:
         page: int | None,
         doc_type: ProjectDocumentType,
         now: datetime,
+        frame: list[float] | None = None,
+        line_color: tuple[int, int, int] | None = None,
     ) -> StoredSheetImage:
         source = await self.store_file_service.execute(
             principal,
@@ -62,7 +64,7 @@ class StoreSheetImageService:
             project_id=project_id,
         )
         try:
-            rendered = await asyncio.to_thread(render_sheet_source, FileKind(source.kind), data, page)
+            rendered = await asyncio.to_thread(render_sheet_source, FileKind(source.kind), data, page, frame, line_color)
         except ValueError as error:
             raise BadRequestException(f"{SHEET_UNREADABLE_MESSAGE}: {error}", "file") from error
         except Exception as error:  # noqa: BLE001 - un archivo dañado se informa, no rompe la petición

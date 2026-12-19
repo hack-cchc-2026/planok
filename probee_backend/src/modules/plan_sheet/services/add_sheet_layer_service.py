@@ -8,7 +8,7 @@ from src.modules.plan_sheet.repositories.save_plan_entity_repository import Save
 from src.modules.plan_sheet.services.find_editable_project_service import FindEditableProjectService
 from src.modules.plan_sheet.services.store_sheet_image_service import StoreSheetImageService
 from src.modules.project.models.sheet_layer_model import SheetLayer
-from src.shared.constants.plan_sheet_constants import SHEET_NOT_FOUND_MESSAGE
+from src.shared.constants.plan_sheet_constants import LAYER_COLORS, SHEET_NOT_FOUND_MESSAGE
 from src.shared.enums.layer_discipline_enum import LayerDiscipline
 from src.shared.enums.project_document_type_enum import ProjectDocumentType
 from src.shared.helpers.plans.build_plan_sheet_schema_helper import build_sheet_layer_schema
@@ -52,7 +52,15 @@ class AddSheetLayerService:
 
         layers = await self.list_sheet_layers_repository.execute(principal.tenant_id, project_id)
         stored = await self.store_sheet_image_service.execute(
-            principal, project_id, data, filename, page, ProjectDocumentType.SPECIALTY, now
+            principal,
+            project_id,
+            data,
+            filename,
+            page,
+            ProjectDocumentType.SPECIALTY,
+            now,
+            frame=sheet.frame,
+            line_color=LAYER_COLORS[discipline],
         )
         layer = await self.save_plan_entity_repository.execute(
             SheetLayer(
