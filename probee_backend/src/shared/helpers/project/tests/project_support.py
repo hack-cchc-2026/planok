@@ -28,6 +28,7 @@ def build_project_model(**overrides) -> SimpleNamespace:
         "geofence_radius_m": seed_project.geofence.radius_m,
         "created_at": datetime(2026, 12, 1, tzinfo=timezone.utc),
         "created_by": None,
+        "payment_mode": "hito",
     }
     values.update(overrides)
     return SimpleNamespace(**values)

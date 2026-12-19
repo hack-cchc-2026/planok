@@ -152,6 +152,20 @@ class TestPaymentStatements:
         assert open_one.status_code == 409
 
     @pytest.mark.e2e
+    async def test_partial_mode_pays_the_verified_percentage(self, two_projects):
+        project_id, items = await imported_project(two_projects)
+        switched = await call(two_projects, "PATCH", f"/projects/{project_id}", PREPARER, json={"paymentMode": "parcial"})
+        await verify(two_projects, project_id, "E1", items["2.3"], day=10, progress_pct=50)
+
+        statement = (await prepare(two_projects, project_id)).json()
+        locked = await call(two_projects, "PATCH", f"/projects/{project_id}", PREPARER, json={"paymentMode": "hito"})
+
+        assert switched.json()["paymentMode"] == "parcial"
+        line = next(line for line in statement["lines"] if line["edtCode"] == "2.3")
+        assert (line["verifiedPct"], line["accumulatedAmount"], line["pendingAmount"]) == (50, 200, 80)
+        assert locked.status_code == 409
+
+    @pytest.mark.e2e
     async def test_needs_a_budget_and_the_budget_permissions(self, two_projects):
         project_id, _ = await imported_project(two_projects)
 

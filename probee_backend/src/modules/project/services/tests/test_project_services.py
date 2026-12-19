@@ -4,12 +4,14 @@ from unittest.mock import AsyncMock
 import pytest
 
 from src.core.exceptions.bad_request_exception import BadRequestException
+from src.core.exceptions.conflict_exception import ConflictException
 from src.core.exceptions.forbidden_exception import ForbiddenException
 from src.core.exceptions.not_found_exception import NotFoundException
 from src.modules.project.services.create_project_service import CreateProjectService
 from src.modules.project.services.list_projects_service import ListProjectsService
 from src.modules.project.services.resolve_default_project_service import ResolveDefaultProjectService
 from src.modules.project.services.update_project_service import UpdateProjectService
+from src.shared.enums.payment_mode_enum import PaymentMode
 from src.shared.enums.project_status_enum import ProjectStatus
 from src.shared.helpers.project.tests.project_support import build_project_model
 from src.shared.helpers.seed.load_seed_data_helper import load_seed_data
@@ -42,7 +44,12 @@ def build_update_service(project) -> tuple[UpdateProjectService, AsyncMock]:
     find_project_repository = AsyncMock()
     find_project_repository.execute.return_value = project
     save_project_repository = returning_saved()
-    return UpdateProjectService(find_project_repository, save_project_repository), save_project_repository
+    list_payment_statements_repository = AsyncMock()
+    list_payment_statements_repository.execute.return_value = []
+    return (
+        UpdateProjectService(find_project_repository, save_project_repository, list_payment_statements_repository),
+        save_project_repository,
+    )
 
 
 class TestCreateProjectService:
@@ -92,6 +99,39 @@ class TestCreateProjectService:
             )
 
         save_project_repository.execute.assert_not_awaited()
+
+
+class TestUpdateProjectPaymentMode:
+    @pytest.mark.unit
+    async def test_needs_budget_write(self):
+        service, save_project_repository = build_update_service(build_project_model())
+
+        with pytest.raises(ForbiddenException):
+            await service.execute(
+                build_principal(["read", "write"]), "p1", UpdateProjectSchema(payment_mode=PaymentMode.PARTIAL)
+            )
+
+        save_project_repository.execute.assert_not_awaited()
+
+    @pytest.mark.unit
+    async def test_a_payment_preparer_switches_to_partial_progress(self):
+        service, _ = build_update_service(build_project_model())
+        principal = build_principal(["read", "write"]).model_copy(
+            update={"permissions": {"plan": ["read", "write"], "budget": ["read", "write"]}}
+        )
+
+        project = await service.execute(principal, "p1", UpdateProjectSchema(payment_mode=PaymentMode.PARTIAL))
+
+        assert project.payment_mode == PaymentMode.PARTIAL
+
+    @pytest.mark.unit
+    async def test_is_locked_once_the_project_has_payment_statements(self):
+        service, _ = build_update_service(build_project_model())
+        service.list_payment_statements_repository.execute.return_value = [object()]
+        principal = build_principal(["write"]).model_copy(update={"permissions": {"plan": ["write"], "budget": ["write"]}})
+
+        with pytest.raises(ConflictException):
+            await service.execute(principal, "p1", UpdateProjectSchema(payment_mode=PaymentMode.PARTIAL))
 
 
 class TestUpdateProjectService:

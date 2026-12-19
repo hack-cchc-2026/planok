@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
 from src.core.guards.require_permission_guard import require_permission
+from src.modules.payment.repositories.list_payment_statements_repository import ListPaymentStatementsRepository
 from src.modules.project.repositories.find_project_repository import FindProjectRepository
 from src.modules.project.repositories.save_project_repository import SaveProjectRepository
 from src.modules.project.services.update_project_service import UpdateProjectService
@@ -30,4 +31,5 @@ async def update_project(
     return await UpdateProjectService(
         FindProjectRepository(session),
         SaveProjectRepository(session),
+        ListPaymentStatementsRepository(session),
     ).execute(principal, project_id, request)
