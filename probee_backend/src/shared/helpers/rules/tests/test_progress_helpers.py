@@ -14,23 +14,23 @@ from src.shared.helpers.rules.tests.rules_support import build_work_item
 
 class TestProgressHelpers:
     @pytest.mark.unit
-    def test_planned_progress_sums_items_planned_on_or_before_the_date(self):
+    def test_planned_progress_sums_the_basis_points_planned_on_or_before_the_date(self):
         work_items = [
-            build_work_item("P01", 10, date(2026, 12, 10)),
-            build_work_item("P02", 20, date(2026, 12, 18)),
-            build_work_item("P03", 30, date(2026, 12, 19)),
+            build_work_item("P01", 1000, date(2026, 12, 10)),
+            build_work_item("P02", 2000, date(2026, 12, 18)),
+            build_work_item("P03", 3000, date(2026, 12, 19)),
         ]
 
         progress = calculate_planned_progress(work_items, date(2026, 12, 18))
 
-        assert progress == 30
+        assert progress == 3000
 
     @pytest.mark.unit
-    def test_actual_progress_sums_only_completed_items(self):
+    def test_actual_progress_sums_the_basis_points_of_completed_items(self):
         work_items = [
-            build_work_item("P01", 10),
-            build_work_item("P02", 20),
-            build_work_item("P03", 30),
+            build_work_item("P01", 1000),
+            build_work_item("P02", 2000),
+            build_work_item("P03", 3000),
         ]
         statuses = {
             "P01": WorkItemStatus.COMPLETED,
@@ -40,4 +40,4 @@ class TestProgressHelpers:
 
         progress = calculate_actual_progress(work_items, statuses)
 
-        assert progress == 40
+        assert progress == 4000

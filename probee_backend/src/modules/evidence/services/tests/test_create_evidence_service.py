@@ -30,7 +30,7 @@ def build_work_item_model() -> SimpleNamespace:
         id="P04",
         zone_id="z-stalls",
         name="Luminarias de platea",
-        weight_pct=7,
+        weight_bp=700,
         planned_date=datetime(2026, 12, 16).date(),
         criteria=CRITERIA,
     )

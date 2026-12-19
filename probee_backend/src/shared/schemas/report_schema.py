@@ -14,9 +14,9 @@ class ReportSchema(ApiSchema):
     project_name: str
     simulated_today: date
     generated_by: str
-    planned_progress: int
-    actual_progress: int
-    deviation_points: int
+    planned_progress: float
+    actual_progress: float
+    deviation_points: float
     deviation_days: float
     curve: list[CurvePointSchema]
     zones: list[ReportZoneSchema]

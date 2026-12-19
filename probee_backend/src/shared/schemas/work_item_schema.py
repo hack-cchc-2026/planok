@@ -7,6 +7,6 @@ class WorkItemSchema(ApiSchema):
     id: str
     zone_id: str
     name: str
-    weight_pct: int
+    weight_bp: int
     planned_date: date
     criteria: list[str]

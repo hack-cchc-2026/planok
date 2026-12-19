@@ -47,7 +47,7 @@ class TestSeedScenarios:
             seed.work_items, statuses, current_evidences, today
         )
 
-        assert (planned, actual, actual - planned) == (59, 27, -32)
+        assert (planned, actual, actual - planned) == (5900, 2700, -3200)
         assert round(deviation_days, 1) == 1.2
         assert deviation_days == 70 / 59
 

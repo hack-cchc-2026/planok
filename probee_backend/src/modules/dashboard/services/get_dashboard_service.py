@@ -8,6 +8,7 @@ from src.modules.project.repositories.find_project_repository import (
 from src.modules.project.repositories.list_work_items_repository import (
     ListWorkItemsRepository,
 )
+from src.shared.helpers.project.basis_points_to_percent_helper import basis_points_to_percent
 from src.shared.helpers.project.build_project_schema_helper import build_project_schema
 from src.shared.helpers.rules.calculate_actual_progress_helper import (
     calculate_actual_progress,
@@ -70,9 +71,9 @@ class GetDashboardService:
         )
 
         return DashboardSchema(
-            actual_progress=actual_progress,
-            planned_progress=planned_progress,
-            deviation_points=actual_progress - planned_progress,
+            actual_progress=basis_points_to_percent(actual_progress),
+            planned_progress=basis_points_to_percent(planned_progress),
+            deviation_points=basis_points_to_percent(actual_progress - planned_progress),
             deviation_days=round(deviation_days, 1),
             curve=calculate_progress_curve(work_items, statuses, current_evidences, today),
             late_work_items=list_late_work_items(work_items, statuses, today),
