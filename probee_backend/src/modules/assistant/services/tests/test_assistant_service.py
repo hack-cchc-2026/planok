@@ -61,7 +61,7 @@ def patch_dependencies():
         patch.object(module, "FindTenantRepository") as tenants,
         patch.object(module, "FindProjectRepository") as projects,
     ):
-        tenants.return_value.execute = AsyncMock(return_value=SimpleNamespace(assistant_instructions="Habla de usted."))
+        tenants.return_value.execute = AsyncMock(return_value=SimpleNamespace(assistant_instructions="Habla de usted.", llm_provider="platform", llm_model=""))
         projects.return_value.execute = AsyncMock(return_value=SimpleNamespace(simulated_today=date(2026, 12, 18)))
         yield
 
