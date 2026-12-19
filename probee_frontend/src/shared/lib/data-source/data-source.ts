@@ -6,6 +6,8 @@ import type {
   EvidenceFilters,
   EvidenceReviewRequest,
   ImportProposal,
+  LayerDraft,
+  PlanSheet,
   ProjectCard,
   ProjectChanges,
   ProjectDocument,
@@ -14,6 +16,11 @@ import type {
   ProjectOverview,
   ProjectSummary,
   Report,
+  SheetChanges,
+  SheetDraft,
+  SheetLayer,
+  SheetZoneInput,
+  WorkItem,
 } from "@/types";
 
 /** Lecturas y escrituras del proyecto elegido; listProjects entrega todos los de la organización. */
@@ -31,4 +38,15 @@ export interface DataSource {
   uploadProjectDocuments: (projectId: string, uploads: ProjectDocumentUpload[]) => Promise<ProjectDocument[]>;
   getImportProposal: (projectId: string) => Promise<ImportProposal>;
   applyImport: (projectId: string, request: ApplyImportRequest) => Promise<ProjectSummary>;
+  /** Láminas del proyecto elegido, con sus capas y recintos. */
+  listSheets: () => Promise<PlanSheet[]>;
+  createSheet: (draft: SheetDraft) => Promise<PlanSheet>;
+  updateSheet: (sheetId: string, changes: SheetChanges) => Promise<PlanSheet>;
+  deleteSheet: (sheetId: string) => Promise<void>;
+  addSheetLayer: (draft: LayerDraft) => Promise<SheetLayer>;
+  deleteSheetLayer: (sheetId: string, layerId: string) => Promise<void>;
+  /** Reemplaza los recintos de la lámina: los que no vienen se borran. */
+  replaceSheetZones: (sheetId: string, zones: SheetZoneInput[]) => Promise<PlanSheet>;
+  /** Ubica una partida en un recinto, o la deja sin recinto con null. */
+  assignWorkItemZone: (workItemId: string, zoneId: string | null) => Promise<WorkItem>;
 }

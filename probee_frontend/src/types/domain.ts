@@ -117,6 +117,8 @@ export interface Zone {
   id: string;
   name: string;
   floorPlan: FloorPlan;
+  /** Lámina donde se dibujó; sin lámina es el plano propio del auditorio. */
+  sheetId?: string | null;
 }
 
 export interface WorkItem {

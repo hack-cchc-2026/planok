@@ -3,11 +3,14 @@ import type {
   Evidence,
   EvidenceFilters,
   ImportProposal,
+  PlanSheet,
   ProjectCard,
   ProjectDocument,
   ProjectOverview,
   ProjectSummary,
   Report,
+  SheetLayer,
+  WorkItem,
 } from "@/types";
 
 import type { DataSource } from "./data-source";
@@ -15,6 +18,7 @@ import {
   MEMORY_CREATE_EVIDENCE_MESSAGE,
   MEMORY_CREATE_PROJECT_MESSAGE,
   MEMORY_IMPORT_MESSAGE,
+  MEMORY_PLAN_SHEET_MESSAGE,
   MEMORY_UPDATE_PROJECT_MESSAGE,
   MEMORY_REVIEW_EVIDENCE_MESSAGE,
 } from "./memory-messages";
@@ -63,6 +67,39 @@ export class MemoryDataSource implements DataSource {
 
   async applyImport(): Promise<ProjectSummary> {
     throw new Error(MEMORY_IMPORT_MESSAGE);
+  }
+
+  /** El auditorio de ejemplo tiene su propio dibujo y no usa láminas. */
+  async listSheets(): Promise<PlanSheet[]> {
+    return [];
+  }
+
+  async createSheet(): Promise<PlanSheet> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
+  async updateSheet(): Promise<PlanSheet> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
+  async deleteSheet(): Promise<void> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
+  async addSheetLayer(): Promise<SheetLayer> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
+  async deleteSheetLayer(): Promise<void> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
+  async replaceSheetZones(): Promise<PlanSheet> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
+  }
+
+  async assignWorkItemZone(): Promise<WorkItem> {
+    throw new Error(MEMORY_PLAN_SHEET_MESSAGE);
   }
 
   async getProjectOverview(): Promise<ProjectOverview> {

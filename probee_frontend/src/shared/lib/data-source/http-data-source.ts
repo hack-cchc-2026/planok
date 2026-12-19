@@ -6,6 +6,8 @@ import type {
   EvidenceFilters,
   EvidenceReviewRequest,
   ImportProposal,
+  LayerDraft,
+  PlanSheet,
   ProjectCard,
   ProjectChanges,
   ProjectDocument,
@@ -14,6 +16,11 @@ import type {
   ProjectOverview,
   ProjectSummary,
   Report,
+  SheetChanges,
+  SheetDraft,
+  SheetLayer,
+  SheetZoneInput,
+  WorkItem,
 } from "@/types";
 
 import { requestJson, type RequestOptions } from "../api";
@@ -102,6 +109,77 @@ export class HttpDataSource implements DataSource {
     notifyDataChanged();
 
     return project;
+  }
+
+  listSheets(): Promise<PlanSheet[]> {
+    return this.request(this.projectPath("/sheets"));
+  }
+
+  async createSheet(draft: SheetDraft): Promise<PlanSheet> {
+    const body = new FormData();
+
+    body.append("file", draft.file, draft.file.name);
+    body.append("name", draft.name);
+    body.append("code", draft.code);
+    body.append("levels", draft.levels.join(","));
+
+    if (draft.page)
+      body.append("page", String(draft.page));
+
+    return this.changed(this.request<PlanSheet>(this.projectPath("/sheets"), { method: "POST", body }));
+  }
+
+  updateSheet(sheetId: string, changes: SheetChanges): Promise<PlanSheet> {
+    return this.changed(this.request<PlanSheet>(this.sheetPath(sheetId), { method: "PATCH", json: changes }));
+  }
+
+  deleteSheet(sheetId: string): Promise<void> {
+    return this.changed(this.request<void>(this.sheetPath(sheetId), { method: "DELETE" }));
+  }
+
+  addSheetLayer(draft: LayerDraft): Promise<SheetLayer> {
+    const body = new FormData();
+
+    body.append("file", draft.file, draft.file.name);
+    body.append("name", draft.name);
+    body.append("discipline", draft.discipline);
+
+    if (draft.page)
+      body.append("page", String(draft.page));
+
+    return this.changed(this.request<SheetLayer>(this.sheetPath(draft.sheetId, "/layers"), { method: "POST", body }));
+  }
+
+  deleteSheetLayer(sheetId: string, layerId: string): Promise<void> {
+    return this.changed(
+      this.request<void>(this.sheetPath(sheetId, `/layers/${encodeURIComponent(layerId)}`), { method: "DELETE" }),
+    );
+  }
+
+  replaceSheetZones(sheetId: string, zones: SheetZoneInput[]): Promise<PlanSheet> {
+    return this.changed(this.request<PlanSheet>(this.sheetPath(sheetId, "/zones"), { method: "PUT", json: { zones } }));
+  }
+
+  assignWorkItemZone(workItemId: string, zoneId: string | null): Promise<WorkItem> {
+    return this.changed(
+      this.request<WorkItem>(this.projectPath(`/work-items/${encodeURIComponent(workItemId)}/zone`), {
+        method: "PATCH",
+        json: { zoneId },
+      }),
+    );
+  }
+
+  private sheetPath(sheetId: string, suffix = ""): string {
+    return this.projectPath(`/sheets/${encodeURIComponent(sheetId)}${suffix}`);
+  }
+
+  /** Avisa a las pantallas que recarguen solo si el cambio se guardó. */
+  private async changed<T>(request: Promise<T>): Promise<T> {
+    const result = await request;
+
+    notifyDataChanged();
+
+    return result;
   }
 
   async getProjectOverview(): Promise<ProjectOverview> {

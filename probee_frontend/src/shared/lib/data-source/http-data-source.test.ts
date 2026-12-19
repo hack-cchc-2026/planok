@@ -190,3 +190,64 @@ describe("MemoryDataSource.getReport", () => {
     expect(report.backingEvidences.map((backing) => backing.workItemId)).toEqual(["P05", "P13", "P01"]);
   });
 });
+
+describe("HttpDataSource sheets", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("uploads a sheet as a form with its floors and PDF page", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: "L-1" }), { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const file = new File(["%PDF"], "planos.pdf", { type: "application/pdf" });
+
+    await new HttpDataSource(() => TOKEN, onUnauthorized, () => PROJECT_ID).createSheet({
+      file,
+      name: "Planta tipo",
+      code: "ARQ-01",
+      levels: [2, 3, 4],
+      page: 2,
+    });
+
+    const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = init.body as FormData;
+
+    expect(path).toBe("/api/projects/auditorium/sheets");
+    expect(init.method).toBe("POST");
+    expect([body.get("name"), body.get("code"), body.get("levels"), body.get("page")]).toEqual([
+      "Planta tipo",
+      "ARQ-01",
+      "2,3,4",
+      "2",
+    ]);
+    expect((body.get("file") as File).name).toBe("planos.pdf");
+  });
+
+  it("saves the zones of a sheet and places a work item in a zone", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const dataSource = new HttpDataSource(() => TOKEN, onUnauthorized, () => PROJECT_ID);
+    const zone = { name: "DEPTO X01", floorPlan: { left: 1, top: 2, width: 3, height: 4 } };
+
+    await dataSource.replaceSheetZones("L-1", [zone]);
+    await dataSource.assignWorkItemZone("P 1", null);
+
+    const [zonesPath, zonesInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const [assignPath, assignInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+
+    expect([zonesPath, zonesInit.method, JSON.parse(zonesInit.body as string)]).toEqual([
+      "/api/projects/auditorium/sheets/L-1/zones",
+      "PUT",
+      { zones: [zone] },
+    ]);
+    expect([assignPath, assignInit.method, JSON.parse(assignInit.body as string)]).toEqual([
+      "/api/projects/auditorium/work-items/P%201/zone",
+      "PATCH",
+      { zoneId: null },
+    ]);
+  });
+
+  it("the sample data has no sheets", async () => {
+    await expect(new MemoryDataSource().listSheets()).resolves.toEqual([]);
+  });
+});

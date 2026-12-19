@@ -12,3 +12,6 @@ export const MEMORY_REVIEW_EVIDENCE_MESSAGE
 
 export const MEMORY_IMPORT_MESSAGE
   = "Cargar documentos de un proyecto requiere conexión con el servidor.";
+
+export const MEMORY_PLAN_SHEET_MESSAGE
+  = "Cargar y editar láminas del plano requiere conexión con el servidor.";
