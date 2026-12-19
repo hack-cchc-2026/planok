@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { UNEXPECTED_ERROR_MESSAGE } from "../api";
+import { ApiError, UNEXPECTED_ERROR_MESSAGE } from "../api";
 
 interface UseAsyncDataReturn<T> {
   data: T | null;
   error: string | null;
+  errorStatus: number | null;
   isLoading: boolean;
   reload: () => void;
 }
@@ -17,6 +18,7 @@ export function useAsyncData<T>(
 ): UseAsyncDataReturn<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [reloadCount, setReloadCount] = useState(0);
 
@@ -28,6 +30,7 @@ export function useAsyncData<T>(
 
     setIsLoading(true);
     setError(null);
+    setErrorStatus(null);
 
     load()
       .then((loadedData) => {
@@ -43,6 +46,7 @@ export function useAsyncData<T>(
           : UNEXPECTED_ERROR_MESSAGE;
 
         setError(message);
+        setErrorStatus(caughtError instanceof ApiError ? caughtError.statusCode : null);
       })
       .finally(() => {
         if (isCurrent)
@@ -56,5 +60,5 @@ export function useAsyncData<T>(
 
   const reload = useCallback(() => setReloadCount((count) => count + 1), []);
 
-  return { data, error, isLoading, reload };
+  return { data, error, errorStatus, isLoading, reload };
 }
