@@ -145,4 +145,13 @@ describe("ReportView", () => {
 
     expect(screen.getByRole("button", { name: "Imprimir" })).toBeInTheDocument();
   });
+
+  it("hides the toolbar and starts page two on a new sheet when printing", () => {
+    render(<ReportView />);
+
+    const toolbar = screen.getByRole("button", { name: "Imprimir" }).parentElement;
+    expect(toolbar).toHaveClass("print:hidden");
+    expect(screen.getByRole("article", { name: "Página 2: respaldo" })).toHaveClass("print:break-before-page");
+    expect(screen.getByRole("article", { name: "Página 1: resumen" })).not.toHaveClass("print:break-before-page");
+  });
 });

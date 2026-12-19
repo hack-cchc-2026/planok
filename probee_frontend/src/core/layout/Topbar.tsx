@@ -36,7 +36,7 @@ export function Topbar({
   const notificationsTriggerRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <header className="sticky top-0 z-20 print:hidden border-b border-line/[0.08] bg-panel/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    <header className="sticky top-0 z-20 border-b border-line/[0.08] bg-panel/80 pt-[env(safe-area-inset-top)] backdrop-blur-md print:hidden">
       <div className="h-px w-full bg-gradient-to-r from-transparent via-accent/30 to-transparent" />
 
       <div className="flex min-h-[56px] items-center justify-between gap-2 px-4 py-2 md:gap-3 md:px-6">
