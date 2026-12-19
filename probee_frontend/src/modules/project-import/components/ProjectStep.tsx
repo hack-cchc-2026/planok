@@ -33,6 +33,11 @@ const NUMBER_FIELDS: [NumberField, string][] = [
 
 const amountFormatter = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
 
+/** Sin permiso para ver el presupuesto, el servidor no envía los montos. */
+function formatAmount(amount: number | null): string {
+  return amount === null ? "—" : amountFormatter.format(amount);
+}
+
 interface ProjectStepProps {
   project: ImportProject;
   sources: Record<string, string>;
@@ -113,7 +118,9 @@ export function ProjectStep({ project, sources, budget, onChange }: ProjectStepP
           ? (
               <>
                 <p className="text-sm text-content-muted">
-                  {`Hoja ${budget.sheetName}: ${budget.itemCount} líneas. Los montos solo se muestran en este paso; las partidas muestran su peso en porcentaje.`}
+                  {budget.directCost === null
+                    ? `Hoja ${budget.sheetName}: ${budget.itemCount} líneas. No tienes permiso para ver los montos del presupuesto; las partidas muestran su peso en porcentaje.`
+                    : `Hoja ${budget.sheetName}: ${budget.itemCount} líneas. Los montos solo se muestran en este paso; las partidas muestran su peso en porcentaje.`}
                 </p>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[520px] text-left text-sm">
@@ -128,13 +135,13 @@ export function ProjectStep({ project, sources, budget, onChange }: ProjectStepP
                       {budget.chapters.map((chapter) => (
                         <tr key={chapter.code} className="border-t border-line/[0.06]">
                           <td className="py-1.5 pr-3">{`${chapter.code}. ${chapter.name}`}</td>
-                          <td className="tabular py-1.5 pr-3 text-right">{amountFormatter.format(chapter.directCost)}</td>
+                          <td className="tabular py-1.5 pr-3 text-right">{formatAmount(chapter.directCost)}</td>
                           <td className="tabular py-1.5 text-right">{chapter.paymentItemCount}</td>
                         </tr>
                       ))}
                       <tr className="border-t border-line/15 font-semibold">
                         <td className="py-1.5 pr-3">Costo directo total</td>
-                        <td className="tabular py-1.5 pr-3 text-right">{amountFormatter.format(budget.directCost)}</td>
+                        <td className="tabular py-1.5 pr-3 text-right">{formatAmount(budget.directCost)}</td>
                         <td />
                       </tr>
                     </tbody>

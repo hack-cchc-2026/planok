@@ -7,6 +7,9 @@ import type {
   EvidenceReviewRequest,
   ImportProposal,
   LayerDraft,
+  PaymentStatement,
+  PaymentStatementReview,
+  PaymentStatementSummary,
   PlanSheet,
   ProjectCard,
   ProjectChanges,
@@ -49,4 +52,13 @@ export interface DataSource {
   replaceSheetZones: (sheetId: string, zones: SheetZoneInput[]) => Promise<PlanSheet>;
   /** Ubica una partida en un recinto, o la deja sin recinto con null. */
   assignWorkItemZone: (workItemId: string, zoneId: string | null) => Promise<WorkItem>;
+  /** Estados de pago del proyecto elegido, del más reciente al más antiguo. */
+  listPaymentStatements: () => Promise<PaymentStatementSummary[]>;
+  getPaymentStatement: (statementId: string) => Promise<PaymentStatement>;
+  /** Prepara el siguiente estado de pago; sin fecha de corte usa la fecha de trabajo del proyecto. */
+  createPaymentStatement: (cutoffDate: string | null) => Promise<PaymentStatement>;
+  recalculatePaymentStatement: (statementId: string) => Promise<PaymentStatement>;
+  submitPaymentStatement: (statementId: string) => Promise<PaymentStatement>;
+  reviewPaymentStatement: (statementId: string, review: PaymentStatementReview) => Promise<PaymentStatement>;
+  deletePaymentStatement: (statementId: string) => Promise<void>;
 }

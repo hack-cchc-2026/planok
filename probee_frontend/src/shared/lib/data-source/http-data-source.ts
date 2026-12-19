@@ -7,6 +7,9 @@ import type {
   EvidenceReviewRequest,
   ImportProposal,
   LayerDraft,
+  PaymentStatement,
+  PaymentStatementReview,
+  PaymentStatementSummary,
   PlanSheet,
   ProjectCard,
   ProjectChanges,
@@ -167,6 +170,42 @@ export class HttpDataSource implements DataSource {
         json: { zoneId },
       }),
     );
+  }
+
+  listPaymentStatements(): Promise<PaymentStatementSummary[]> {
+    return this.request(this.projectPath("/payment-statements"));
+  }
+
+  getPaymentStatement(statementId: string): Promise<PaymentStatement> {
+    return this.request(this.statementPath(statementId));
+  }
+
+  createPaymentStatement(cutoffDate: string | null): Promise<PaymentStatement> {
+    return this.changed(
+      this.request<PaymentStatement>(this.projectPath("/payment-statements"), { method: "POST", json: { cutoffDate } }),
+    );
+  }
+
+  recalculatePaymentStatement(statementId: string): Promise<PaymentStatement> {
+    return this.changed(this.request<PaymentStatement>(this.statementPath(statementId, "/recalculate"), { method: "POST" }));
+  }
+
+  submitPaymentStatement(statementId: string): Promise<PaymentStatement> {
+    return this.changed(this.request<PaymentStatement>(this.statementPath(statementId, "/submit"), { method: "POST" }));
+  }
+
+  reviewPaymentStatement(statementId: string, review: PaymentStatementReview): Promise<PaymentStatement> {
+    return this.changed(
+      this.request<PaymentStatement>(this.statementPath(statementId, "/review"), { method: "POST", json: review }),
+    );
+  }
+
+  deletePaymentStatement(statementId: string): Promise<void> {
+    return this.changed(this.request<void>(this.statementPath(statementId), { method: "DELETE" }));
+  }
+
+  private statementPath(statementId: string, suffix = ""): string {
+    return this.projectPath(`/payment-statements/${encodeURIComponent(statementId)}${suffix}`);
   }
 
   private sheetPath(sheetId: string, suffix = ""): string {

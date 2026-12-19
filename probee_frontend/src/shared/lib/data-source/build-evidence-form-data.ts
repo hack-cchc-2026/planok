@@ -15,6 +15,9 @@ export function buildEvidenceFormData(draft: EvidenceDraft): FormData {
   formData.set("comment", draft.comment);
   formData.set("photosMeta", JSON.stringify(photosMeta));
 
+  if (draft.progressPct !== undefined && draft.progressPct !== null)
+    formData.set("progressPct", String(draft.progressPct));
+
   draft.photos.forEach((photo, index) => {
     formData.append("photos", photo.file, `photo-${index + 1}.jpg`);
   });

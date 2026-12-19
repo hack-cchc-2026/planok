@@ -55,14 +55,16 @@ export interface ImportWorkItem {
 export interface ImportBudgetChapter {
   code: string;
   name: string;
-  directCost: number;
+  /** Vacío para quien no ve el presupuesto (sin el permiso «Presupuesto y pagos: ver»). */
+  directCost: number | null;
   paymentItemCount: number;
   source: string;
 }
 
 export interface ImportBudget {
   sheetName: string;
-  directCost: number;
+  /** Vacío para quien no ve el presupuesto (sin el permiso «Presupuesto y pagos: ver»). */
+  directCost: number | null;
   itemCount: number;
   chapters: ImportBudgetChapter[];
 }

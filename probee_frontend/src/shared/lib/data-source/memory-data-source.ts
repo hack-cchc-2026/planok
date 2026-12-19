@@ -3,6 +3,8 @@ import type {
   Evidence,
   EvidenceFilters,
   ImportProposal,
+  PaymentStatement,
+  PaymentStatementSummary,
   PlanSheet,
   ProjectCard,
   ProjectDocument,
@@ -18,6 +20,7 @@ import {
   MEMORY_CREATE_EVIDENCE_MESSAGE,
   MEMORY_CREATE_PROJECT_MESSAGE,
   MEMORY_IMPORT_MESSAGE,
+  MEMORY_PAYMENT_MESSAGE,
   MEMORY_PLAN_SHEET_MESSAGE,
   MEMORY_UPDATE_PROJECT_MESSAGE,
   MEMORY_REVIEW_EVIDENCE_MESSAGE,
@@ -132,5 +135,33 @@ export class MemoryDataSource implements DataSource {
 
   async reviewEvidence(): Promise<Evidence> {
     throw new Error(MEMORY_REVIEW_EVIDENCE_MESSAGE);
+  }
+
+  async listPaymentStatements(): Promise<PaymentStatementSummary[]> {
+    return [];
+  }
+
+  async getPaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async createPaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async recalculatePaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async submitPaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async reviewPaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async deletePaymentStatement(): Promise<void> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
   }
 }
