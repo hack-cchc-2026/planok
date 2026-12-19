@@ -22,9 +22,9 @@ class GetPaymentStatementService:
         self.find_payment_project_service = find_payment_project_service
         self.find_payment_statement_repository = find_payment_statement_repository
 
-    async def execute(self, tenant_id: str, project_id: str, statement_id: str) -> PaymentStatementSchema:
+    async def execute(self, tenant_id: str, project_id: str, number: int) -> PaymentStatementSchema:
         project = await self.find_payment_project_service.execute(tenant_id, project_id)
-        statement = await self.find_payment_statement_repository.execute(tenant_id, project_id, statement_id)
+        statement = await self.find_payment_statement_repository.execute(tenant_id, project_id, number)
         if statement is None:
             raise NotFoundException(PAYMENT_STATEMENT_NOT_FOUND_MESSAGE)
         return build_payment_statement_schema(statement, build_project_schema(project))

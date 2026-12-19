@@ -44,17 +44,17 @@ async def list_payment_statements(
 
 
 @router.get(
-    "/projects/{project_id}/payment-statements/{statement_id}",
+    "/projects/{project_id}/payment-statements/{number}",
     response_model=PaymentStatementSchema,
     status_code=status.HTTP_200_OK,
 )
 async def get_payment_statement(
     project_id: str,
-    statement_id: str,
+    number: int,
     principal: TenantPrincipalSchema = Depends(require_permission(Module.BUDGET, PermissionAction.READ)),
     session: AsyncSession = Depends(get_session),
 ) -> PaymentStatementSchema:
     return await GetPaymentStatementService(
         payment_project(session),
         FindPaymentStatementRepository(session),
-    ).execute(principal.tenant_id, project_id, statement_id)
+    ).execute(principal.tenant_id, project_id, number)
