@@ -1,9 +1,10 @@
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import Date, Float, ForeignKey, String
+from sqlalchemy import Date, DateTime, Float, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.base_model import BaseModel
+from src.shared.enums.project_status_enum import ProjectStatus
 
 
 class Project(BaseModel):
@@ -15,7 +16,11 @@ class Project(BaseModel):
     )
     id: Mapped[str] = mapped_column(String(50), primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
-    simulated_today: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default=ProjectStatus.DRAFT.value)
+    # Fecha de corte opcional: sin ella, el proyecto trabaja con la fecha de hoy en Chile.
+    cutoff_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     geofence_lat: Mapped[float] = mapped_column(Float)
     geofence_lon: Mapped[float] = mapped_column(Float)
     geofence_radius_m: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)

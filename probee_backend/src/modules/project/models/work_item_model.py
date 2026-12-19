@@ -11,8 +11,8 @@ class WorkItem(BaseModel):
     __tablename__ = "work_items"
     __table_args__ = (
         ForeignKeyConstraint(
-            ["tenant_id", "zone_id"],
-            ["zones.tenant_id", "zones.id"],
+            ["tenant_id", "project_id", "zone_id"],
+            ["zones.tenant_id", "zones.project_id", "zones.id"],
             name="fk_work_items_zone",
             ondelete="CASCADE",
         ),
@@ -22,9 +22,11 @@ class WorkItem(BaseModel):
         ForeignKey("tenants.id", ondelete="CASCADE"),
         primary_key=True,
     )
+    project_id: Mapped[str] = mapped_column(String(50), primary_key=True)
     id: Mapped[str] = mapped_column(String(50), primary_key=True)
     zone_id: Mapped[str] = mapped_column(String(50), index=True)
     name: Mapped[str] = mapped_column(String(200))
-    weight_pct: Mapped[int] = mapped_column(Integer)
+    # Peso en centésimas de punto: 10.000 equivale al 100% de la obra.
+    weight_bp: Mapped[int] = mapped_column(Integer)
     planned_date: Mapped[date] = mapped_column(Date)
     criteria: Mapped[list] = mapped_column(JSONB)

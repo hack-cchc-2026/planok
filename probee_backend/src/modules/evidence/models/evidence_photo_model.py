@@ -10,8 +10,8 @@ class EvidencePhoto(BaseModel):
     __tablename__ = "evidence_photos"
     __table_args__ = (
         ForeignKeyConstraint(
-            ["tenant_id", "evidence_id"],
-            ["evidences.tenant_id", "evidences.id"],
+            ["tenant_id", "project_id", "evidence_id"],
+            ["evidences.tenant_id", "evidences.project_id", "evidences.id"],
             name="fk_evidence_photos_evidence",
             ondelete="CASCADE",
         ),
@@ -19,6 +19,7 @@ class EvidencePhoto(BaseModel):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     tenant_id: Mapped[str] = mapped_column(String(36), index=True)
+    project_id: Mapped[str] = mapped_column(String(50))
     evidence_id: Mapped[str] = mapped_column(String(50), index=True)
     position: Mapped[int] = mapped_column(Integer)
     url: Mapped[str] = mapped_column(String(500))
