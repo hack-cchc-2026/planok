@@ -35,8 +35,13 @@ from src.modules.evidence.services.create_evidence_from_files_service import (
     CreateEvidenceFromFilesService,
 )
 from src.modules.evidence.services.list_evidences_service import ListEvidencesService
+from src.modules.evidence.repositories.update_evidence_details_repository import (
+    UpdateEvidenceDetailsRepository,
+)
 from src.modules.evidence.services.review_evidence_service import ReviewEvidenceService
+from src.modules.evidence.services.update_evidence_service import UpdateEvidenceService
 from src.modules.project.repositories.find_project_repository import FindProjectRepository
+from src.modules.project.repositories.find_work_item_by_id_repository import FindWorkItemByIdRepository
 from src.modules.project.repositories.list_work_items_repository import ListWorkItemsRepository
 from src.modules.project.repositories.list_zones_repository import ListZonesRepository
 from src.modules.project.services.get_project_overview_service import GetProjectOverviewService
@@ -60,7 +65,9 @@ from src.modules.tenant_user.repositories.list_tenant_users_repository import (
 from src.modules.tenant_user.repositories.replace_tenant_user_permissions_repository import (
     ReplaceTenantUserPermissionsRepository,
 )
+from src.modules.tenant_user.repositories.save_tenant_user_repository import SaveTenantUserRepository
 from src.modules.tenant_user.services.list_tenant_users_service import ListTenantUsersService
+from src.modules.tenant_user.services.update_tenant_user_service import UpdateTenantUserService
 from src.modules.tenant_user.services.replace_tenant_user_permissions_service import (
     ReplaceTenantUserPermissionsService,
 )
@@ -84,6 +91,7 @@ from src.shared.helpers.files.build_stored_file_schema_helper import build_store
 from src.shared.schemas.evidence_command_schemas import CreateEvidenceInputSchema
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
+from src.shared.schemas.tenant_user_schemas import UpdateTenantUserRequestSchema
 
 PermissionRequirement = tuple[Module, PermissionAction]
 
@@ -156,6 +164,19 @@ class CreateEvidenceToolInput(BaseModel):
     criteria_met: list[str] = Field(default_factory=list, alias="criteriaMet", max_length=10, description="Criterios de la partida que se cumplen, con el texto exacto")
     comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
     photos: list[PhotoToolInput] = Field(min_length=1, max_length=MAX_PHOTOS_PER_EVIDENCE)
+
+
+class UpdateEvidenceToolInput(BaseModel):
+    evidence_id: str = Field(alias="evidenceId", min_length=1, max_length=50)
+    result: Result | None = Field(default=None, description="Nuevo resultado: cumple, observado o no_ejecutado")
+    criteria_met: list[str] | None = Field(default=None, alias="criteriaMet", max_length=10, description="Lista completa de criterios que se cumplen, con el texto exacto")
+    comment: str | None = Field(default=None, max_length=MAX_COMMENT_LENGTH, description="Nuevo comentario (reemplaza al anterior)")
+
+
+class UpdateUserToolInput(BaseModel):
+    user_id: str = Field(alias="userId", min_length=1, max_length=36)
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    is_active: bool | None = Field(default=None, alias="isActive", description="false desactiva al usuario; true lo reactiva")
 
 
 class ReviewEvidenceToolInput(BaseModel):
@@ -371,6 +392,23 @@ async def review_evidence(context: ToolContext, args: BaseModel) -> dict:
     return {"id": evidence.id, "status": evidence.status.value, "reviewedBy": evidence.reviewed_by}
 
 
+async def update_evidence(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, UpdateEvidenceToolInput)
+    evidence = await UpdateEvidenceService(
+        FindEvidenceByIdRepository(context.session),
+        FindWorkItemByIdRepository(context.session),
+        UpdateEvidenceDetailsRepository(context.session),
+    ).execute(context.principal, args.evidence_id, args.result, args.criteria_met, args.comment)
+    return {
+        "id": evidence.id,
+        "workItemId": evidence.work_item_id,
+        "result": evidence.result,
+        "criteriaMet": evidence.criteria_met,
+        "comment": evidence.comment,
+        "status": evidence.status,
+    }
+
+
 async def list_documents(context: ToolContext, _: BaseModel) -> dict:
     files = await ListStoredFilesRepository(context.session).execute(
         context.principal.tenant_id, FileCategory.DOCUMENT.value
@@ -439,6 +477,23 @@ async def update_user_permissions(context: ToolContext, args: BaseModel) -> dict
     return _dump(user)
 
 
+async def update_user(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, UpdateUserToolInput)
+    changes = {key: value for key, value in (("name", args.name), ("isActive", args.is_active)) if value is not None}
+    if not changes:
+        raise ToolError("Indica qué cambiar: name o isActive")
+    user = await UpdateTenantUserService(
+        FindTenantUserRepository(context.session),
+        SaveTenantUserRepository(context.session),
+    ).execute(
+        context.principal.tenant_id,
+        args.user_id,
+        UpdateTenantUserRequestSchema.model_validate(changes),
+        grantor=context.principal,
+    )
+    return _dump(user)
+
+
 async def get_my_access(context: ToolContext, _: BaseModel) -> dict:
     principal = context.principal
     return {
@@ -479,12 +534,14 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("list_evidences", "Listar evidencias", "Lista evidencias, con filtro opcional por estado o partida.", ListEvidencesInput, list_evidences, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("get_evidence", "Ver evidencia", "Detalle de una evidencia: fotos (con enlace temporal), ubicación, banderas y revisión.", EvidenceIdInput, get_evidence, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos. El servidor calcula huellas y banderas; queda pendiente de revisión.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
+    ToolDefinition("update_evidence", "Corregir evidencia", "Corrige el resultado, los criterios cumplidos o el comentario de una evidencia que sigue pendiente. No cambia fotos ni banderas. Solo quien la registró o quien puede revisar.", UpdateEvidenceToolInput, update_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Hazlo solo si la persona lo pidió explícitamente.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
     ToolDefinition("list_documents", "Listar documentos", "Lista planos y documentos de la obra (PDF, DWG, DXF e imágenes).", NoInput, list_documents, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
     ToolDefinition("get_document", "Ver documento", "Datos de un documento: tipo, tamaño, enlace temporal y resumen (capas y entidades de DXF, versión de DWG, páginas de PDF).", DocumentIdInput, get_document, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
     ToolDefinition("upload_document", "Subir documento", "Guarda un plano o documento (PDF, DWG, DXF o imagen) en la obra, desde un adjunto o en base64.", UploadDocumentToolInput, upload_document, ((Module.PLAN, PermissionAction.WRITE),), is_write=True, module="plan", annotations=WRITE),
     ToolDefinition("list_users", "Listar usuarios", "Lista los usuarios de la organización con sus permisos por módulo.", NoInput, list_users, ((Module.USERS, PermissionAction.READ),), module="users", annotations=READ_ONLY),
     ToolDefinition("update_user_permissions", "Cambiar permisos", "Reemplaza los permisos de otro usuario. Solo puedes otorgar permisos que tú tienes.", UpdateUserPermissionsToolInput, update_user_permissions, ((Module.USERS, PermissionAction.WRITE),), is_write=True, module="users", annotations=WRITE),
+    ToolDefinition("update_user", "Cambiar usuario", "Cambia el nombre de un usuario o lo activa o desactiva. No toca contraseñas. Solo puedes actuar sobre usuarios cuyos permisos tú también tienes.", UpdateUserToolInput, update_user, ((Module.USERS, PermissionAction.WRITE),), is_write=True, module="users", annotations=WRITE),
     ToolDefinition("list_activity", "Ver actividad", "Últimas acciones registradas. Sin permiso de usuarios, solo las tuyas.", ListActivityToolInput, list_activity, annotations=READ_ONLY),
 ]
 

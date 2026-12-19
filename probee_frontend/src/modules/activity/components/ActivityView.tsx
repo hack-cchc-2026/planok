@@ -10,6 +10,8 @@ import { useSession } from "@/shared/lib/session";
 import { Badge, Button, Card, EmptyState, ErrorState, PageHeader, PageSkeleton } from "@/shared/ui";
 import type { ActivityEntry, TenantUserSummary } from "@/types";
 import { CHANNEL_LABELS, STATUS_LABELS, STATUS_TONES } from "../lib/activity-labels";
+import { getUsage, sumUsage } from "../lib/activity-usage";
+import { UsageDetail, UsageSummary } from "./ActivityUsage";
 
 const PAGE_SIZE = 50;
 
@@ -71,6 +73,7 @@ export function ActivityView() {
     return null;
 
   const entries = [...data.entries, ...extra];
+  const usageTotals = sumUsage(entries);
   const selectClasses = "min-h-11 rounded-xl border border-line/20 bg-surface px-3 text-base text-content-strong md:text-sm";
 
   return (
@@ -99,12 +102,15 @@ export function ActivityView() {
           </select>
         </label>
       </div>
+      {usageTotals && <UsageSummary totals={usageTotals} />}
       <Card>
         {entries.length === 0
           ? <EmptyState icon={History} title="Sin actividad" message="Cuando haya acciones registradas, aparecerán aquí." />
           : (
               <ul className="divide-y divide-line/[0.06]">
-                {entries.map((entry) => (
+                {entries.map((entry) => {
+                  const usage = getUsage(entry.details);
+                  return (
                   <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-content-strong">{entry.summary}</p>
@@ -112,8 +118,10 @@ export function ActivityView() {
                     </div>
                     <Badge tone="brand">{CHANNEL_LABELS[entry.channel]}</Badge>
                     <Badge tone={STATUS_TONES[entry.status]}>{STATUS_LABELS[entry.status]}</Badge>
+                    {usage && <UsageDetail usage={usage} />}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
       </Card>

@@ -11,6 +11,7 @@ from uuid import uuid4
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.clients.llm_client import LlmClient, LlmUnavailableError
+from src.core.clients.tenant_llm_factory import describe_tenant_llm
 from src.core.clients.storage_client import StorageClient
 from src.core.config import settings
 from src.core.exceptions.bad_request_exception import BadRequestException
@@ -43,6 +44,7 @@ from src.shared.enums.file_kind_enum import FileKind
 from src.shared.enums.module_enum import Module
 from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.helpers.files.build_stored_file_schema_helper import build_file_url
+from src.shared.helpers.llm.estimate_llm_cost_helper import estimate_llm_usage
 from src.shared.schemas.activity_schemas import ActivityEntrySchema
 from src.shared.schemas.assistant_schemas import (
     AssistantAttachmentSchema,
@@ -266,6 +268,8 @@ class AssistantService:
             tenant.assistant_instructions if tenant else "",
         )
         context = ToolContext(self.session, principal, self.storage, now)
+        provider, model = describe_tenant_llm(tenant)
+        usage_totals = {"calls": 0, "inputTokens": 0, "outputTokens": 0}
 
         for _ in range(MAX_TOOL_ROUNDS):
             try:
@@ -276,6 +280,11 @@ class AssistantService:
                     AssistantMessage(role=ROLE_ASSISTANT, content=[{"text": error.message}], created_at=datetime.now(now.tzinfo)),
                 )
                 break
+
+            usage = response.get("usage") or {}
+            usage_totals["calls"] += 1
+            usage_totals["inputTokens"] += int(usage.get("inputTokens") or 0)
+            usage_totals["outputTokens"] += int(usage.get("outputTokens") or 0)
 
             message = response["message"]
             content = [block for block in message.get("content", []) if "text" in block or "toolUse" in block]
@@ -318,4 +327,34 @@ class AssistantService:
                 ),
             )
 
+        await self._record_usage(principal, conversation.id, provider.value, model or "", usage_totals)
         return self.build_view(conversation, principal.tenant_id, now)
+
+    async def _record_usage(
+        self,
+        principal: TenantPrincipalSchema,
+        conversation_id: str,
+        provider: str,
+        model: str,
+        totals: dict,
+    ) -> None:
+        """Deja en la actividad cuántos tokens usó la respuesta y cuánto costaría (estimado)."""
+        if not totals["calls"]:
+            return
+        usage = estimate_llm_usage(provider, model, totals["inputTokens"], totals["outputTokens"], totals["calls"])
+        cost = usage["cost"]
+        summary = f"Consumo del modelo: {usage['totalTokens']:,} tokens".replace(",", ".")
+        summary += f" (≈ US$ {cost['total']:.4f})" if cost else " (sin tarifa conocida)"
+        await record_activity(
+            ActivityEntrySchema(
+                tenant_id=principal.tenant_id,
+                user_id=principal.user_id,
+                user_name=principal.name,
+                user_email=principal.email,
+                channel=ActivityChannel.ASSISTANT,
+                action="assistant.usage",
+                module=Module.ASSISTANT.value,
+                summary=summary,
+                details={"conversationId": conversation_id, "usage": usage},
+            )
+        )

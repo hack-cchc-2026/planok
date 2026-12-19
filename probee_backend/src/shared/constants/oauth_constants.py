@@ -14,7 +14,7 @@ MAX_CLIENT_NAME_LENGTH = 120
 
 SCOPE_LABELS = {
     SCOPE_READ: "Consultar el proyecto, el panel, las evidencias y los documentos según tus permisos",
-    SCOPE_WRITE: "Registrar o cambiar datos según tus permisos (evidencias, revisiones, documentos)",
+    SCOPE_WRITE: "Registrar o cambiar datos según tus permisos (registrar y corregir evidencias, revisar, subir documentos, administrar usuarios)",
 }
 
 MCP_PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")

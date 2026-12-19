@@ -26,6 +26,30 @@ HTTP_TIMEOUT = httpx.Timeout(120.0, connect=10.0)
 IMAGE_MEDIA_TYPES = {"jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif"}
 
 
+def _count(value: Any) -> int:
+    return value if isinstance(value, int) and value > 0 else 0
+
+
+def normalize_usage(provider: str, usage: dict | None) -> dict:
+    """Unifica el consumo de cada proveedor a {"inputTokens", "outputTokens"}."""
+    usage = usage or {}
+    if provider == "anthropic":
+        # La entrada incluye lo que se leyó o escribió en la caché del prompt.
+        input_tokens = sum(_count(usage.get(key)) for key in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+        output_tokens = _count(usage.get("output_tokens"))
+    elif provider == "openai":
+        input_tokens = _count(usage.get("prompt_tokens"))
+        output_tokens = _count(usage.get("completion_tokens"))
+    elif provider == "gemini":
+        input_tokens = _count(usage.get("promptTokenCount"))
+        # Los tokens de razonamiento se cobran como salida.
+        output_tokens = _count(usage.get("candidatesTokenCount")) + _count(usage.get("thoughtsTokenCount"))
+    else:
+        input_tokens = _count(usage.get("inputTokens"))
+        output_tokens = _count(usage.get("outputTokens"))
+    return {"inputTokens": input_tokens, "outputTokens": output_tokens}
+
+
 def _b64(data: bytes) -> str:
     return base64.b64encode(data).decode("ascii")
 
@@ -120,7 +144,7 @@ def from_anthropic_response(data: dict, model: str = "") -> dict:
     if not content:
         raise empty_response_error("anthropic", model, data.get("stop_reason"))
     stop = "tool_use" if data.get("stop_reason") == "tool_use" else "end_turn"
-    return {"message": {"role": "assistant", "content": content}, "stopReason": stop, "usage": data.get("usage", {})}
+    return {"message": {"role": "assistant", "content": content}, "stopReason": stop, "usage": normalize_usage("anthropic", data.get("usage"))}
 
 
 class AnthropicLlmClient:
@@ -203,7 +227,7 @@ def from_openai_response(data: dict, model: str = "") -> dict:
     if not content:
         raise empty_response_error("openai", model, choice.get("finish_reason"))
     has_tools = any("toolUse" in block for block in content)
-    return {"message": {"role": "assistant", "content": content}, "stopReason": "tool_use" if has_tools else "end_turn", "usage": data.get("usage", {})}
+    return {"message": {"role": "assistant", "content": content}, "stopReason": "tool_use" if has_tools else "end_turn", "usage": normalize_usage("openai", data.get("usage"))}
 
 
 class OpenAiLlmClient:
@@ -290,7 +314,7 @@ def from_gemini_response(data: dict, model: str = "") -> dict:
         block_reason = (data.get("promptFeedback") or {}).get("blockReason")
         raise empty_response_error("gemini", model, block_reason or candidate.get("finishReason"))
     has_tools = any("toolUse" in block for block in content)
-    return {"message": {"role": "assistant", "content": content}, "stopReason": "tool_use" if has_tools else "end_turn", "usage": data.get("usageMetadata", {})}
+    return {"message": {"role": "assistant", "content": content}, "stopReason": "tool_use" if has_tools else "end_turn", "usage": normalize_usage("gemini", data.get("usageMetadata"))}
 
 
 class GeminiLlmClient:
@@ -355,4 +379,4 @@ class BedrockApiKeyLlmClient:
             {"authorization": f"Bearer {self.api_key}", "content-type": "application/json"},
             to_bedrock_rest_request(system, messages, tools, max_tokens),
         )
-        return {"message": data["output"]["message"], "stopReason": data.get("stopReason", "end_turn"), "usage": data.get("usage", {})}
+        return {"message": data["output"]["message"], "stopReason": data.get("stopReason", "end_turn"), "usage": normalize_usage("bedrock", data.get("usage"))}
