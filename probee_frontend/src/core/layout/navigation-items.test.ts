@@ -12,4 +12,16 @@ describe("NAVIGATION_ITEMS", () => {
     expect(NAVIGATION_ITEMS.auditor.some((item) => item.href === "/review")).toBe(false);
     expect(NAVIGATION_ITEMS.mandante.some((item) => item.href === "/review")).toBe(false);
   });
+
+  it("makes the report entry available for the client and the reviewer", () => {
+    const clientItem = NAVIGATION_ITEMS.mandante.find((item) => item.href === "/report");
+    const reviewerItem = NAVIGATION_ITEMS.revisor.find((item) => item.href === "/report");
+
+    expect(clientItem?.isAvailable).toBe(true);
+    expect(reviewerItem?.isAvailable).toBe(true);
+  });
+
+  it("does not offer the report entry to the auditor", () => {
+    expect(NAVIGATION_ITEMS.auditor.some((item) => item.href === "/report")).toBe(false);
+  });
 });

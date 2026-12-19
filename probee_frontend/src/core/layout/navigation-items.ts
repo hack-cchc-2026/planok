@@ -24,10 +24,10 @@ const REVIEW_ITEM: NavItem = {
   icon: ClipboardCheck,
   isAvailable: true,
 };
-const REPORT_ITEM: NavItem = { label: "Informe", href: "/report", icon: FileText, isAvailable: false };
+const REPORT_ITEM: NavItem = { label: "Informe", href: "/report", icon: FileText, isAvailable: true };
 
 export const NAVIGATION_ITEMS: Record<Role, NavItem[]> = {
   auditor: [PLAN_ITEM, AUDIT_ITEM, DASHBOARD_ITEM],
-  revisor: [DASHBOARD_ITEM, REVIEW_ITEM, PLAN_ITEM],
+  revisor: [DASHBOARD_ITEM, REVIEW_ITEM, PLAN_ITEM, REPORT_ITEM],
   mandante: [DASHBOARD_ITEM, PLAN_ITEM, REPORT_ITEM],
 };
