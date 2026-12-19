@@ -8,7 +8,10 @@ from src.modules.evidence.repositories.update_evidence_review_repository import 
 from src.modules.project.repositories.find_project_repository import (
     FindProjectRepository,
 )
+from src.shared.constants.project_constants import PROJECT_NOT_FOUND_MESSAGE
 from src.shared.enums.evidence_status_enum import EvidenceStatus
+from src.shared.helpers.project.build_project_schema_helper import build_project_schema
+from src.shared.helpers.project.resolve_project_today_helper import resolve_project_today
 from src.shared.helpers.evidence.get_utc_now_helper import get_utc_now
 from src.shared.helpers.files.resolve_photo_urls_helper import resolve_photo_urls
 from src.shared.helpers.evidence.resolve_evidence_review_helper import (
@@ -32,28 +35,30 @@ class ReviewEvidenceService:
 
     async def execute(
         self,
+        project_id: str,
         evidence_id: str,
         actor: TenantPrincipalSchema,
         review: ReviewEvidenceSchema,
     ) -> EvidenceSchema:
-        evidence = await self.find_evidence_by_id_repository.execute(actor.tenant_id, evidence_id)
+        project_model = await self.find_project_repository.execute(actor.tenant_id, project_id)
+        if project_model is None:
+            raise NotFoundException(PROJECT_NOT_FOUND_MESSAGE)
+
+        evidence = await self.find_evidence_by_id_repository.execute(actor.tenant_id, project_id, evidence_id)
         if evidence is None:
             raise NotFoundException("No se encontró la evidencia")
 
-        project = await self.find_project_repository.execute(actor.tenant_id)
-        if project is None:
-            raise NotFoundException("No hay un proyecto cargado")
-
+        now = get_utc_now()
         evidence_review = resolve_evidence_review(
             EvidenceStatus(evidence.status),
             review,
             actor.name,
-            project.simulated_today,
-            get_utc_now(),
+            resolve_project_today(build_project_schema(project_model), now),
+            now,
         )
         updated_evidence = await self.update_evidence_review_repository.execute(
             evidence,
             evidence_review,
         )
 
-        return resolve_photo_urls(EvidenceSchema.model_validate(updated_evidence), actor.tenant_id, get_utc_now())
+        return resolve_photo_urls(EvidenceSchema.model_validate(updated_evidence), actor.tenant_id, now)

@@ -12,7 +12,7 @@ from src.shared.schemas.report_zone_schema import ReportZoneSchema
 
 class ReportSchema(ApiSchema):
     project_name: str
-    simulated_today: date
+    today: date
     generated_by: str
     planned_progress: float
     actual_progress: float

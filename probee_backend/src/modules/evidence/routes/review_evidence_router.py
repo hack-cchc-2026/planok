@@ -13,6 +13,10 @@ from src.modules.evidence.services.review_evidence_service import ReviewEvidence
 from src.modules.project.repositories.find_project_repository import (
     FindProjectRepository,
 )
+from src.modules.project.repositories.list_projects_repository import ListProjectsRepository
+from src.modules.project.services.resolve_default_project_service import (
+    ResolveDefaultProjectService,
+)
 from src.shared.enums.module_enum import Module
 from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.schemas.evidence_schema import EvidenceSchema
@@ -22,20 +26,41 @@ from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 router = APIRouter(tags=["evidence"])
 
 
+def build_review_evidence_service(session: AsyncSession) -> ReviewEvidenceService:
+    return ReviewEvidenceService(
+        FindEvidenceByIdRepository(session),
+        FindProjectRepository(session),
+        UpdateEvidenceReviewRepository(session),
+    )
+
+
 @router.patch(
-    "/evidences/{evidence_id}",
+    "/projects/{project_id}/evidences/{evidence_id}",
     response_model=EvidenceSchema,
     status_code=status.HTTP_200_OK,
 )
 async def review_evidence(
+    project_id: str,
     evidence_id: str,
     review: ReviewEvidenceSchema,
     actor: TenantPrincipalSchema = Depends(require_permission(Module.REVIEW, PermissionAction.APPROVE)),
     session: AsyncSession = Depends(get_session),
 ) -> EvidenceSchema:
-    review_evidence_service = ReviewEvidenceService(
-        FindEvidenceByIdRepository(session),
-        FindProjectRepository(session),
-        UpdateEvidenceReviewRepository(session),
-    )
-    return await review_evidence_service.execute(evidence_id, actor, review)
+    return await build_review_evidence_service(session).execute(project_id, evidence_id, actor, review)
+
+
+@router.patch(
+    "/evidences/{evidence_id}",
+    response_model=EvidenceSchema,
+    status_code=status.HTTP_200_OK,
+    deprecated=True,
+    summary="Revisa una evidencia del primer proyecto activo (usa /projects/{projectId}/evidences/{id})",
+)
+async def review_evidence_in_default_project(
+    evidence_id: str,
+    review: ReviewEvidenceSchema,
+    actor: TenantPrincipalSchema = Depends(require_permission(Module.REVIEW, PermissionAction.APPROVE)),
+    session: AsyncSession = Depends(get_session),
+) -> EvidenceSchema:
+    project = await ResolveDefaultProjectService(ListProjectsRepository(session)).execute(actor.tenant_id)
+    return await build_review_evidence_service(session).execute(project.id, evidence_id, actor, review)

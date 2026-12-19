@@ -36,7 +36,7 @@ async def build_report(session_factory: async_sessionmaker[AsyncSession]):
             list_work_items_repository,
             list_evidences_repository,
         )
-        return await get_report_service.execute(DEMO_TENANT_ID, "Marta")
+        return await get_report_service.execute(DEMO_TENANT_ID, "auditorium", "Marta")
 
 
 class TestGetReportIntegration:

@@ -13,7 +13,7 @@ def resolve_evidence_review(
     current_status: EvidenceStatus,
     review: ReviewEvidenceSchema,
     reviewer: str,
-    simulated_today: date,
+    project_today: date,
     now: datetime,
 ) -> EvidenceReviewSchema:
     if review.status == current_status:
@@ -26,7 +26,7 @@ def resolve_evidence_review(
         return EvidenceReviewSchema(
             status=EvidenceStatus.VERIFIED,
             reviewed_by=reviewer,
-            reviewed_at=build_reviewed_at(simulated_today, now),
+            reviewed_at=build_reviewed_at(project_today, now),
         )
 
     rejection_reason = (review.rejection_reason or "").strip()
@@ -41,6 +41,6 @@ def resolve_evidence_review(
     return EvidenceReviewSchema(
         status=EvidenceStatus.REJECTED,
         reviewed_by=reviewer,
-        reviewed_at=build_reviewed_at(simulated_today, now),
+        reviewed_at=build_reviewed_at(project_today, now),
         rejection_reason=rejection_reason,
     )

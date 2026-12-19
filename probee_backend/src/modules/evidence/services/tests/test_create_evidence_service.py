@@ -23,6 +23,7 @@ from src.shared.schemas.evidence_upload_schema import EvidenceUploadSchema
 
 ACTOR = principal_for("auditor", "Nico")
 CRITERIA = ["Fijas", "Sin daño"]
+PROJECT_ID = "auditorium"
 
 
 def build_work_item_model() -> SimpleNamespace:
@@ -40,7 +41,8 @@ def build_project_model() -> SimpleNamespace:
     return SimpleNamespace(
         id="auditorium",
         name="Auditorio",
-        simulated_today=datetime(2026, 12, 18).date(),
+        status="activo",
+        cutoff_date=datetime(2026, 12, 18).date(),
         geofence_lat=CENTER_LAT,
         geofence_lon=CENTER_LON,
         geofence_radius_m=150.0,
@@ -105,7 +107,7 @@ class TestCreateEvidenceService:
         service, create_repository, save_service = build_service()
         content = build_noise_image_bytes(21)
 
-        evidence = await service.execute(ACTOR, build_upload([build_uploaded_photo(content)]))
+        evidence = await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(content)]))
 
         assert evidence.status == EvidenceStatus.PENDING
         assert evidence.flags == []
@@ -113,7 +115,7 @@ class TestCreateEvidenceService:
         assert evidence.comment == "Todo bien"
         assert evidence.photos[0].hash == compute_sha256(content)
         save_service.execute.assert_awaited_once()
-        create_repository.execute.assert_awaited_once_with(ACTOR.tenant_id, evidence)
+        create_repository.execute.assert_awaited_once_with(ACTOR.tenant_id, PROJECT_ID, evidence)
 
     @pytest.mark.unit
     async def test_t7_the_same_photo_in_another_work_item_is_repeated(self):
@@ -121,7 +123,7 @@ class TestCreateEvidenceService:
         earlier = datetime.now(timezone.utc) - timedelta(hours=2)
         service, _, _ = build_service(existing_photos=[build_existing_photo_model(content, earlier)])
 
-        evidence = await service.execute(ACTOR, build_upload([build_uploaded_photo(content)]))
+        evidence = await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(content)]))
 
         assert evidence.flags == [Flag.REPEATED_PHOTO]
 
@@ -132,7 +134,7 @@ class TestCreateEvidenceService:
         service, _, _ = build_service(existing_photos=[build_existing_photo_model(original, earlier)])
         copy_with_other_bytes = build_noise_image_bytes(23, image_format="PNG", size=64)
 
-        evidence = await service.execute(ACTOR, build_upload([build_uploaded_photo(copy_with_other_bytes)]))
+        evidence = await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(copy_with_other_bytes)]))
 
         assert evidence.photos[0].hash != compute_sha256(original)
         assert evidence.flags == [Flag.REPEATED_PHOTO]
@@ -143,6 +145,7 @@ class TestCreateEvidenceService:
 
         evidence = await service.execute(
             ACTOR,
+            PROJECT_ID,
             build_upload([build_uploaded_photo(build_noise_image_bytes(24), lat=None, lon=None)]),
         )
 
@@ -154,7 +157,7 @@ class TestCreateEvidenceService:
         service, _, _ = build_service()
         photo = build_uploaded_photo(build_noise_image_bytes(25), lat=CENTER_LAT + 0.018)
 
-        evidence = await service.execute(ACTOR, build_upload([photo]))
+        evidence = await service.execute(ACTOR, PROJECT_ID, build_upload([photo]))
 
         assert evidence.flags == [Flag.OUT_OF_ZONE]
 
@@ -164,7 +167,7 @@ class TestCreateEvidenceService:
         captured_at = datetime.now(timezone.utc) - timedelta(days=6)
         photo = build_uploaded_photo(build_noise_image_bytes(26), captured_at=captured_at)
 
-        evidence = await service.execute(ACTOR, build_upload([photo]))
+        evidence = await service.execute(ACTOR, PROJECT_ID, build_upload([photo]))
 
         assert evidence.flags == [Flag.STALE_PHOTO]
 
@@ -175,6 +178,7 @@ class TestCreateEvidenceService:
 
         evidence = await service.execute(
             ACTOR,
+            PROJECT_ID,
             build_upload([build_uploaded_photo(content) for content in contents]),
         )
 
@@ -188,7 +192,7 @@ class TestCreateEvidenceService:
         photos = [build_uploaded_photo(build_noise_image_bytes(40 + index)) for index in range(photo_count)]
 
         with pytest.raises(BadRequestException) as error:
-            await service.execute(ACTOR, build_upload(photos))
+            await service.execute(ACTOR, PROJECT_ID, build_upload(photos))
 
         assert error.value.field == "photos"
         create_repository.execute.assert_not_awaited()
@@ -199,7 +203,7 @@ class TestCreateEvidenceService:
         service.find_work_item_by_id_repository.execute.return_value = None
 
         with pytest.raises(BadRequestException) as error:
-            await service.execute(ACTOR, build_upload([build_uploaded_photo(build_noise_image_bytes(50))]))
+            await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(build_noise_image_bytes(50))]))
 
         assert error.value.field == "workItemId"
         create_repository.execute.assert_not_awaited()
@@ -211,6 +215,7 @@ class TestCreateEvidenceService:
         with pytest.raises(BadRequestException) as error:
             await service.execute(
                 ACTOR,
+                PROJECT_ID,
                 build_upload([build_uploaded_photo(build_noise_image_bytes(51))], criteria_met=["Inventado"]),
             )
 
@@ -225,7 +230,7 @@ class TestCreateEvidenceService:
         ]
 
         with pytest.raises(BadRequestException):
-            await service.execute(ACTOR, build_upload(photos))
+            await service.execute(ACTOR, PROJECT_ID, build_upload(photos))
 
         save_service.execute.assert_not_awaited()
         create_repository.execute.assert_not_awaited()
@@ -235,6 +240,6 @@ class TestCreateEvidenceService:
         service, create_repository, _ = build_service(storage_error=RuntimeError("boom"))
 
         with pytest.raises(ServiceUnavailableException):
-            await service.execute(ACTOR, build_upload([build_uploaded_photo(build_noise_image_bytes(54))]))
+            await service.execute(ACTOR, PROJECT_ID, build_upload([build_uploaded_photo(build_noise_image_bytes(54))]))
 
         create_repository.execute.assert_not_awaited()
