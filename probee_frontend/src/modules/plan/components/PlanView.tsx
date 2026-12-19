@@ -1,76 +1,103 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Map } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import { EmptyState, ErrorState, LoadingState } from "@/shared/ui";
-import type { WorkItemStatus } from "@/types";
+import { Card, CardHeader, EmptyState, ErrorState, PageHeader, PageSkeleton } from "@/shared/ui";
 
 import { usePlanData } from "../hooks";
-import { FloorPlanMap } from "./FloorPlanMap";
-import { ZoneWorkItemList } from "./ZoneWorkItemList";
+import { findLatestEvidences } from "../lib";
+import { FloorPlanCanvas } from "./FloorPlanCanvas";
+import { ZoneInspector } from "./ZoneInspector";
 
 export function PlanView() {
   const { data, error, isLoading, reload } = usePlanData();
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
+  const [selectedWorkItemId, setSelectedWorkItemId] = useState<string | null>(null);
+  const inspectorRef = useRef<HTMLElement>(null);
 
-  const zoneStatuses = useMemo(() => {
-    const statusesByZone: Record<string, WorkItemStatus[]> = {};
+  const latestEvidences = useMemo(
+    () => findLatestEvidences(data?.evidences ?? []),
+    [data],
+  );
 
-    if (!data)
-      return statusesByZone;
-
-    for (const workItem of data.overview.workItems) {
-      const status = data.dashboard.statuses[workItem.id] ?? "pendiente";
-
-      statusesByZone[workItem.zoneId] = [
-        ...(statusesByZone[workItem.zoneId] ?? []),
-        status,
-      ];
-    }
-
-    return statusesByZone;
-  }, [data]);
+  useEffect(() => {
+    if (selectedZoneId)
+      inspectorRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [selectedZoneId]);
 
   if (isLoading)
-    return <LoadingState message="Cargando el plano..." />;
+    return <PageSkeleton />;
 
   if (error)
     return <ErrorState message={error} onRetry={reload} />;
 
-  if (!data || data.overview.zones.length === 0)
-    return <EmptyState message="Todavía no hay recintos cargados." />;
+  if (!data || data.overview.zones.length === 0) {
+    return (
+      <EmptyState
+        icon={Map}
+        title="Todavía no hay recintos"
+        message="Cuando se cargue el proyecto, el plano aparecerá aquí."
+      />
+    );
+  }
 
-  const selectedZone = data.overview.zones.find((zone) => zone.id === selectedZoneId);
+  const { overview, dashboard } = data;
+  const selectedZone = overview.zones.find((zone) => zone.id === selectedZoneId) ?? null;
+  const zoneWorkItems = overview.workItems.filter((workItem) => workItem.zoneId === selectedZoneId);
+
+  function handleSelectZone(zoneId: string) {
+    setSelectedZoneId(zoneId);
+    setSelectedWorkItemId(null);
+  }
+
+  function handleSelectWorkItem(workItemId: string) {
+    const workItem = overview.workItems.find((candidate) => candidate.id === workItemId);
+
+    if (!workItem)
+      return;
+
+    setSelectedZoneId(workItem.zoneId);
+    setSelectedWorkItemId(workItemId);
+  }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 p-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-gray-900">Plano</h1>
-        <p className="text-base text-gray-700">
-          Toca un recinto para ver sus partidas.
-        </p>
-      </header>
-
-      <FloorPlanMap
-        zones={data.overview.zones}
-        zoneStatuses={zoneStatuses}
-        selectedZoneId={selectedZoneId}
-        onSelectZone={setSelectedZoneId}
+    <div className="mx-auto flex w-full min-w-0 max-w-[1400px] flex-col gap-6 p-4 md:p-8">
+      <PageHeader
+        title="Plano del auditorio"
+        description="Cada recinto muestra su estado. Toca un recinto o un pin para ver las partidas y su evidencia."
       />
 
-      {selectedZone
-        ? (
-            <ZoneWorkItemList
-              zone={selectedZone}
-              workItems={data.overview.workItems.filter(
-                (workItem) => workItem.zoneId === selectedZone.id,
-              )}
-              statuses={data.dashboard.statuses}
-            />
-          )
-        : (
-            <EmptyState message="Elige un recinto en el plano." />
-          )}
+      <Card className="min-w-0">
+        <CardHeader
+          title="Planta general"
+          description={`${overview.workItems.length} partidas en ${overview.zones.length} recintos`}
+        />
+
+        <div className="min-w-0 p-3 pt-2 md:p-4 md:pt-2">
+          <FloorPlanCanvas
+            zones={overview.zones}
+            workItems={overview.workItems}
+            statuses={dashboard.statuses}
+            selectedZoneId={selectedZoneId}
+            selectedWorkItemId={selectedWorkItemId}
+            onSelectZone={handleSelectZone}
+            onSelectWorkItem={handleSelectWorkItem}
+          />
+        </div>
+      </Card>
+
+      <aside ref={inspectorRef} aria-label="Detalle del recinto" className="scroll-mt-24">
+        <ZoneInspector
+          zone={selectedZone}
+          workItems={zoneWorkItems}
+          statuses={dashboard.statuses}
+          latestEvidences={latestEvidences}
+          simulatedToday={overview.project.simulatedToday}
+          selectedWorkItemId={selectedWorkItemId}
+          onSelectWorkItem={handleSelectWorkItem}
+        />
+      </aside>
     </div>
   );
 }

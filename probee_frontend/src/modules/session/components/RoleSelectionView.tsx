@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight, Camera, ClipboardCheck, Eye, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -10,10 +11,18 @@ import {
   ROLES,
 } from "@/shared/lib/constants";
 import { useSession } from "@/shared/lib/session";
-import { Button, LoadingState } from "@/shared/ui";
+import { BrandMark, Button, PageSkeleton } from "@/shared/ui";
 import type { Role } from "@/types";
 
 import { validateActorName } from "../lib";
+import { BrandPanel } from "./BrandPanel";
+import { RoleOptionCard } from "./RoleOptionCard";
+
+const ROLE_ICONS: Record<Role, LucideIcon> = {
+  auditor: Camera,
+  revisor: ClipboardCheck,
+  mandante: Eye,
+};
 
 export function RoleSelectionView() {
   const router = useRouter();
@@ -28,7 +37,7 @@ export function RoleSelectionView() {
   }, [actor, router]);
 
   if (!isReady || actor)
-    return <LoadingState />;
+    return <PageSkeleton />;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -45,70 +54,71 @@ export function RoleSelectionView() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-8 p-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-gray-900">Probee</h1>
-        <p className="text-base text-gray-700">
-          Verifica el avance de la obra con fotos y decide con evidencia.
-        </p>
-      </header>
+    <div className="grid min-h-screen bg-canvas bg-workspace-canvas lg:grid-cols-[1.1fr_1fr]">
+      <BrandPanel />
 
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="actor-name" className="text-base font-medium text-gray-900">
-            Tu nombre
-          </label>
+      <main className="flex flex-col items-center justify-center gap-8 p-6 md:p-12">
+        <BrandMark className="lg:hidden" />
 
-          <input
-            id="actor-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            autoComplete="given-name"
-            aria-invalid={nameError !== null}
-            aria-describedby={nameError ? "actor-name-error" : undefined}
-            className="min-h-12 rounded-lg border border-gray-400 px-4 text-base"
-          />
-
-          {nameError && (
-            <p id="actor-name-error" role="alert" className="text-base text-red-900">
-              {nameError}
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex w-full max-w-md animate-rise-in flex-col gap-6 rounded-2xl border border-line/[0.08] bg-surface p-6 shadow-raised md:p-8"
+        >
+          <header className="flex flex-col gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight text-content-strong">
+              Ingresa a la demo
+            </h1>
+            <p className="text-base text-content-muted md:text-sm">
+              Elige un rol y tu nombre. No necesitas contraseña.
             </p>
-          )}
-        </div>
+          </header>
 
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 text-base font-medium text-gray-900">
-            Elige tu rol
-          </legend>
-
-          {ROLES.map((roleOption) => (
-            <label
-              key={roleOption}
-              className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-gray-300 p-4 has-[:checked]:border-blue-700 has-[:checked]:bg-blue-50"
-            >
-              <input
-                type="radio"
-                name="role"
-                value={roleOption}
-                checked={role === roleOption}
-                onChange={() => setRole(roleOption)}
-                className="mt-1 h-5 w-5"
-              />
-
-              <span className="flex flex-col">
-                <span className="text-base font-medium text-gray-900">
-                  {ROLE_LABELS[roleOption]}
-                </span>
-                <span className="text-base text-gray-700">
-                  {ROLE_DESCRIPTIONS[roleOption]}
-                </span>
-              </span>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="actor-name" className="text-sm font-medium text-content-strong">
+              Tu nombre
             </label>
-          ))}
-        </fieldset>
 
-        <Button type="submit">Continuar</Button>
-      </form>
-    </main>
+            <input
+              id="actor-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              autoComplete="given-name"
+              placeholder="Por ejemplo, Daniela"
+              aria-invalid={nameError !== null}
+              aria-describedby={nameError ? "actor-name-error" : undefined}
+              className="min-h-12 rounded-xl border border-line/20 bg-surface px-4 text-base text-content-strong shadow-button placeholder:text-content-faint hover:border-line/30 aria-[invalid=true]:border-red-500 md:min-h-11 md:text-sm"
+            />
+
+            {nameError && (
+              <p id="actor-name-error" role="alert" className="text-sm text-red-700">
+                {nameError}
+              </p>
+            )}
+          </div>
+
+          <fieldset className="flex flex-col gap-2.5">
+            <legend className="mb-1 text-sm font-medium text-content-strong">Tu rol</legend>
+
+            {ROLES.map((roleOption) => (
+              <RoleOptionCard
+                key={roleOption}
+                role={roleOption}
+                label={ROLE_LABELS[roleOption]}
+                description={ROLE_DESCRIPTIONS[roleOption]}
+                icon={ROLE_ICONS[roleOption]}
+                isSelected={role === roleOption}
+                onSelect={setRole}
+              />
+            ))}
+          </fieldset>
+
+          <Button type="submit" className="w-full">
+            Continuar
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Button>
+        </form>
+      </main>
+    </div>
   );
 }

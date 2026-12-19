@@ -26,7 +26,7 @@ const DATA_SOURCE_KIND: DataSourceKind
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="es">
-      <body className="bg-white text-base text-gray-900 antialiased">
+      <body className="min-h-screen text-content antialiased">
         <Providers dataSourceKind={DATA_SOURCE_KIND}>{children}</Providers>
       </body>
     </html>

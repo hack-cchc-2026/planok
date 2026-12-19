@@ -1,3 +1,5 @@
+import { ChevronDown } from "lucide-react";
+
 import type { Zone } from "@/types";
 
 interface ZoneFilterProps {
@@ -8,16 +10,16 @@ interface ZoneFilterProps {
 
 export function ZoneFilter({ zones, selectedZoneId, onChange }: ZoneFilterProps) {
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor="zone-filter" className="text-base font-medium text-gray-900">
-        Recinto
+    <div className="relative">
+      <label htmlFor="zone-filter" className="sr-only">
+        Filtrar por recinto
       </label>
 
       <select
         id="zone-filter"
         value={selectedZoneId ?? ""}
         onChange={(event) => onChange(event.target.value || null)}
-        className="min-h-12 rounded-lg border border-gray-400 bg-white px-4 text-base"
+        className="min-h-12 w-full appearance-none rounded-xl border border-line/15 bg-surface py-2 pl-4 pr-10 text-base text-content-strong shadow-button hover:border-line/25 md:min-h-10 md:text-sm"
       >
         <option value="">Todos los recintos</option>
 
@@ -27,6 +29,11 @@ export function ZoneFilter({ zones, selectedZoneId, onChange }: ZoneFilterProps)
           </option>
         ))}
       </select>
+
+      <ChevronDown
+        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-muted"
+        aria-hidden
+      />
     </div>
   );
 }

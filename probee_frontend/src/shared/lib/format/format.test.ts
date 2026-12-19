@@ -1,4 +1,5 @@
 import { formatDecimal } from "./format-decimal";
+import { formatLongDate } from "./format-long-date";
 import { formatShortDate } from "./format-short-date";
 
 describe("formatDecimal", () => {
@@ -18,5 +19,11 @@ describe("formatShortDate", () => {
 
   it("removes the leading zero from the day", () => {
     expect(formatShortDate("2026-12-05")).toBe("5 dic");
+  });
+});
+
+describe("formatLongDate", () => {
+  it("includes the year", () => {
+    expect(formatLongDate("2026-12-18")).toBe("18 dic 2026");
   });
 });

@@ -1,23 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-import { formatDecimal } from "@/shared/lib/format";
-import { ErrorState, LoadingState } from "@/shared/ui";
+import { ErrorState, PageHeader, PageSkeleton } from "@/shared/ui";
 
 import { useDashboardData } from "../hooks";
-import { filterLateWorkItems } from "../lib";
-import { KpiCard } from "./KpiCard";
-import { LateWorkItemList } from "./LateWorkItemList";
+import { buildFindings, calculateZoneProgress, filterLateWorkItems } from "../lib";
+import { FindingsCard } from "./FindingsCard";
+import { LateWorkItemsCard } from "./LateWorkItemsCard";
 import { ProgressCurveChart } from "./ProgressCurveChart";
-import { ZoneFilter } from "./ZoneFilter";
+import { SummaryCard } from "./SummaryCard";
+import { ZoneProgressCard } from "./ZoneProgressCard";
 
 export function DashboardView() {
   const { data, error, isLoading, reload } = useDashboardData();
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
 
+  const zoneProgress = useMemo(() => {
+    if (!data)
+      return [];
+
+    return calculateZoneProgress(
+      data.overview.zones,
+      data.overview.workItems,
+      data.dashboard.statuses,
+      data.overview.project.simulatedToday,
+    );
+  }, [data]);
+
+  const findings = useMemo(() => {
+    if (!data)
+      return [];
+
+    return buildFindings(data.evidences, data.overview.workItems, data.dashboard);
+  }, [data]);
+
   if (isLoading)
-    return <LoadingState message="Cargando el panel..." />;
+    return <PageSkeleton />;
 
   if (error)
     return <ErrorState message={error} onRetry={reload} />;
@@ -29,51 +48,28 @@ export function DashboardView() {
   const lateWorkItems = filterLateWorkItems(dashboard.lateWorkItems, selectedZoneId);
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8 p-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-gray-900">Panel de avance</h1>
-        <p className="text-base text-gray-700">{overview.project.name}</p>
-      </header>
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-6 p-4 md:p-8">
+      <PageHeader
+        title="Panel de avance"
+        description={`${overview.project.name}. Avance real contra la planificación, con la evidencia que lo respalda.`}
+      />
 
-      <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <KpiCard label="Avance del plan" value={`${dashboard.plannedProgress} %`} />
-        <KpiCard label="Avance real" value={`${dashboard.actualProgress} %`} />
-        <KpiCard
-          label="Desviación"
-          value={`${dashboard.deviationPoints} puntos`}
-          hint="Real menos plan"
-        />
-        <KpiCard
-          label="Desviación en días"
-          value={`${formatDecimal(dashboard.deviationDays)} días`}
-          hint="Promedio ponderado"
-        />
-      </section>
+      <SummaryCard dashboard={dashboard} />
 
-      <section aria-labelledby="curve-title" className="flex flex-col gap-3">
-        <h2 id="curve-title" className="text-xl font-semibold text-gray-900">
-          Avance acumulado
-        </h2>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <ProgressCurveChart curve={dashboard.curve} today={overview.project.simulatedToday} />
+        <ZoneProgressCard zoneProgress={zoneProgress} />
+      </div>
 
-        <ProgressCurveChart
-          curve={dashboard.curve}
-          today={overview.project.simulatedToday}
-        />
-      </section>
-
-      <section aria-labelledby="late-title" className="flex flex-col gap-4">
-        <h2 id="late-title" className="text-xl font-semibold text-gray-900">
-          Partidas atrasadas
-        </h2>
-
-        <ZoneFilter
+      <div className="grid gap-6 xl:grid-cols-2">
+        <FindingsCard findings={findings} />
+        <LateWorkItemsCard
+          lateWorkItems={lateWorkItems}
           zones={overview.zones}
           selectedZoneId={selectedZoneId}
-          onChange={setSelectedZoneId}
+          onZoneChange={setSelectedZoneId}
         />
-
-        <LateWorkItemList lateWorkItems={lateWorkItems} zones={overview.zones} />
-      </section>
+      </div>
     </div>
   );
 }

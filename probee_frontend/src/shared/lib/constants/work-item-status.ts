@@ -1,5 +1,7 @@
 import type { WorkItemStatus } from "@/types";
 
+export type StatusTone = "success" | "warning" | "danger" | "neutral";
+
 export const WORK_ITEM_STATUS_LABELS: Record<WorkItemStatus, string> = {
   cumplida: "Cumplida",
   observada: "Observada",
@@ -8,10 +10,17 @@ export const WORK_ITEM_STATUS_LABELS: Record<WorkItemStatus, string> = {
   pendiente: "Pendiente",
 };
 
-export const WORK_ITEM_STATUS_CLASSES: Record<WorkItemStatus, string> = {
-  cumplida: "bg-green-100 text-green-900",
-  observada: "bg-amber-100 text-amber-900",
-  en_revision: "bg-amber-100 text-amber-900",
-  atrasada: "bg-red-100 text-red-900",
-  pendiente: "bg-gray-100 text-gray-800",
+export const WORK_ITEM_STATUS_TONES: Record<WorkItemStatus, StatusTone> = {
+  cumplida: "success",
+  observada: "warning",
+  en_revision: "warning",
+  atrasada: "danger",
+  pendiente: "neutral",
+};
+
+export const STATUS_TONE_HEX: Record<StatusTone, string> = {
+  success: "#16a34a",
+  warning: "#d97706",
+  danger: "#dc2626",
+  neutral: "#64748b",
 };

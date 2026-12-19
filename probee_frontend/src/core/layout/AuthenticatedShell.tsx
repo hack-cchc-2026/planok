@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
 import { useSession } from "@/shared/lib/session";
-import { LoadingState } from "@/shared/ui";
+import { PageSkeleton } from "@/shared/ui";
 
 import { AppShell } from "./AppShell";
 
@@ -22,7 +22,7 @@ export function AuthenticatedShell({ children }: AuthenticatedShellProps) {
   }, [isReady, actor, router]);
 
   if (!isReady || !actor)
-    return <LoadingState />;
+    return <PageSkeleton />;
 
   return <AppShell>{children}</AppShell>;
 }

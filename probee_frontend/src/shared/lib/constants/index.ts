@@ -1,3 +1,4 @@
+export { FLAG_DESCRIPTIONS, FLAG_LABELS } from "./flags";
 export {
   ROLE_DESCRIPTIONS,
   ROLE_HOME_PATHS,
@@ -5,6 +6,8 @@ export {
   ROLES,
 } from "./roles";
 export {
-  WORK_ITEM_STATUS_CLASSES,
+  STATUS_TONE_HEX,
   WORK_ITEM_STATUS_LABELS,
+  WORK_ITEM_STATUS_TONES,
+  type StatusTone,
 } from "./work-item-status";
