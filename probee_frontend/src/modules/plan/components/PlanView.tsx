@@ -1,13 +1,14 @@
 "use client";
 
-import { Map } from "lucide-react";
+import { Map, Upload } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useDataSource } from "@/shared/lib/data-source";
 import { SecondarySidebarPortal } from "@/shared/lib/layout";
 import { useProjectSelectionContext } from "@/shared/lib/project-selection";
 import { filterWorkItems, sortWorkItems } from "@/shared/lib/work-item-filters";
-import { EmptyState, ErrorState, Modal, PageSkeleton } from "@/shared/ui";
+import { Button, EmptyState, ErrorState, Modal, PageSkeleton } from "@/shared/ui";
 
 import { usePlanControls, usePlanData } from "../hooks";
 import {
@@ -19,7 +20,8 @@ import { KanbanBoard } from "./kanban/KanbanBoard";
 import { PlanMapView } from "./PlanMapView";
 import { PlanSidebar } from "./plan-sidebar/PlanSidebar";
 import { PlanToolbar } from "./plan-toolbar/PlanToolbar";
-import { WorkItemDetailModal } from "./work-item-detail";
+import { SheetFormModal, SheetPlanView } from "./sheet-plan";
+import { WorkItemDetailModal, type ZoneOption } from "./work-item-detail";
 import { WorkItemTable } from "./work-item-table";
 
 export function PlanView() {
@@ -32,6 +34,11 @@ export function PlanView() {
   const projectSelection = useProjectSelectionContext();
   const selectedProjectId = projectSelection?.selectedProject?.id ?? null;
   const previousProjectIdRef = useRef(selectedProjectId);
+  const dataSource = useDataSource();
+  const [isSheetFormOpen, setIsSheetFormOpen] = useState(false);
+  const [createdSheetId, setCreatedSheetId] = useState<string | null>(null);
+  const canEditPlan = Boolean(projectSelection?.canCreateProject)
+    && projectSelection?.selectedProject?.status !== "archivado";
 
   // Los recintos son de cada proyecto: al cambiar de proyecto se quita el filtro por recinto.
   useEffect(() => {
@@ -99,7 +106,8 @@ export function PlanView() {
     [hasActiveFilters, matchingWorkItems],
   );
 
-  if (isLoading)
+  // Al recargar tras un cambio se mantiene la pantalla (lámina, piso y capas elegidas) en vez del esqueleto.
+  if (isLoading && !data)
     return <PageSkeleton />;
 
   if (error && errorStatus !== 404)
@@ -132,9 +140,34 @@ export function PlanView() {
     );
   }
 
-  const hasWorkItemsWithoutPlan = Boolean(data && data.overview.zones.length === 0 && data.overview.workItems.length > 0);
+  const sheets = data?.sheets ?? [];
+  const hasSheets = sheets.length > 0;
+  const hasWorkItemsWithoutPlan = Boolean(
+    data && !hasSheets && data.overview.zones.length === 0 && data.overview.workItems.length > 0,
+  );
 
-  if (!data || !tree || (data.overview.zones.length === 0 && !hasWorkItemsWithoutPlan)) {
+  const addSheetButton = canEditPlan
+    ? (
+        <Button variant="secondary" size="sm" onClick={() => setIsSheetFormOpen(true)}>
+          <Upload className="h-4 w-4" aria-hidden />
+          Agregar lámina
+        </Button>
+      )
+    : null;
+
+  const sheetFormModal = (
+    <SheetFormModal
+      mode={isSheetFormOpen ? { kind: "sheet" } : null}
+      onClose={() => setIsSheetFormOpen(false)}
+      onSaved={(sheetId) => {
+        setIsSheetFormOpen(false);
+        setCreatedSheetId(sheetId);
+        setView("plan");
+      }}
+    />
+  );
+
+  if (!data || !tree || (data.overview.zones.length === 0 && !hasWorkItemsWithoutPlan && !hasSheets)) {
     return (
       <>
         {!controls.isSidebarHidden && projectNodes.length > 0 && (
@@ -143,14 +176,30 @@ export function PlanView() {
         <EmptyState
           icon={Map}
           title="Todavía no hay recintos"
-          message="Este proyecto aún no tiene plano ni partidas. Cuando se carguen, el plano aparecerá aquí."
+          message={canEditPlan
+            ? "Este proyecto aún no tiene plano ni partidas. Sube una lámina (DXF, PDF o imagen) para dibujar sus recintos."
+            : "Este proyecto aún no tiene plano ni partidas. Cuando se carguen, el plano aparecerá aquí."}
+          action={addSheetButton}
         />
+        {sheetFormModal}
       </>
     );
   }
 
   const { overview, dashboard } = data;
   const selectedWorkItem = overview.workItems.find((workItem) => workItem.id === selectedWorkItemId) ?? null;
+
+  const zoneOptions: ZoneOption[] | undefined = canEditPlan && hasSheets
+    ? sheets.flatMap((sheet) => sheet.zones.map((zone) => ({
+        id: zone.id,
+        label: `${sheet.code ?? sheet.name} · ${zone.name}`,
+      })))
+    : undefined;
+
+  async function handleChangeZone(zoneId: string | null) {
+    if (selectedWorkItem)
+      await dataSource.assignWorkItemZone(selectedWorkItem.id, zoneId);
+  }
 
   function handleMapZoneClick(zoneId: string) {
     controls.setZoneId(controls.zoneId === zoneId ? null : zoneId);
@@ -165,12 +214,22 @@ export function PlanView() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 px-4 pt-4 md:px-6">
         {hasWorkItemsWithoutPlan
           ? (
-              <WorkItemTable
-                workItems={sortedWorkItems}
-                statuses={dashboard.statuses}
-                statusNotes={dashboard.statusNotes}
-                onOpen={setSelectedWorkItemId}
-              />
+              <>
+                {addSheetButton && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-line/20 p-3">
+                    <p className="text-sm text-content-muted">
+                      Las partidas aún no tienen plano. Sube la planta de arquitectura para ubicarlas por recinto y piso.
+                    </p>
+                    {addSheetButton}
+                  </div>
+                )}
+                <WorkItemTable
+                  workItems={sortedWorkItems}
+                  statuses={dashboard.statuses}
+                  statusNotes={dashboard.statusNotes}
+                  onOpen={setSelectedWorkItemId}
+                />
+              </>
             )
           : (
               <>
@@ -204,7 +263,22 @@ export function PlanView() {
                         onOpen={setSelectedWorkItemId}
                       />
                     )
-                  : (
+                  : hasSheets
+                    ? (
+                        <SheetPlanView
+                          sheets={sheets}
+                          workItems={overview.workItems}
+                          statuses={dashboard.statuses}
+                          statusNotes={dashboard.statusNotes}
+                          visibleWorkItemIds={visibleWorkItemIds}
+                          selectedZoneId={controls.zoneId}
+                          canEdit={canEditPlan}
+                          initialEditingSheetId={createdSheetId}
+                          onSelectZone={controls.setZoneId}
+                          onOpenWorkItem={setSelectedWorkItemId}
+                        />
+                      )
+                    : (
                       <PlanMapView
                         overview={overview}
                         statuses={dashboard.statuses}
@@ -231,8 +305,11 @@ export function PlanView() {
         evidences={data.evidences.filter((evidence) => evidence.workItemId === selectedWorkItemId)}
         geofence={overview.project.geofence}
         today={overview.today}
+        zoneOptions={zoneOptions}
+        onChangeZone={zoneOptions ? handleChangeZone : undefined}
         onClose={() => setSelectedWorkItemId(null)}
       />
+      {sheetFormModal}
     </>
   );
 }
