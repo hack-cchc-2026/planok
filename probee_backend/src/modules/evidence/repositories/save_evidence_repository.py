@@ -10,5 +10,6 @@ class SaveEvidenceRepository:
     async def execute(self, evidence: Evidence) -> Evidence:
         self.session.add(evidence)
         await self.session.commit()
-        await self.session.refresh(evidence, attribute_names=["photos"])
+        # Se cargan las relaciones aquí: en async no se pueden leer después sin una consulta explícita.
+        await self.session.refresh(evidence, attribute_names=["photos", "media"])
         return evidence
