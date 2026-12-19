@@ -12,3 +12,6 @@ class EvidenceMediaSchema(ApiSchema):
     sha256: str
     added_by: str
     added_at: datetime
+    lat: float | None = None
+    lon: float | None = None
+    captured_at: datetime | None = None

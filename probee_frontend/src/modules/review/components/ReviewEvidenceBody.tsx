@@ -49,7 +49,7 @@ export function ReviewEvidenceBody({ evidence, workItem, geofence }: ReviewEvide
           <h3 id="review-media-title" className="text-base font-semibold text-content-strong md:text-sm">
             {`Videos y audios (${evidence.media?.length ?? 0})`}
           </h3>
-          <EvidenceMediaList media={evidence.media ?? []} />
+          <EvidenceMediaList media={evidence.media ?? []} geofence={geofence} />
         </section>
       )}
       {evidence.flags.length > 0 && (

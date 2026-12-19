@@ -30,6 +30,14 @@ from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 PHOTO_KINDS = IMAGE_KINDS - {FileKind.GIF}
 
 
+def _file_captured_at(file_metadata: dict) -> datetime | None:
+    value = file_metadata.get("capturedAt")
+    try:
+        return datetime.fromisoformat(value) if value else None
+    except ValueError:
+        return None
+
+
 class CreateEvidenceFromFilesService:
     """Registra una evidencia desde fotos ya guardadas (asistente y MCP). El servidor recalcula huellas y banderas (RN-6) sin confiar en el cliente."""
 
@@ -78,14 +86,18 @@ class CreateEvidenceFromFilesService:
             if FileKind(stored_file.kind) not in PHOTO_KINDS:
                 raise BadRequestException(UNSUPPORTED_PHOTO_MESSAGE, "photos")
             data = await self.storage.load(stored_file.storage_key)
+            # Lo que entrega la persona manda; si falta, se usa lo que trae el archivo (EXIF).
+            file_metadata = (stored_file.summary or {}).get("metadata") or {}
+            has_input_position = photo_input.lat is not None and photo_input.lon is not None
+            use_file_position = not has_input_position and "lat" in file_metadata and "lon" in file_metadata
             photos.append(
                 PhotoSchema(
                     url=f"{FILE_URL_PREFIX}{stored_file.id}",
                     hash=stored_file.sha256,
                     perceptual_hash=await asyncio.to_thread(calculate_perceptual_hash, data),
-                    lat=photo_input.lat,
-                    lon=photo_input.lon,
-                    captured_at=photo_input.captured_at or now,
+                    lat=file_metadata["lat"] if use_file_position else photo_input.lat,
+                    lon=file_metadata["lon"] if use_file_position else photo_input.lon,
+                    captured_at=photo_input.captured_at or _file_captured_at(file_metadata) or now,
                 )
             )
 

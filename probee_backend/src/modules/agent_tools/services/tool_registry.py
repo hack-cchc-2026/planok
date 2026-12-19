@@ -39,7 +39,10 @@ from src.modules.evidence.repositories.update_evidence_details_repository import
     UpdateEvidenceDetailsRepository,
 )
 from src.modules.evidence.repositories.add_evidence_media_repository import AddEvidenceMediaRepository
-from src.modules.evidence.services.attach_evidence_media_service import AttachEvidenceMediaService
+from src.modules.evidence.services.attach_evidence_media_service import (
+    AttachEvidenceMediaService,
+    MediaAttachment,
+)
 from src.modules.evidence.services.review_evidence_service import ReviewEvidenceService
 from src.modules.evidence.services.update_evidence_service import UpdateEvidenceService
 from src.modules.project.repositories.find_project_repository import FindProjectRepository
@@ -164,15 +167,18 @@ class PhotoToolInput(BaseModel):
     file_id: str | None = Field(default=None, alias="fileId", description="Id de una foto adjunta en la conversación")
     data_base64: str | None = Field(default=None, alias="dataBase64", description="Foto JPG, PNG o WEBP en base64 (agentes MCP)")
     filename: str | None = Field(default=None, max_length=120)
-    lat: float | None = Field(default=None, ge=-90, le=90)
-    lon: float | None = Field(default=None, ge=-180, le=180)
-    captured_at: datetime | None = Field(default=None, alias="capturedAt", description="Fecha y hora ISO 8601 de la foto")
+    lat: float | None = Field(default=None, ge=-90, le=90, description="Latitud donde se tomó la foto. Si falta, se usa la del archivo (GPS/EXIF) cuando la trae")
+    lon: float | None = Field(default=None, ge=-180, le=180, description="Longitud donde se tomó la foto. Si falta, se usa la del archivo (GPS/EXIF) cuando la trae")
+    captured_at: datetime | None = Field(default=None, alias="capturedAt", description="Fecha y hora ISO 8601 de la foto. Si falta, se usa la del archivo")
 
 
 class MediaToolInput(BaseModel):
     file_id: str | None = Field(default=None, alias="fileId", description="Id devuelto por upload_media para un video o audio")
     data_base64: str | None = Field(default=None, alias="dataBase64", description="Video (MP4, MOV, WEBM) o audio (M4A, MP3, WAV, OGG) en base64")
     filename: str | None = Field(default=None, max_length=120)
+    lat: float | None = Field(default=None, ge=-90, le=90, description="Latitud donde se grabó. Si falta, se usa la del archivo (GPS) cuando la trae")
+    lon: float | None = Field(default=None, ge=-180, le=180, description="Longitud donde se grabó. Si falta, se usa la del archivo (GPS) cuando la trae")
+    captured_at: datetime | None = Field(default=None, alias="capturedAt", description="Fecha y hora ISO 8601 de la grabación. Si falta, se usa la del archivo")
 
 
 class UploadMediaToolInput(BaseModel):
@@ -277,6 +283,11 @@ async def _file_id_from_input(
         **extra,
     )
     return stored_file.id
+
+
+async def _media_attachment(context: ToolContext, media: MediaToolInput) -> MediaAttachment:
+    file_id = await _media_file_id(context, media)
+    return MediaAttachment(file_id=file_id, lat=media.lat, lon=media.lon, captured_at=media.captured_at)
 
 
 async def _media_file_id(context: ToolContext, media: MediaToolInput) -> str:
@@ -411,7 +422,7 @@ async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
         )
         photos.append({"fileId": file_id, "lat": photo.lat, "lon": photo.lon, "capturedAt": photo.captured_at})
 
-    media_file_ids = [await _media_file_id(context, item) for item in args.media]
+    media_attachments = [await _media_attachment(context, item) for item in args.media]
     request = CreateEvidenceInputSchema.model_validate(
         {
             "workItemId": args.work_item_id,
@@ -429,30 +440,40 @@ async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
         SaveEvidenceRepository(context.session),
         context.storage,
     ).execute(context.principal, request, context.now)
-    if media_file_ids:
-        await _attach_media(context, evidence.id, media_file_ids)
+    if media_attachments:
+        await _attach_media(context, evidence.id, media_attachments)
     return {
         "id": evidence.id,
         "workItemId": evidence.work_item_id,
         "status": evidence.status.value,
         "flags": [flag.value for flag in evidence.flags],
-        "mediaCount": len(media_file_ids),
+        "mediaCount": len(media_attachments),
+        "geolocation": [
+            {
+                "photo": index + 1,
+                "source": "input" if args.photos[index].lat is not None and args.photos[index].lon is not None
+                else ("file" if photo.lat is not None else "none"),
+                "lat": photo.lat,
+                "lon": photo.lon,
+            }
+            for index, photo in enumerate(evidence.photos)
+        ],
         "note": "La evidencia queda pendiente hasta que una persona con permiso de revisión la confirme o la rechace.",
     }
 
 
-async def _attach_media(context: ToolContext, evidence_id: str, file_ids: list[str]):
+async def _attach_media(context: ToolContext, evidence_id: str, attachments: list[MediaAttachment]):
     return await AttachEvidenceMediaService(
         FindEvidenceByIdRepository(context.session),
         FindStoredFileRepository(context.session),
         AddEvidenceMediaRepository(context.session),
-    ).execute(context.principal, evidence_id, file_ids, context.now)
+    ).execute(context.principal, evidence_id, attachments, context.now)
 
 
 async def attach_evidence_media(context: ToolContext, args: BaseModel) -> dict:
     assert isinstance(args, AttachEvidenceMediaToolInput)
-    file_ids = [await _media_file_id(context, item) for item in args.media]
-    evidence = await _attach_media(context, args.evidence_id, file_ids)
+    attachments = [await _media_attachment(context, item) for item in args.media]
+    evidence = await _attach_media(context, args.evidence_id, attachments)
     return {"id": evidence.id, "mediaCount": len(evidence.media), "status": evidence.status}
 
 
@@ -483,7 +504,22 @@ async def upload_media(context: ToolContext, args: BaseModel) -> dict:
         if media_type == "photo"
         else "Úsalo en create_evidence (media[].fileId) o en attach_evidence_media."
     )
-    return {"fileId": stored_file.id, "mediaType": media_type, "kind": stored_file.kind, "sizeBytes": stored_file.size_bytes, "note": next_step}
+    metadata = (stored_file.summary or {}).get("metadata") or {}
+    has_position = "lat" in metadata and "lon" in metadata
+    geo_note = (
+        "El archivo trae ubicación GPS: se usará para georreferenciar la evidencia si no indicas lat y lon."
+        if has_position
+        else "El archivo no trae ubicación GPS. Pide a la persona la ubicación o indica lat y lon al registrar la evidencia."
+    )
+    return {
+        "fileId": stored_file.id,
+        "mediaType": media_type,
+        "kind": stored_file.kind,
+        "sizeBytes": stored_file.size_bytes,
+        "metadata": {key: metadata[key] for key in ("lat", "lon", "altitude", "capturedAt", "device") if key in metadata},
+        "hasGpsPosition": has_position,
+        "note": f"{next_step} {geo_note}",
+    }
 
 
 async def review_evidence(context: ToolContext, args: BaseModel) -> dict:
@@ -644,7 +680,7 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("get_evidence", "Ver evidencia", "Detalle de una evidencia: fotos (con enlace temporal), ubicación, banderas y revisión.", EvidenceIdInput, get_evidence, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos y, opcionalmente, videos o audios. El servidor calcula huellas y banderas; queda pendiente de revisión.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("update_evidence", "Corregir evidencia", "Corrige el resultado, los criterios cumplidos o el comentario de una evidencia que sigue pendiente. No cambia fotos ni banderas. Solo quien la registró o quien puede revisar.", UpdateEvidenceToolInput, update_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
-    ToolDefinition("upload_media", "Subir foto, video o audio", "Guarda una foto, un video (MP4, MOV, WEBM) o un audio (M4A, MP3, WAV, OGG) y devuelve su fileId para usarlo en una evidencia. Máximo 10 MB por foto, 40 MB por video y 15 MB por audio.", UploadMediaToolInput, upload_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
+    ToolDefinition("upload_media", "Subir foto, video o audio", "Guarda una foto, un video (MP4, MOV, WEBM) o un audio (M4A, MP3, WAV, OGG) y devuelve su fileId y los metadatos que traiga (ubicación GPS y fecha de captura) para georreferenciar la evidencia. Máximo 10 MB por foto, 40 MB por video y 15 MB por audio.", UploadMediaToolInput, upload_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("attach_evidence_media", "Adjuntar video o audio", "Agrega hasta 5 videos o audios a una evidencia pendiente. Solo quien la registró o quien puede revisar.", AttachEvidenceMediaToolInput, attach_evidence_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Hazlo solo si la persona lo pidió explícitamente. Para revisar, abre la evidencia con get_evidence y revisa fotos, banderas, videos y audios.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
     ToolDefinition("list_documents", "Listar documentos", "Lista planos y documentos de la obra (PDF, DWG, DXF e imágenes).", NoInput, list_documents, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
