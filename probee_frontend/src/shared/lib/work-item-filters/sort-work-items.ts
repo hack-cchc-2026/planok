@@ -1,8 +1,8 @@
 import type { WorkItem } from "@/types";
 
-import type { PlanSort } from "./plan-controls";
+import type { WorkItemSort } from "./work-item-filters";
 
-export function sortWorkItems(workItems: WorkItem[], sort: PlanSort): WorkItem[] {
+export function sortWorkItems(workItems: WorkItem[], sort: WorkItemSort): WorkItem[] {
   const directionFactor = sort.direction === "asc" ? 1 : -1;
 
   return [...workItems].sort((first, second) => {

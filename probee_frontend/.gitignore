@@ -18,3 +18,11 @@ next-env.d.ts
 /.worktrees/
 .idea/
 .vscode/
+/test-results/
+/playwright-report/
+/public/sw.js
+/public/sw.js.map
+/public/workbox-*.js
+/public/workbox-*.js.map
+/public/swe-worker-*.js
+/public/fallback-*.js

@@ -17,7 +17,7 @@ const DASHBOARD_ITEM: NavItem = {
   icon: LayoutDashboard,
   isAvailable: true,
 };
-const AUDIT_ITEM: NavItem = { label: "Auditar", href: "/audit", icon: Camera, isAvailable: false };
+const AUDIT_ITEM: NavItem = { label: "Auditar", href: "/audit", icon: Camera, isAvailable: true };
 const REVIEW_ITEM: NavItem = {
   label: "Revisión",
   href: "/review",

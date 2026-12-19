@@ -6,14 +6,14 @@ import { cn } from "@/shared/lib/utils";
 import { FilterIcon } from "@/shared/ui/icons";
 import type { WorkItemStatus } from "@/types";
 
-import { STATUS_FILTER_ORDER } from "../../lib";
+import { STATUS_FILTER_ORDER } from "@/shared/lib/work-item-filters";
 
-interface PlanStatusFilterProps {
+interface StatusFilterProps {
   selectedStatus: WorkItemStatus | null;
   onChange: (status: WorkItemStatus | null) => void;
 }
 
-export function PlanStatusFilter({ selectedStatus, onChange }: PlanStatusFilterProps) {
+export function StatusFilter({ selectedStatus, onChange }: StatusFilterProps) {
   const { isOpen, toggle, close, containerRef, triggerRef, popoverId } = usePopover();
   const isActive = selectedStatus !== null;
 

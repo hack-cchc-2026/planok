@@ -1,13 +1,13 @@
 import { ChevronUpDownIcon } from "@/shared/ui/icons";
 import type { Zone } from "@/types";
 
-interface PlanZoneSelectProps {
+interface ZoneSelectProps {
   zones: Zone[];
   selectedZoneId: string | null;
   onChange: (zoneId: string | null) => void;
 }
 
-export function PlanZoneSelect({ zones, selectedZoneId, onChange }: PlanZoneSelectProps) {
+export function ZoneSelect({ zones, selectedZoneId, onChange }: ZoneSelectProps) {
   return (
     <div className="relative min-w-0 flex-1 sm:flex-none">
       <select

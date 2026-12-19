@@ -8,8 +8,8 @@
         "url": "/seed-photos/E1.svg",
         "hash": "7c317f79b0c7e9ab5e7e6c91ae62e2381c7472a989fe20433e671e6d2cd51663",
         "perceptualHash": null,
-        "lat": -33.4486,
-        "lon": -70.6693,
+        "lat": -33.406728,
+        "lon": -70.560556,
         "capturedAt": "2026-12-09T18:00:00Z"
       }
     ],
@@ -36,8 +36,8 @@
         "url": "/seed-photos/E2.svg",
         "hash": "bb9fcc93ef0e76c149bfe5176b8be708f228739a641f504ea6ccb1c5eae5eea5",
         "perceptualHash": null,
-        "lat": -33.4485,
-        "lon": -70.6693,
+        "lat": -33.406628,
+        "lon": -70.560556,
         "capturedAt": "2026-12-11T18:00:00Z"
       }
     ],
@@ -64,8 +64,8 @@
         "url": "/seed-photos/E3.svg",
         "hash": "09e1ed8a1c9548f8d9a8e5d5051f220530d251a9ad5b95916ccf2becb7ab9006",
         "perceptualHash": null,
-        "lat": -33.4487,
-        "lon": -70.6693,
+        "lat": -33.406828,
+        "lon": -70.560556,
         "capturedAt": "2026-12-13T18:00:00Z"
       }
     ],
@@ -91,8 +91,8 @@
         "url": "/seed-photos/E4.svg",
         "hash": "e5db5e5bc62afcc62613419a7829a34baaf27424cb610995969b42cb1d13614f",
         "perceptualHash": null,
-        "lat": -33.4486,
-        "lon": -70.6693,
+        "lat": -33.406728,
+        "lon": -70.560556,
         "capturedAt": "2026-12-17T19:00:00Z"
       }
     ],
@@ -117,8 +117,8 @@
         "url": "/seed-photos/E5.svg",
         "hash": "4bca6f8d5afd9006766e0f01edcada8bf28e84909a3f32c7f7d87feeca2e335a",
         "perceptualHash": null,
-        "lat": -33.4309,
-        "lon": -70.6693,
+        "lat": -33.389028,
+        "lon": -70.560556,
         "capturedAt": "2026-12-18T13:00:00Z"
       }
     ],
@@ -146,8 +146,8 @@
         "url": "/seed-photos/E6.svg",
         "hash": "4bca6f8d5afd9006766e0f01edcada8bf28e84909a3f32c7f7d87feeca2e335a",
         "perceptualHash": null,
-        "lat": -33.4486,
-        "lon": -70.6693,
+        "lat": -33.406728,
+        "lon": -70.560556,
         "capturedAt": "2026-12-18T13:10:00Z"
       }
     ],
@@ -175,8 +175,8 @@
         "url": "/seed-photos/E7.svg",
         "hash": "7e290c1bfc607ac6fd7d1711ff1ea5f3fe727dc098fd3592bd46928d08009b48",
         "perceptualHash": null,
-        "lat": -33.4486,
-        "lon": -70.6693,
+        "lat": -33.406728,
+        "lon": -70.560556,
         "capturedAt": "2026-12-12T13:00:00Z"
       }
     ],

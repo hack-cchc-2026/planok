@@ -18,6 +18,16 @@ class Settings(BaseSettings):
     cors_origins_raw: str = Field(alias="CORS_ORIGINS")
     enable_demo_reset: bool
 
+    storage_endpoint_url: str
+    storage_bucket: str
+    storage_region: str
+    storage_access_key: str
+    storage_secret_key: str
+    storage_timeout_seconds: int
+    storage_max_retries: int
+    max_photo_bytes: int
+    photo_url_prefix: str
+
     db_user: str
     db_password: str
     db_name: str

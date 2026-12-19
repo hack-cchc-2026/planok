@@ -4,8 +4,8 @@
     "name": "Auditorio (obra simulada)",
     "simulatedToday": "2026-12-18",
     "geofence": {
-      "lat": -33.4489,
-      "lon": -70.6693,
+      "lat": -33.407028,
+      "lon": -70.560556,
       "radiusM": 150.0
     }
   },

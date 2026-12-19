@@ -2,11 +2,14 @@ import type {
   Actor,
   Dashboard,
   Evidence,
+  EvidenceDraft,
   EvidenceFilters,
   ProjectOverview,
 } from "@/types";
 
 import { requestJson } from "../api";
+import { buildEvidenceFormData } from "./build-evidence-form-data";
+import { notifyDataChanged } from "./data-change-event";
 import type { DataSource } from "./data-source";
 
 const API_BASE_PATH = "/api";
@@ -41,5 +44,17 @@ export class HttpDataSource implements DataSource {
 
   getDashboard(): Promise<Dashboard> {
     return requestJson(`${API_BASE_PATH}/dashboard`, this.getActor());
+  }
+
+  async createEvidence(draft: EvidenceDraft): Promise<Evidence> {
+    const evidence = await requestJson<Evidence>(
+      `${API_BASE_PATH}/evidences`,
+      this.getActor(),
+      { method: "POST", body: buildEvidenceFormData(draft) },
+    );
+
+    notifyDataChanged();
+
+    return evidence;
   }
 }

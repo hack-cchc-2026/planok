@@ -13,9 +13,15 @@ interface ErrorBody {
   error?: string;
 }
 
+interface RequestOptions {
+  method?: "GET" | "POST";
+  body?: FormData;
+}
+
 export async function requestJson<T>(
   path: string,
   actor: Actor | null,
+  options: RequestOptions = {},
 ): Promise<T> {
   const headers: Record<string, string> = {};
 
@@ -27,7 +33,12 @@ export async function requestJson<T>(
   let response: Response;
 
   try {
-    response = await fetch(path, { headers, cache: "no-store" });
+    response = await fetch(path, {
+      method: options.method ?? "GET",
+      headers,
+      body: options.body,
+      cache: "no-store",
+    });
   } catch {
     throw new ApiError(0, CONNECTION_ERROR_MESSAGE);
   }

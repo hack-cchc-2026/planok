@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { cn } from "@/shared/lib/utils";
 import { SearchIcon, SidebarToggleIcon } from "@/shared/ui/icons";
 
 import { filterPlanTree, MAIN_PLAN_NODE_ID, type PlanTreeNode } from "../../lib";
@@ -13,6 +14,7 @@ interface PlanSidebarProps {
   selectedZoneId: string | null;
   onSelectZone: (zoneId: string | null) => void;
   onCollapse: () => void;
+  isEmbedded?: boolean;
 }
 
 const INITIAL_EXPANDED_IDS = ["project", MAIN_PLAN_NODE_ID];
@@ -26,6 +28,7 @@ export function PlanSidebar({
   selectedZoneId,
   onSelectZone,
   onCollapse,
+  isEmbedded = false,
 }: PlanSidebarProps) {
   const [query, setQuery] = useState("");
   const [toggledIds, setToggledIds] = useState<ReadonlySet<string>>(new Set(INITIAL_EXPANDED_IDS));
@@ -64,9 +67,14 @@ export function PlanSidebar({
   return (
     <aside
       aria-label="Planos del proyecto"
-      className="flex h-full w-[21rem] shrink-0 flex-col gap-4 border-r border-line/[0.08] bg-panel/80 px-3 backdrop-blur-sm"
+      className={cn(
+        "flex flex-col gap-4",
+        isEmbedded
+          ? "w-full"
+          : "h-full w-[21rem] shrink-0 border-r border-line/[0.08] bg-panel/80 px-3 backdrop-blur-sm",
+      )}
     >
-      <div className="flex min-h-[57px] items-center gap-2.5 pb-2 pl-1 pt-3">
+      <div className={cn("min-h-[57px] items-center gap-2.5 pb-2 pl-1 pt-3", isEmbedded ? "hidden" : "flex")}>
         <span className="flex-1 truncate text-base font-bold tracking-tight text-content-strong">
           Planos
         </span>
