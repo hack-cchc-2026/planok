@@ -1,4 +1,3 @@
-export type Role = "auditor" | "revisor" | "mandante";
 
 export type Result = "cumple" | "observado" | "no_ejecutado";
 
@@ -17,9 +16,39 @@ export type WorkItemStatus =
   | "atrasada"
   | "pendiente";
 
-export interface Actor {
-  role: Role;
+export type ModuleKey =
+  | "plan"
+  | "evidence"
+  | "review"
+  | "dashboard"
+  | "report"
+  | "users"
+  | "assistant"
+  | "mcp";
+
+export type PermissionAction = "read" | "write" | "approve";
+
+export type Permissions = Partial<Record<ModuleKey, PermissionAction[]>>;
+
+export interface TenantSummary {
+  id: string;
+  slug: string;
   name: string;
+}
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+  tenant: TenantSummary;
+  enabledModules: ModuleKey[];
+  permissions: Permissions;
+}
+
+export interface Session {
+  accessToken: string;
+  expiresAt: number;
+  user: SessionUser;
 }
 
 export interface Geofence {
