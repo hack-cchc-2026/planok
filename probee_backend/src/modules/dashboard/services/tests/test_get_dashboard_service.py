@@ -40,7 +40,7 @@ class TestGetDashboardService:
         )
         service = build_service(seed, project)
 
-        dashboard = await service.execute()
+        dashboard = await service.execute("tenant-1")
 
         assert dashboard.planned_progress == 59
         assert dashboard.actual_progress == 27
@@ -54,4 +54,4 @@ class TestGetDashboardService:
         service = build_service(load_seed_data(), None)
 
         with pytest.raises(NotFoundException):
-            await service.execute()
+            await service.execute("tenant-1")

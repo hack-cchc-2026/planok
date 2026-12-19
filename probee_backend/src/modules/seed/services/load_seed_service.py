@@ -8,7 +8,6 @@ class LoadSeedService:
     def __init__(self, replace_seed_data_repository: ReplaceSeedDataRepository):
         self.replace_seed_data_repository = replace_seed_data_repository
 
-    async def execute(self) -> None:
+    async def execute(self, tenant_id: str) -> None:
         seed = load_seed_data()
-
-        await self.replace_seed_data_repository.execute(seed)
+        await self.replace_seed_data_repository.execute(tenant_id, seed)

@@ -1,0 +1,15 @@
+# Texto que ve la persona para cada acción web registrada (método y plantilla de ruta).
+WEB_ACTIONS: dict[tuple[str, str], tuple[str, str | None]] = {
+    ("POST", "/evidences"): ("Registró una evidencia", "evidence"),
+    ("PATCH", "/evidences/{evidence_id}"): ("Revisó una evidencia", "review"),
+    ("POST", "/documents"): ("Subió un documento", "plan"),
+    ("POST", "/users"): ("Creó un usuario", "users"),
+    ("PATCH", "/users/{user_id}"): ("Cambió un usuario", "users"),
+    ("PUT", "/users/{user_id}/permissions"): ("Cambió permisos de un usuario", "users"),
+    ("POST", "/seed/reset"): ("Restableció los datos de ejemplo", None),
+    ("DELETE", "/mcp/connections/{client_id}"): ("Desconectó un agente MCP", "mcp"),
+}
+
+
+def describe_web_action(method: str, route_path: str) -> tuple[str, str | None]:
+    return WEB_ACTIONS.get((method, route_path), (f"{method} {route_path}", None))

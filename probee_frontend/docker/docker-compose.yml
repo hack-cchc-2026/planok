@@ -9,7 +9,7 @@ services:
     image: probee-frontend
     container_name: probee-frontend
     ports:
-      - "${FRONTEND_PORT}:3000"
+      - "127.0.0.1:${FRONTEND_PORT}:3000"
     env_file:
       - ../.env
     environment:

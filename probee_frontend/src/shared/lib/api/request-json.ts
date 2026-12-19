@@ -1,48 +1,43 @@
-import type { Actor } from "@/types";
-
 import { ApiError } from "./api-error";
 import {
   CONNECTION_ERROR_MESSAGE,
   UNEXPECTED_ERROR_MESSAGE,
 } from "./api-error-messages";
+import { HTTP_STATUS } from "./http-status";
 
-export const ROLE_HEADER = "X-Role";
-export const NAME_HEADER = "X-Name";
-const CONTENT_TYPE_HEADER = "Content-Type";
-const JSON_CONTENT_TYPE = "application/json";
+export const AUTHORIZATION_HEADER = "Authorization";
 
 interface ErrorBody {
   error?: string;
+  field?: string;
 }
 
-interface RequestOptions {
-  method?: "GET" | "POST" | "PATCH";
-  body?: FormData;
+export interface RequestOptions {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  body?: unknown;
+  /** Alias de body para cuerpos JSON (lo usan los data sources). */
   json?: unknown;
+  token?: string | null;
+  onUnauthorized?: () => void;
 }
 
-export async function requestJson<T>(
-  path: string,
-  actor: Actor | null,
-  options: RequestOptions = {},
-): Promise<T> {
+export async function requestJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = "GET", token, onUnauthorized } = options;
+  const body = options.json !== undefined ? options.json : options.body;
   const headers: Record<string, string> = {};
 
-  if (actor) {
-    headers[ROLE_HEADER] = actor.role;
-    headers[NAME_HEADER] = actor.name;
-  }
-
-  if (options.json !== undefined)
-    headers[CONTENT_TYPE_HEADER] = JSON_CONTENT_TYPE;
+  if (token)
+    headers[AUTHORIZATION_HEADER] = `Bearer ${token}`;
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isFormData)
+    headers["content-type"] = "application/json";
 
   let response: Response;
-
   try {
     response = await fetch(path, {
-      method: options.method ?? "GET",
+      method,
       headers,
-      body: options.json !== undefined ? JSON.stringify(options.json) : options.body,
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
       cache: "no-store",
     });
   } catch {
@@ -50,10 +45,18 @@ export async function requestJson<T>(
   }
 
   if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as ErrorBody;
-
-    throw new ApiError(response.status, body.error ?? UNEXPECTED_ERROR_MESSAGE);
+    const errorBody = (await response.json().catch(() => ({}))) as ErrorBody;
+    if (response.status === HTTP_STATUS.UNAUTHORIZED && token)
+      onUnauthorized?.();
+    throw new ApiError(
+      response.status,
+      errorBody.error ?? UNEXPECTED_ERROR_MESSAGE,
+      errorBody.field,
+    );
   }
+
+  if (response.status === 204)
+    return undefined as T;
 
   return (await response.json()) as T;
 }

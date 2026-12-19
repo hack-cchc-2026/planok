@@ -9,19 +9,19 @@ import {
   useState,
   type ReactNode,
 } from "react";
-
-import type { Actor } from "@/types";
-
+import type { Session, SessionUser } from "@/types";
 import {
-  clearStoredActor,
-  readStoredActor,
-  writeStoredActor,
+  clearStoredSession,
+  readStoredSession,
+  writeStoredSession,
 } from "./session-storage";
 
 interface SessionContextValue {
-  actor: Actor | null;
+  session: Session | null;
+  user: SessionUser | null;
   isReady: boolean;
-  signIn: (actor: Actor) => void;
+  signIn: (session: Session) => void;
+  updateUser: (user: SessionUser) => void;
   signOut: () => void;
 }
 
@@ -32,27 +32,50 @@ interface SessionProviderProps {
 }
 
 export function SessionProvider({ children }: SessionProviderProps) {
-  const [actor, setActor] = useState<Actor | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    setActor(readStoredActor());
+    setSession(readStoredSession());
     setIsReady(true);
   }, []);
 
-  const signIn = useCallback((nextActor: Actor) => {
-    writeStoredActor(nextActor);
-    setActor(nextActor);
+  useEffect(() => {
+    if (!session)
+      return;
+
+    const remainingMs = session.expiresAt - Date.now();
+    const timeoutId = window.setTimeout(() => {
+      clearStoredSession();
+      setSession(null);
+    }, Math.max(remainingMs, 0));
+
+    return () => window.clearTimeout(timeoutId);
+  }, [session]);
+
+  const signIn = useCallback((nextSession: Session) => {
+    writeStoredSession(nextSession);
+    setSession(nextSession);
+  }, []);
+
+  const updateUser = useCallback((user: SessionUser) => {
+    setSession((current) => {
+      if (!current)
+        return current;
+      const nextSession = { ...current, user };
+      writeStoredSession(nextSession);
+      return nextSession;
+    });
   }, []);
 
   const signOut = useCallback(() => {
-    clearStoredActor();
-    setActor(null);
+    clearStoredSession();
+    setSession(null);
   }, []);
 
   const value = useMemo(
-    () => ({ actor, isReady, signIn, signOut }),
-    [actor, isReady, signIn, signOut],
+    () => ({ session, user: session?.user ?? null, isReady, signIn, updateUser, signOut }),
+    [session, isReady, signIn, updateUser, signOut],
   );
 
   return (
@@ -62,9 +85,7 @@ export function SessionProvider({ children }: SessionProviderProps) {
 
 export function useSession(): SessionContextValue {
   const context = useContext(SessionContext);
-
   if (!context)
     throw new Error("useSession must be used inside SessionProvider");
-
   return context;
 }

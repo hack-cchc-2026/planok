@@ -9,11 +9,10 @@ from src.core.exceptions.conflict_exception import ConflictException
 from src.core.exceptions.not_found_exception import NotFoundException
 from src.modules.evidence.services.review_evidence_service import ReviewEvidenceService
 from src.shared.enums.evidence_status_enum import EvidenceStatus
-from src.shared.enums.role_enum import Role
-from src.shared.schemas.actor_schema import ActorSchema
+from src.core.guards.tests.role_headers_support import principal_for
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
 
-ACTOR = ActorSchema(role=Role.REVIEWER, name="Dani")
+ACTOR = principal_for("revisor", "Dani")
 PROJECT = SimpleNamespace(simulated_today=date(2026, 12, 18))
 
 

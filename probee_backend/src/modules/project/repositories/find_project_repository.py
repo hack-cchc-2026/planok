@@ -8,7 +8,8 @@ class FindProjectRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def execute(self) -> Project | None:
-        result = await self.session.execute(select(Project).limit(1))
-
+    async def execute(self, tenant_id: str) -> Project | None:
+        result = await self.session.execute(
+            select(Project).where(Project.tenant_id == tenant_id).order_by(Project.id).limit(1)
+        )
         return result.scalar_one_or_none()

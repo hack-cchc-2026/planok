@@ -12,7 +12,7 @@ COPY . .
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh \
     && useradd --system --uid 1001 --home-dir /app appuser \
-    && mkdir -p /app/logs \
+    && mkdir -p /app/logs /app/storage \
     && chown -R appuser /app
 
 USER appuser

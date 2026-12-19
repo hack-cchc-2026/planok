@@ -42,8 +42,8 @@ class GetDashboardService:
         self.list_work_items_repository = list_work_items_repository
         self.list_evidences_repository = list_evidences_repository
 
-    async def execute(self) -> DashboardSchema:
-        project_model = await self.find_project_repository.execute()
+    async def execute(self, tenant_id: str) -> DashboardSchema:
+        project_model = await self.find_project_repository.execute(tenant_id)
 
         if project_model is None:
             raise NotFoundException("No hay un proyecto cargado")
@@ -51,8 +51,8 @@ class GetDashboardService:
         project = build_project_schema(project_model)
         today = project.simulated_today
 
-        work_item_models = await self.list_work_items_repository.execute()
-        evidence_models = await self.list_evidences_repository.execute()
+        work_item_models = await self.list_work_items_repository.execute(tenant_id)
+        evidence_models = await self.list_evidences_repository.execute(tenant_id)
 
         work_items = [WorkItemSchema.model_validate(item) for item in work_item_models]
         evidences = [EvidenceSchema.model_validate(item) for item in evidence_models]

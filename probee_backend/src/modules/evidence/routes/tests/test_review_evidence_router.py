@@ -7,6 +7,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
 
 from src.core.database import get_session
+from src.core.guards.get_current_tenant_user_guard import get_current_tenant_user
+from src.core.guards.tests.role_headers_support import principal_from_role_headers
 from src.core.exceptions.bad_request_exception import BadRequestException
 from src.core.exceptions.bad_request_exception_handler import bad_request_exception_handler
 from src.core.exceptions.conflict_exception import ConflictException
@@ -38,6 +40,7 @@ def build_client() -> TestClient:
     app.add_exception_handler(BadRequestException, bad_request_exception_handler)
     app.add_exception_handler(RequestValidationError, request_validation_exception_handler)
     app.dependency_overrides[get_session] = lambda: MagicMock()
+    app.dependency_overrides[get_current_tenant_user] = principal_from_role_headers
     app.include_router(router)
 
     return TestClient(app)

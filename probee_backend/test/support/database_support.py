@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from src.modules.seed.repositories.replace_seed_data_repository import (
     ReplaceSeedDataRepository,
 )
+from src.shared.constants.tenant_constants import DEMO_TENANT_ID
 from src.shared.helpers.seed.load_seed_data_helper import load_seed_data
 
 DATABASE_URL_VARIABLE = "INTEGRATION_DATABASE_URL"
@@ -48,7 +49,7 @@ def migrate_database(database_url: str) -> None:
 async def seed_database(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
     session_factory = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False, autoflush=False)
     async with session_factory() as session:
-        await ReplaceSeedDataRepository(session).execute(load_seed_data())
+        await ReplaceSeedDataRepository(session).execute(DEMO_TENANT_ID, load_seed_data())
 
     return session_factory
 

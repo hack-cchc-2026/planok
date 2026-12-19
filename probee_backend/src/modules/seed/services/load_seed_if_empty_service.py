@@ -13,12 +13,10 @@ class LoadSeedIfEmptyService:
         self.count_projects_repository = count_projects_repository
         self.load_seed_service = load_seed_service
 
-    async def execute(self) -> bool:
-        project_count = await self.count_projects_repository.execute()
-
+    async def execute(self, tenant_id: str) -> bool:
+        project_count = await self.count_projects_repository.execute(tenant_id)
         if project_count > 0:
             return False
 
-        await self.load_seed_service.execute()
-
+        await self.load_seed_service.execute(tenant_id)
         return True

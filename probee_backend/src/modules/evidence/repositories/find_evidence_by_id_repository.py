@@ -8,6 +8,6 @@ class FindEvidenceByIdRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def execute(self, evidence_id: str) -> Evidence | None:
-        result = await self.session.execute(select(Evidence).where(Evidence.id == evidence_id))
+    async def execute(self, tenant_id: str, evidence_id: str) -> Evidence | None:
+        result = await self.session.execute(select(Evidence).where(Evidence.tenant_id == tenant_id, Evidence.id == evidence_id))
         return result.scalar_one_or_none()

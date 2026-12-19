@@ -7,8 +7,8 @@ class ResetSeedService:
     def __init__(self, load_seed_service: LoadSeedService):
         self.load_seed_service = load_seed_service
 
-    async def execute(self) -> None:
+    async def execute(self, tenant_id: str) -> None:
         if not settings.enable_demo_reset:
             raise NotFoundException()
 
-        await self.load_seed_service.execute()
+        await self.load_seed_service.execute(tenant_id)
