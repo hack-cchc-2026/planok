@@ -2,19 +2,21 @@
 
 import { Camera, CalendarDays, ClipboardList, MapPinned, Weight } from "lucide-react";
 import Link from "next/link";
+import { useRef } from "react";
 
 import { formatShortDate } from "@/shared/lib/format";
 import { useSession } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
-import { EmptyState, Modal, StatusChip } from "@/shared/ui";
+import { Button, EmptyState, Modal, StatusChip } from "@/shared/ui";
 import type { Evidence, Geofence, WorkItem, WorkItemStatus, Zone } from "@/types";
 
 import { describeDueDate } from "../../lib";
 import { CriteriaList } from "./CriteriaList";
 import { EvidenceCard } from "./EvidenceCard";
 
-interface WorkItemDetailModalProps {
-  workItem: WorkItem | null;
+interface WorkItemDetailContentProps {
+  isOpen: boolean;
+  workItem: WorkItem;
   status: WorkItemStatus;
   zone: Zone | undefined;
   evidences: Evidence[];
@@ -23,7 +25,12 @@ interface WorkItemDetailModalProps {
   onClose: () => void;
 }
 
-export function WorkItemDetailModal({
+interface WorkItemDetailModalProps extends Omit<WorkItemDetailContentProps, "isOpen" | "workItem"> {
+  workItem: WorkItem | null;
+}
+
+function WorkItemDetailContent({
+  isOpen,
   workItem,
   status,
   zone,
@@ -31,15 +38,8 @@ export function WorkItemDetailModal({
   geofence,
   simulatedToday,
   onClose,
-}: WorkItemDetailModalProps) {
+}: WorkItemDetailContentProps) {
   const { actor } = useSession();
-  if (!workItem) {
-    return (
-      <Modal isOpen={false} title="" onClose={onClose}>
-        {null}
-      </Modal>
-    );
-  }
 
   const due = describeDueDate(workItem.plannedDate, simulatedToday);
   const isOverdue = due.isOverdue && status !== "cumplida";
@@ -50,22 +50,29 @@ export function WorkItemDetailModal({
 
   return (
     <Modal
-      isOpen
+      isOpen={isOpen}
       title={workItem.name}
       description={`${workItem.id} · ${zone?.name ?? "Sin recinto"}`}
       headerExtra={<StatusChip status={status} className="mt-1 w-fit" />}
       onClose={onClose}
+      footer={(
+        <div className="flex items-center justify-end gap-3">
+          <Button variant="secondary" onClick={onClose}>
+            Cerrar
+          </Button>
+          {actor?.role === "auditor" && (
+            <Link
+              href={`/audit?workItem=${workItem.id}`}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-base font-semibold text-white shadow-button-brand hover:bg-brand-700 md:min-h-11 md:text-sm"
+            >
+              <Camera className="h-5 w-5" aria-hidden />
+              Auditar
+            </Link>
+          )}
+        </div>
+      )}
     >
       <div className="flex flex-col gap-6">
-        {actor?.role === "auditor" && (
-          <Link
-            href={`/audit?workItem=${workItem.id}`}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-base font-semibold text-white shadow-button-brand hover:bg-brand-700 md:min-h-11 md:w-fit md:text-sm"
-          >
-            <Camera className="h-5 w-5" aria-hidden />
-            Auditar
-          </Link>
-        )}
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="flex flex-col gap-1 rounded-xl bg-canvas p-3">
             <dt className="flex items-center gap-1.5 text-sm text-content-muted">
@@ -131,5 +138,23 @@ export function WorkItemDetailModal({
         </section>
       </div>
     </Modal>
+  );
+}
+
+export function WorkItemDetailModal({ workItem, ...contentProps }: WorkItemDetailModalProps) {
+  const snapshotRef = useRef<WorkItemDetailContentProps | null>(null);
+
+  if (workItem)
+    snapshotRef.current = { ...contentProps, workItem, isOpen: true };
+
+  if (!snapshotRef.current)
+    return null;
+
+  return (
+    <WorkItemDetailContent
+      {...snapshotRef.current}
+      isOpen={workItem !== null}
+      onClose={contentProps.onClose}
+    />
   );
 }

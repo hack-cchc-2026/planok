@@ -47,12 +47,24 @@ export function AuditView() {
     router.replace(workItemId ? `${pathname}?${WORK_ITEM_PARAM}=${workItemId}` : pathname);
   }
 
+  const isPicking = !saved && !workItem;
+
+  if (isPicking) {
+    return (
+      <div className="flex w-full flex-col px-4 pb-6 pt-4 md:px-6">
+        <WorkItemPicker
+          zones={overview.zones}
+          workItems={overview.workItems}
+          statuses={dashboard.statuses}
+          onSelect={selectWorkItem}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 md:px-6">
-      <PageHeader
-        title="Auditar"
-        description={workItem ? "Registra la evidencia de la partida." : "Elige la partida que vas a registrar."}
-      />
+      <PageHeader title="Auditar" description="Registra la evidencia de la partida." />
       {saved
         ? (
             <AuditConfirmation
@@ -64,25 +76,16 @@ export function AuditView() {
               }}
             />
           )
-        : workItem
-          ? (
-              <AuditForm
-                key={workItem.id}
-                workItem={workItem}
-                zone={overview.zones.find((zone) => zone.id === workItem.zoneId)}
-                status={dashboard.statuses[workItem.id] ?? "pendiente"}
-                onChangeWorkItem={() => selectWorkItem(null)}
-                onSaved={(evidence) => setSaved({ evidence, workItemName: workItem.name })}
-              />
-            )
-          : (
-              <WorkItemPicker
-                zones={overview.zones}
-                workItems={overview.workItems}
-                statuses={dashboard.statuses}
-                onSelect={selectWorkItem}
-              />
-            )}
+        : workItem && (
+          <AuditForm
+            key={workItem.id}
+            workItem={workItem}
+            zone={overview.zones.find((zone) => zone.id === workItem.zoneId)}
+            status={dashboard.statuses[workItem.id] ?? "pendiente"}
+            onChangeWorkItem={() => selectWorkItem(null)}
+            onSaved={(evidence) => setSaved({ evidence, workItemName: workItem.name })}
+          />
+        )}
     </div>
   );
 }

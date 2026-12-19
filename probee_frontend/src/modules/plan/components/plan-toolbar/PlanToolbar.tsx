@@ -1,26 +1,27 @@
 "use client";
 
-import { SearchIcon, SidebarToggleIcon } from "@/shared/ui/icons";
+import { SidebarToggleIcon } from "@/shared/ui/icons";
+import { SearchField, SortPopover, StatusFilter, ZoneSelect } from "@/shared/ui/work-item-toolbar";
 import type { WorkItemStatus, Zone } from "@/types";
 
-import type { PlanSort, PlanViewMode } from "../../lib";
-import { PlanSortPopover } from "./PlanSortPopover";
-import { PlanStatusFilter } from "./PlanStatusFilter";
+
+import type { WorkItemSort } from "@/shared/lib/work-item-filters";
+
+import type { PlanViewMode } from "../../lib";
 import { PlanViewToggle } from "./PlanViewToggle";
-import { PlanZoneSelect } from "./PlanZoneSelect";
 
 interface PlanToolbarProps {
   zones: Zone[];
   query: string;
   zoneId: string | null;
   status: WorkItemStatus | null;
-  sort: PlanSort;
+  sort: WorkItemSort;
   view: PlanViewMode;
   isSidebarHidden: boolean;
   onQueryChange: (query: string) => void;
   onZoneChange: (zoneId: string | null) => void;
   onStatusChange: (status: WorkItemStatus | null) => void;
-  onSortChange: (sort: PlanSort) => void;
+  onSortChange: (sort: WorkItemSort) => void;
   onViewChange: (view: PlanViewMode) => void;
   onShowSidebar: () => void;
 }
@@ -54,28 +55,16 @@ export function PlanToolbar({
           </button>
         )}
 
-        <div className="relative min-w-0 flex-1 sm:max-w-sm">
-          <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-content-faint" />
-
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Buscar partida…"
-            aria-label="Buscar partida por código o nombre"
-            className="h-11 w-full rounded-full border border-line/15 bg-elevated pl-11 pr-4 text-sm text-content-strong shadow-sm outline-none transition placeholder:text-content-faint focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
-          />
-        </div>
-
+        <SearchField value={query} onChange={onQueryChange} />
         <div className="shrink-0 sm:hidden">
           <PlanViewToggle view={view} onChange={onViewChange} />
         </div>
       </div>
 
       <div className="flex items-center gap-2 sm:shrink-0">
-        <PlanZoneSelect zones={zones} selectedZoneId={zoneId} onChange={onZoneChange} />
-        <PlanStatusFilter selectedStatus={status} onChange={onStatusChange} />
-        <PlanSortPopover sort={sort} onChange={onSortChange} />
+        <ZoneSelect zones={zones} selectedZoneId={zoneId} onChange={onZoneChange} />
+        <StatusFilter selectedStatus={status} onChange={onStatusChange} />
+        <SortPopover sort={sort} onChange={onSortChange} />
 
         <div className="hidden sm:block">
           <PlanViewToggle view={view} onChange={onViewChange} />

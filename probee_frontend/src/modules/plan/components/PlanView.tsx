@@ -5,14 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { SecondarySidebarPortal } from "@/shared/lib/layout";
+import { filterWorkItems, sortWorkItems } from "@/shared/lib/work-item-filters";
 import { EmptyState, ErrorState, PageSkeleton } from "@/shared/ui";
 
 import { usePlanControls, usePlanData } from "../hooks";
 import {
   buildPlanTree,
-  filterWorkItems,
   findLatestEvidences,
-  sortWorkItems,
 } from "../lib";
 import { KanbanBoard } from "./kanban/KanbanBoard";
 import { PlanMapView } from "./PlanMapView";

@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { WorkItem, Zone } from "@/types";
-
 import { canSubmitEvidence, resolveCriteriaForResult, toggleCriterion } from "./audit-form-rules";
 import { calculateTargetSize } from "./calculate-target-size";
 import { computeSha256 } from "./compute-sha256";
-import { groupWorkItemsByZone } from "./group-work-items-by-zone";
 import { resolveCapturedAt } from "./resolve-captured-at";
 
 const NOW = new Date("2026-12-19T12:00:00Z");
@@ -79,27 +76,5 @@ describe("audit form rules", () => {
   it("toggles a criterion", () => {
     expect(toggleCriterion(["a"], "b")).toEqual(["a", "b"]);
     expect(toggleCriterion(["a", "b"], "a")).toEqual(["b"]);
-  });
-});
-
-describe("groupWorkItemsByZone", () => {
-  const zones = [
-    { id: "z1", name: "Acceso" },
-    { id: "z2", name: "Sala" },
-  ] as Zone[];
-  const workItems = [
-    { id: "P01", zoneId: "z1", name: "Puertas" },
-    { id: "P02", zoneId: "z2", name: "Pintura" },
-  ] as WorkItem[];
-
-  it("groups by zone", () => {
-    expect(groupWorkItemsByZone(zones, workItems, "").map((group) => group.zone.id)).toEqual(["z1", "z2"]);
-  });
-
-  it("filters ignoring accents and case and drops empty zones", () => {
-    const groups = groupWorkItemsByZone(zones, workItems, "PINTÚRA");
-
-    expect(groups).toHaveLength(1);
-    expect(groups[0]?.workItems[0]?.id).toBe("P02");
   });
 });

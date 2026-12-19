@@ -1,13 +1,19 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { SearchX } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { formatShortDate } from "@/shared/lib/format";
-import { EmptyState, StatusChip } from "@/shared/ui";
+import {
+  DEFAULT_WORK_ITEM_SORT,
+  filterWorkItems,
+  sortWorkItems,
+  type WorkItemSort,
+} from "@/shared/lib/work-item-filters";
+import { EmptyState } from "@/shared/ui";
+import { SearchField, SortPopover, StatusFilter, ZoneSelect } from "@/shared/ui/work-item-toolbar";
 import type { WorkItem, WorkItemStatus, Zone } from "@/types";
 
-import { groupWorkItemsByZone } from "../lib";
+import { WorkItemCard } from "./WorkItemCard";
 
 interface WorkItemPickerProps {
   zones: Zone[];
@@ -18,73 +24,51 @@ interface WorkItemPickerProps {
 
 export function WorkItemPicker({ zones, workItems, statuses, onSelect }: WorkItemPickerProps) {
   const [query, setQuery] = useState("");
-  const groups = useMemo(
-    () => groupWorkItemsByZone(zones, workItems, query),
-    [zones, workItems, query],
+  const [zoneId, setZoneId] = useState<string | null>(null);
+  const [status, setStatus] = useState<WorkItemStatus | null>(null);
+  const [sort, setSort] = useState<WorkItemSort>(DEFAULT_WORK_ITEM_SORT);
+
+  const visibleWorkItems = useMemo(
+    () => sortWorkItems(filterWorkItems(workItems, statuses, { query, zoneId, status }), sort),
+    [workItems, statuses, query, zoneId, status, sort],
+  );
+  const zoneNames = useMemo(
+    () => new Map(zones.map((zone) => [zone.id, zone.name])),
+    [zones],
   );
 
-  if (workItems.length === 0) {
-    return (
-      <EmptyState
-        icon={Search}
-        title="No hay partidas"
-        message="Cuando el proyecto tenga partidas, podrás elegirlas aquí."
-      />
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-5">
-      <div className="relative">
-        <label htmlFor="work-item-search" className="sr-only">
-          Buscar partida
-        </label>
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-content-muted"
-          aria-hidden
-        />
-        <input
-          id="work-item-search"
-          type="search"
-          value={query}
-          placeholder="Buscar partida"
-          onChange={(event) => setQuery(event.target.value)}
-          className="min-h-12 w-full rounded-xl border border-line/15 bg-surface pl-10 pr-3 text-base text-content-strong focus-visible:outline-2 focus-visible:outline-accent md:text-sm"
-        />
-      </div>
-      {groups.length === 0 && (
-        <p className="py-6 text-center text-base text-content-muted md:text-sm">
-          Ninguna partida coincide con la búsqueda.
-        </p>
-      )}
-      {groups.map((group) => (
-        <section key={group.zone.id} aria-label={group.zone.name} className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-content-muted">
-            {group.zone.name}
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {group.workItems.map((workItem) => (
-              <li key={workItem.id}>
-                <button
-                  type="button"
-                  onClick={() => onSelect(workItem.id)}
-                  className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-line/10 bg-surface px-4 py-2 text-left hover:bg-hover/[0.04] focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-base font-semibold text-content-strong md:text-sm">
-                      {workItem.name}
-                    </span>
-                    <span className="text-sm text-content-muted">
-                      {`${workItem.id} · Plan ${formatShortDate(workItem.plannedDate)}`}
-                    </span>
-                  </span>
-                  <StatusChip status={statuses[workItem.id] ?? "pendiente"} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <SearchField value={query} onChange={setQuery} />
+        <div className="flex items-center gap-2 sm:shrink-0">
+          <ZoneSelect zones={zones} selectedZoneId={zoneId} onChange={setZoneId} />
+          <StatusFilter selectedStatus={status} onChange={setStatus} />
+          <SortPopover sort={sort} onChange={setSort} />
+        </div>
+      </header>
+      {visibleWorkItems.length === 0
+        ? (
+            <EmptyState
+              icon={SearchX}
+              title="No hay partidas"
+              message="Ninguna partida coincide con la búsqueda o los filtros."
+            />
+          )
+        : (
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleWorkItems.map((workItem) => (
+                <li key={workItem.id} className="flex">
+                  <WorkItemCard
+                    workItem={workItem}
+                    zoneName={zoneNames.get(workItem.zoneId) ?? "Sin recinto"}
+                    status={statuses[workItem.id] ?? "pendiente"}
+                    onSelect={onSelect}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
     </div>
   );
 }

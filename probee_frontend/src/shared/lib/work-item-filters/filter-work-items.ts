@@ -1,6 +1,6 @@
 import type { WorkItem, WorkItemStatus } from "@/types";
 
-import type { PlanFilters } from "./plan-controls";
+import type { WorkItemFilters } from "./work-item-filters";
 
 function normalize(text: string): string {
   return text.normalize("NFD").replace(/[\u0300-\u036F]/g, "").toLowerCase();
@@ -9,7 +9,7 @@ function normalize(text: string): string {
 export function filterWorkItems(
   workItems: WorkItem[],
   statuses: Record<string, WorkItemStatus>,
-  filters: PlanFilters,
+  filters: WorkItemFilters,
 ): WorkItem[] {
   const normalizedQuery = normalize(filters.query.trim());
 

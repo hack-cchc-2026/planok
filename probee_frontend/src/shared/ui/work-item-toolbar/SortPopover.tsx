@@ -4,14 +4,14 @@ import { usePopover } from "@/shared/lib/hooks";
 import { cn } from "@/shared/lib/utils";
 import { SortIcon } from "@/shared/ui/icons";
 
-import { PLAN_SORT_OPTIONS, type PlanSort } from "../../lib";
+import { WORK_ITEM_SORT_OPTIONS, type WorkItemSort } from "@/shared/lib/work-item-filters";
 
-interface PlanSortPopoverProps {
-  sort: PlanSort;
-  onChange: (sort: PlanSort) => void;
+interface SortPopoverProps {
+  sort: WorkItemSort;
+  onChange: (sort: WorkItemSort) => void;
 }
 
-export function PlanSortPopover({ sort, onChange }: PlanSortPopoverProps) {
+export function SortPopover({ sort, onChange }: SortPopoverProps) {
   const { isOpen, toggle, close, containerRef, triggerRef, popoverId } = usePopover();
 
   return (
@@ -37,7 +37,7 @@ export function PlanSortPopover({ sort, onChange }: PlanSortPopoverProps) {
           className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-56 rounded-xl border border-line/10 bg-elevated p-1.5 shadow-menu"
         >
           <div role="radiogroup" aria-label="Ordenar partidas">
-            {PLAN_SORT_OPTIONS.map((option) => {
+            {WORK_ITEM_SORT_OPTIONS.map((option) => {
               const isSelected = option.sort.field === sort.field && option.sort.direction === sort.direction;
 
               return (
