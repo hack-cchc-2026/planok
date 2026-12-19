@@ -67,6 +67,9 @@ from src.modules.project_import.routes.upload_project_documents_router import (
     router as upload_project_documents_router,
 )
 from src.modules.payment.routes.list_payment_statements_router import router as list_payment_statements_router
+from src.modules.criteria.routes.generate_criteria_proposals_router import router as generate_criteria_proposals_router
+from src.modules.criteria.routes.list_criteria_proposals_router import router as list_criteria_proposals_router
+from src.modules.criteria.routes.review_criteria_proposals_router import router as review_criteria_proposals_router
 from src.modules.payment.routes.prepare_payment_statement_router import router as prepare_payment_statement_router
 from src.modules.payment.routes.review_payment_statement_router import router as review_payment_statement_router
 from src.modules.report.routes.get_report_router import router as get_report_router
@@ -134,6 +137,9 @@ api_router.include_router(review_evidence_router)
 api_router.include_router(get_dashboard_router)
 api_router.include_router(get_report_router)
 api_router.include_router(list_payment_statements_router)
+api_router.include_router(generate_criteria_proposals_router)
+api_router.include_router(list_criteria_proposals_router)
+api_router.include_router(review_criteria_proposals_router)
 api_router.include_router(prepare_payment_statement_router)
 api_router.include_router(review_payment_statement_router)
 api_router.include_router(list_users_router)
