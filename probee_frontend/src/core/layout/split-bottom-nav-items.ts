@@ -1,6 +1,6 @@
 import type { NavItem } from "./nav-types";
 
-export const USER_MENU_HREFS: readonly string[] = ["/connections", "/activity"];
+export const USER_MENU_HREFS: readonly string[] = ["/dashboard", "/report", "/connections", "/activity"];
 
 export interface BottomNavSplit {
   barItems: NavItem[];

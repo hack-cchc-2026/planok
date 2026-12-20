@@ -11,14 +11,17 @@ const PROJECTS: ProjectSummary[] = [
 ];
 
 describe("UserMenuProjects", () => {
-  it("marks the selected project and chooses another one, closing the menu", () => {
+  it("shows the selected project in a select and chooses another one, closing the menu", () => {
     const onSelect = vi.fn();
     const onDone = vi.fn();
     render(<UserMenuProjects projects={PROJECTS} selectedProjectId="p1" onSelect={onSelect} onDone={onDone} />);
 
-    expect(screen.getByRole("menuitemradio", { name: /Auditorio/ })).toHaveAttribute("aria-checked", "true");
+    const select = screen.getByLabelText("Proyecto");
 
-    fireEvent.click(screen.getByRole("menuitemradio", { name: /Teatro Norte/ }));
+    expect(select).toHaveValue("p1");
+    expect(screen.getByRole("option", { name: "Teatro Norte (Borrador)" })).toBeTruthy();
+
+    fireEvent.change(select, { target: { value: "p2" } });
 
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith("p2");

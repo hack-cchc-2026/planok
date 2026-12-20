@@ -9,15 +9,17 @@ function buildItem(href: string): NavItem {
 }
 
 describe("splitBottomNavItems", () => {
-  it("moves MCP agents and activity to the user menu keeping order", () => {
+  it("moves dashboard, report, MCP agents and activity to the user menu keeping order", () => {
     const split = splitBottomNavItems([
       buildItem("/plan"),
+      buildItem("/dashboard"),
+      buildItem("/report"),
       buildItem("/connections"),
       buildItem("/assistant"),
       buildItem("/activity"),
     ]);
 
     expect(split.barItems.map((item) => item.href)).toEqual(["/plan", "/assistant"]);
-    expect(split.menuItems.map((item) => item.href)).toEqual(["/connections", "/activity"]);
+    expect(split.menuItems.map((item) => item.href)).toEqual(["/dashboard", "/report", "/connections", "/activity"]);
   });
 });
