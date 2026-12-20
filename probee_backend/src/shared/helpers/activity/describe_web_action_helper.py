@@ -23,6 +23,8 @@ WEB_ACTIONS: dict[tuple[str, str], tuple[str, str | None]] = {
     ("POST", "/users"): ("Creó un usuario", "users"),
     ("PATCH", "/users/{user_id}"): ("Cambió un usuario", "users"),
     ("PUT", "/users/{user_id}/permissions"): ("Cambió permisos de un usuario", "users"),
+    ("PUT", "/projects/{project_id}/members"): ("Cambió las personas de un proyecto", "users"),
+    ("DELETE", "/projects/{project_id}/members/{user_id}"): ("Quitó a una persona de un proyecto", "users"),
     ("POST", "/seed/reset"): ("Restableció los datos de ejemplo", "plan"),
     ("DELETE", "/mcp/connections/{client_id}"): ("Desconectó un agente MCP", "mcp"),
 }
