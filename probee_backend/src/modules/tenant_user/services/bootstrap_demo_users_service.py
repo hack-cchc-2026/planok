@@ -79,7 +79,7 @@ DEMO_USERS: list[dict] = [
     },
     {
         "email": "constructora@demo.probee.cl",
-        "name": "Carlos Constructora",
+        "name": "Carla Constructora",
         "company": "Constructora demo",
         "permissions": {},
         "seed_project_permissions": {
@@ -91,13 +91,15 @@ DEMO_USERS: list[dict] = [
     },
     {
         "email": "inspector@demo.probee.cl",
-        "name": "Inés Inspectora",
+        "name": "Iván Inspector",
         "company": "Inspección técnica demo",
         "permissions": {},
         "seed_project_permissions": {
+            "plan": ["read"],
             "evidence": ["read"],
             "review": ["read", "approve"],
             "dashboard": ["read"],
+            "report": ["read"],
         },
     },
 ]
@@ -106,8 +108,9 @@ DEMO_USERS: list[dict] = [
 class BootstrapDemoUsersService:
     """Crea los usuarios de ejemplo que falten y pone la empresa a los que no la tienen.
 
-    No cambia la clave ni los permisos de los que ya existen. Las dos personas de otras empresas reciben sus
-    permisos en el proyecto de la semilla al crearse.
+    Al arrancar no cambia la clave ni los permisos de los que ya existen. Con restore (reinicio de la demo), las dos
+    personas de otras empresas vuelven a quedar como en la semilla: nombre, empresa, clave, sin permisos de
+    organización y con sus permisos en el proyecto de la semilla.
     """
 
     def __init__(
@@ -122,7 +125,9 @@ class BootstrapDemoUsersService:
         self.find_project_repository = find_project_repository
         self.save_tenant_user_repository = save_tenant_user_repository
 
-    async def execute(self, tenant_id: str, password: str, now: datetime, seed_project_id: str) -> bool:
+    async def execute(
+        self, tenant_id: str, password: str, now: datetime, seed_project_id: str, restore: bool = False
+    ) -> bool:
         if not password:
             return False
 
@@ -135,6 +140,16 @@ class BootstrapDemoUsersService:
         changed = False
         for demo_user in DEMO_USERS:
             user = await self.find_tenant_user_by_email_repository.execute(tenant_id, demo_user["email"])
+            if user is not None and restore and "seed_project_permissions" in demo_user:
+                password_hash = password_hash or await asyncio.to_thread(hash_password, password)
+                project_id = seed_project_id if seed_project else None
+                # Primero se borran los permisos anteriores y después se agregan, para no chocar con la llave única.
+                self._restore_profile(user, demo_user, password_hash, project_id)
+                await self.save_tenant_user_repository.execute(user)
+                self._restore_project_permissions(user, demo_user, project_id, now)
+                await self.save_tenant_user_repository.execute(user)
+                changed = True
+                continue
             if user is not None:
                 if user.company is None:
                     user.company = demo_user["company"]
@@ -175,3 +190,36 @@ class BootstrapDemoUsersService:
             )
             changed = True
         return changed
+
+    @staticmethod
+    def _restore_profile(user: TenantUser, demo_user: dict, password_hash: str, seed_project_id: str | None) -> None:
+        user.name = demo_user["name"]
+        user.company = demo_user["company"]
+        user.password_hash = password_hash
+        user.is_active = True
+        user.permissions[:] = [
+            TenantUserPermission(module=module, action=action)
+            for module, actions in demo_user["permissions"].items()
+            for action in actions
+        ]
+        if seed_project_id is not None:
+            user.project_permissions[:] = [
+                grant for grant in user.project_permissions if grant.project_id != seed_project_id
+            ]
+
+    @staticmethod
+    def _restore_project_permissions(user: TenantUser, demo_user: dict, seed_project_id: str | None, now: datetime) -> None:
+        if seed_project_id is None:
+            return
+        user.project_permissions.extend(
+            ProjectPermission(
+                tenant_id=user.tenant_id,
+                project_id=seed_project_id,
+                module=module,
+                action=action,
+                granted_by=None,
+                granted_at=now,
+            )
+            for module, actions in demo_user["seed_project_permissions"].items()
+            for action in actions
+        )
