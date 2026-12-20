@@ -1,5 +1,5 @@
 import { formatWeight } from "@/shared/lib/format";
-import type { ImportWorkItem } from "@/types";
+import type { ImportProposal, ImportWorkItem } from "@/types";
 
 export const TOTAL_BASIS_POINTS = 10_000;
 
@@ -46,4 +46,9 @@ export function updateWorkItem(items: ImportWorkItem[], id: string, changes: Par
 
     return updated.kind === "control" ? { ...updated, weightBp: 0 } : updated;
   });
+}
+
+/** La propuesta trae datos que el asistente transcribió desde un presupuesto o una Gantt en PDF. */
+export function readsPdfWithModel(proposal: ImportProposal): boolean {
+  return !!proposal.budget?.readByModel || proposal.workItems.some((item) => item.readByModel);
 }

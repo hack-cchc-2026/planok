@@ -14,3 +14,17 @@ SHEET_LLM_DISABLED_MESSAGE = (
 )
 SHEET_TOO_LARGE_MESSAGE = "La ficha es demasiado grande para leerla con el asistente: completa los datos a mano."
 SHEET_UNREADABLE_MESSAGE = "No pude leer los datos de la ficha: complétalos a mano."
+
+# Presupuesto y Gantt en PDF, transcritos por el modelo (bloque 6).
+MAX_PDF_IMPORT_PAGES = 30
+PDF_PAGES_PER_BATCH = 3
+PDF_MAX_ATTEMPTS = 2
+MAX_PDF_IMPORT_BYTES = 20 * 1024 * 1024
+MAX_PDF_TRANSCRIPTION_TOKENS = 8000
+PDF_LABELS = {"presupuesto": "el presupuesto", "gantt": "la Gantt"}
+PDF_LLM_DISABLED_MESSAGE = (
+    "El asistente de la organización no está configurado: {label} en PDF no se leyó. Sube {label} en Excel."
+)
+PDF_TOO_LARGE_MESSAGE = "{label_upper} en PDF pesa más de 20 MB: no se leyó. Sube {label} en Excel."
+PDF_UNREADABLE_MESSAGE = "No pude abrir {label} en PDF. Sube {label} en Excel."
+PDF_FAILED_MESSAGE = "No pude leer {label} en PDF con el asistente{reason}. Sube {label} en Excel o vuelve a intentarlo."

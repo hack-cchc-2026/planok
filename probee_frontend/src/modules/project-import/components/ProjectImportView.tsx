@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CheckCircle2, FileUp, Loader2, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, FileUp, Loader2, Save, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -10,7 +10,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button, Card, EmptyState, PageHeader, PageSkeleton } from "@/shared/ui";
 import type { ImportProposal, ImportWorkItem, ProjectDocumentUpload } from "@/types";
 
-import { findWorkItemProblems, updateWorkItem } from "../lib/import-work-items";
+import { findWorkItemProblems, readsPdfWithModel, updateWorkItem } from "../lib/import-work-items";
 import { ImportWorkItemsTable } from "./ImportWorkItemsTable";
 import { ProjectStep } from "./ProjectStep";
 import { UploadStep } from "./UploadStep";
@@ -152,10 +152,23 @@ export function ProjectImportView() {
 
       {step === 0 && <UploadStep isBusy={isBusy} onContinue={readDocuments} />}
 
+      {proposal && step > 0 && step < DONE_STEP && readsPdfWithModel(proposal) && (
+        <p role="status" className="flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>
+            {"El asistente transcribió el presupuesto o la Gantt desde un PDF: esos datos van marcados «Asistente» con su página. Revísalos contra el documento antes de aplicar."}
+            {proposal.warnings.length > 0 && (
+              <strong className="font-semibold">{` ${proposal.warnings.length === 1 ? "Hay 1 advertencia" : `Hay ${proposal.warnings.length} advertencias`} en el paso 4.`}</strong>
+            )}
+          </span>
+        </p>
+      )}
+
       {proposal && step === 1 && (
         <ProjectStep
           project={proposal.project}
           sources={proposal.sources}
+          modelFields={proposal.modelFields}
           budget={proposal.budget}
           onChange={(nextProject) => setProposal({ ...proposal, project: nextProject })}
         />

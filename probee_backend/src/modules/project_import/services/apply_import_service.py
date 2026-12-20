@@ -14,9 +14,13 @@ from src.modules.project_import.repositories.list_project_documents_repository i
 from src.modules.project_import.repositories.replace_project_plan_repository import ReplaceProjectPlanRepository
 from src.shared.constants.project_constants import PROJECT_NOT_FOUND_MESSAGE
 from src.shared.constants.project_import_constants import IMPORT_WITH_EVIDENCES_MESSAGE
+from src.shared.enums.file_kind_enum import FileKind
 from src.shared.enums.project_document_type_enum import ProjectDocumentType
+from src.shared.helpers.imports.cached_transcription_helper import cached_transcription
+from src.shared.helpers.imports.pdf_transcription_prompt_helper import KIND_BUDGET
 from src.shared.helpers.imports.pick_latest_documents_helper import pick_latest_documents
 from src.shared.helpers.imports.read_budget_workbook_helper import read_budget_workbook
+from src.shared.helpers.imports.read_pdf_transcription_helper import budget_from_transcription
 from src.shared.helpers.imports.validate_import_work_items_helper import validate_import_work_items
 from src.shared.helpers.project.build_project_schema_helper import build_project_schema
 from src.shared.helpers.project.ensure_project_is_draft_helper import ensure_project_is_draft
@@ -131,7 +135,13 @@ class ApplyImportService:
             ProjectDocumentType.BUDGET
         )
         budget = None
-        if budget_file is not None:
+        if budget_file is not None and budget_file.kind == FileKind.PDF.value:
+            # Un presupuesto en PDF se toma de lo que el modelo transcribió al armar la propuesta.
+            transcription = cached_transcription(budget_file.summary, KIND_BUDGET)
+            budget = budget_from_transcription(transcription, budget_file.filename) if transcription else None
+            if budget is not None:
+                chapters, items = _budget_models(tenant_id, project_id, budget)
+        elif budget_file is not None:
             budget_data = await self.storage.load(budget_file.storage_key)
             budget = await asyncio.to_thread(read_budget_workbook, budget_data, budget_file.filename)
             if budget is not None:
