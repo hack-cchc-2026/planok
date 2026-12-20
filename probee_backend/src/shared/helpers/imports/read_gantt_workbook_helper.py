@@ -7,6 +7,7 @@ corte si la planilla la dice (una celda "Fecha de corte" o el encabezado de "% P
 
 import io
 import re
+from dataclasses import dataclass
 from datetime import date
 
 from openpyxl import load_workbook
@@ -104,6 +105,71 @@ def _find_cutoff_date(rows: list[tuple], header_index: int, columns: dict[str, i
     return None
 
 
+@dataclass
+class GanttSourceRow:
+    """Una actividad ya leída (de la planilla o transcrita por el modelo desde un PDF)."""
+
+    row: int
+    edt_code: str
+    name: str
+    duration_days: float | None
+    start: date | None
+    end: date | None
+    planned_pct: float | None
+    actual_pct: float | None
+    predecessors: str | None
+    activity_id: str | None
+    source: str
+    page: int | None = None
+
+
+def assemble_gantt(
+    rows: list[GanttSourceRow],
+    sheet_name: str,
+    filename: str,
+    cutoff_date: date | None,
+    warnings: list[str] | None = None,
+) -> GanttReadSchema:
+    """Capítulo, piso y filas resumen de cada actividad: lo mismo para la planilla que para el PDF."""
+    warnings = list(warnings or [])
+    edts = [row.edt_code for row in rows]
+    activities: list[GanttActivityReadSchema] = []
+    for row in rows:
+        duration = row.duration_days
+        if duration is None and row.start and row.end:
+            duration = float((row.end - row.start).days)
+        is_summary = any(other.startswith(f"{row.edt_code}.") for other in edts)
+        if not is_summary and (row.start is None or row.end is None):
+            warnings.append(f"Actividad {row.edt_code} «{row.name}» ({row.source}) no tiene fecha de inicio o de fin.")
+
+        activities.append(
+            GanttActivityReadSchema(
+                row=row.row,
+                activity_id=row.activity_id or None,
+                edt_code=row.edt_code,
+                name=row.name,
+                duration_days=duration or 0.0,
+                predecessors=row.predecessors or None,
+                start=row.start,
+                end=row.end,
+                planned_pct=row.planned_pct,
+                actual_pct=row.actual_pct,
+                is_summary=is_summary,
+                chapter_code=row.edt_code.split(".")[0].lstrip("0") or "0",
+                level=parse_floor(row.name),
+                source=row.source,
+                page=row.page,
+            )
+        )
+
+    if cutoff_date is None:
+        warnings.append("La Gantt no dice la fecha de corte: indícala al revisar el proyecto.")
+
+    return GanttReadSchema(
+        sheet_name=sheet_name, filename=filename, activities=activities, cutoff_date=cutoff_date, warnings=warnings
+    )
+
+
 def read_gantt_workbook(data: bytes, file_label: str) -> GanttReadSchema | None:
     """Lee la Gantt. Devuelve None si ninguna hoja tiene EDT, actividad, inicio y fin."""
     workbook = load_workbook(io.BytesIO(data), data_only=True, read_only=True)
@@ -120,7 +186,7 @@ def read_gantt_workbook(data: bytes, file_label: str) -> GanttReadSchema | None:
     sheet_name, (header_index, columns) = found
     rows = sheets[sheet_name]
     warnings: list[str] = []
-    raw: list[tuple[int, tuple]] = []
+    read: list[GanttSourceRow] = []
 
     for number, row in enumerate(rows[header_index + 1:], start=header_index + 2):
         edt = _edt_text(_cell(row, columns, "edt"))
@@ -133,46 +199,21 @@ def read_gantt_workbook(data: bytes, file_label: str) -> GanttReadSchema | None:
             if has_schedule:
                 warnings.append(f"Fila {number} de la hoja {sheet_name}: «{name or edt}» no tiene EDT válida y se omite.")
             continue
-        raw.append((number, row))
-
-    edts = [_edt_text(_cell(row, columns, "edt")) for _, row in raw]
-    activities: list[GanttActivityReadSchema] = []
-    for (number, row), edt in zip(raw, edts, strict=True):
-        name = str(_cell(row, columns, "name") or "").strip()
-        start = parse_date(_cell(row, columns, "start"))
-        end = parse_date(_cell(row, columns, "end"))
-        duration = parse_number(_cell(row, columns, "duration"))
-        if duration is None and start and end:
-            duration = float((end - start).days)
-        is_summary = any(other.startswith(f"{edt}.") for other in edts)
-        if not is_summary and (start is None or end is None):
-            warnings.append(f"Actividad {edt} «{name}» (fila {number}) no tiene fecha de inicio o de fin.")
         predecessors = _cell(row, columns, "predecessors")
-        activity_id = _cell(row, columns, "activity_id")
-
-        activities.append(
-            GanttActivityReadSchema(
+        read.append(
+            GanttSourceRow(
                 row=number,
-                activity_id=_edt_text(activity_id) or None,
                 edt_code=edt,
                 name=name,
-                duration_days=duration or 0.0,
-                predecessors=str(predecessors).strip() if predecessors not in (None, "") else None,
-                start=start,
-                end=end,
+                duration_days=parse_number(_cell(row, columns, "duration")),
+                start=parse_date(_cell(row, columns, "start")),
+                end=parse_date(_cell(row, columns, "end")),
                 planned_pct=_percent(_cell(row, columns, "planned_pct")),
                 actual_pct=_percent(_cell(row, columns, "actual_pct")),
-                is_summary=is_summary,
-                chapter_code=edt.split(".")[0].lstrip("0") or "0",
-                level=parse_floor(name),
+                predecessors=str(predecessors).strip() if predecessors not in (None, "") else None,
+                activity_id=_edt_text(_cell(row, columns, "activity_id")) or None,
                 source=f"{file_label} · hoja {sheet_name} · fila {number}",
             )
         )
 
-    cutoff_date = _find_cutoff_date(rows, header_index, columns)
-    if cutoff_date is None:
-        warnings.append("La Gantt no dice la fecha de corte: indícala al revisar el proyecto.")
-
-    return GanttReadSchema(
-        sheet_name=sheet_name, filename=file_label, activities=activities, cutoff_date=cutoff_date, warnings=warnings
-    )
+    return assemble_gantt(read, sheet_name, file_label, _find_cutoff_date(rows, header_index, columns), warnings)
