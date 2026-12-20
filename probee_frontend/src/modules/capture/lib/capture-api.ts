@@ -15,6 +15,8 @@ export interface CaptureDetails {
   expiresAt: string;
   evidenceId: string | null;
   maxVideos: number;
+  /** Videos o audios que ya se enviaron por el chat y se incluirán en la evidencia. */
+  preloadedMedia: number;
 }
 
 export interface CaptureSubmitResult {
