@@ -18,6 +18,8 @@ import { UtilityButton } from "./UtilityButton";
 interface SidebarProps {
   items: readonly NavItem[];
   activeIndex: number;
+  accountItems: readonly NavItem[];
+  activeHref: string | undefined;
   brandTitle: string;
   collapsed: boolean;
   alerts: Alert[];
@@ -31,6 +33,8 @@ const TOGGLE_BUTTON_CLASSES
 export function Sidebar({
   items,
   activeIndex,
+  accountItems,
+  activeHref,
   brandTitle,
   collapsed,
   alerts,
@@ -134,7 +138,7 @@ export function Sidebar({
       <FullWidthDivider collapsed={collapsed} />
 
       <div className={cn("flex flex-col py-3", collapsed && "items-center")}>
-        <UserMenu variant="footer" collapsed={collapsed} />
+        <UserMenu variant="footer" collapsed={collapsed} links={accountItems} activeHref={activeHref} />
       </div>
     </aside>
   );

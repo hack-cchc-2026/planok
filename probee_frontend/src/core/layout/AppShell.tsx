@@ -11,6 +11,7 @@ import { ErrorState, PageSkeleton } from "@/shared/ui";
 import { ProjectFormModal } from "@/shared/ui/project";
 
 import { BottomNav } from "./BottomNav";
+import { splitAccountNavItems } from "./split-account-nav-items";
 import { splitBottomNavItems } from "./split-bottom-nav-items";
 import { buildAlerts } from "./build-alerts";
 import { buildBreadcrumb } from "./build-breadcrumb";
@@ -79,6 +80,8 @@ export function AppShell({ children }: AppShellProps) {
   const navigationItems = useMemo(() => buildNavigationItems(user?.permissions), [user]);
   const activeIndex = resolveActiveNav(navigationItems, pathname);
   const { barItems, menuItems } = useMemo(() => splitBottomNavItems(navigationItems), [navigationItems]);
+  const { primaryItems, accountItems } = useMemo(() => splitAccountNavItems(navigationItems), [navigationItems]);
+  const activeHref = navigationItems[activeIndex]?.href;
 
   const alerts = useMemo(
     () => (data ? buildAlerts(data.evidences, data.overview.workItems) : []),
@@ -120,8 +123,10 @@ export function AppShell({ children }: AppShellProps) {
       <NavigationProgress />
 
       <Sidebar
-        items={navigationItems}
-        activeIndex={activeIndex}
+        items={primaryItems}
+        activeIndex={primaryItems.findIndex((item) => item.href === activeHref)}
+        accountItems={accountItems}
+        activeHref={activeHref}
         brandTitle="Probee"
         collapsed={isCollapsed}
         alerts={alerts}
