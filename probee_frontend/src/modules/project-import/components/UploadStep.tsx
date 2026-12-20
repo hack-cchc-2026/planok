@@ -1,6 +1,6 @@
 "use client";
 
-import { FileSpreadsheet, FileText, Loader2, Sparkles, Upload } from "lucide-react";
+import { FileSpreadsheet, FileText, Layers, Loader2, Map as MapIcon, Sparkles, Upload } from "lucide-react";
 import { useState } from "react";
 
 import { Button, Card } from "@/shared/ui";
@@ -16,6 +16,8 @@ interface Slot {
   icon: typeof FileText;
   /** Acepta PDF además de Excel: el PDF lo transcribe el asistente. */
   readsPdfWithModel?: boolean;
+  /** Admite varios archivos del mismo tipo (una capa de especialidad por archivo). */
+  multiple?: boolean;
 }
 
 export const PDF_MODEL_NOTICE = "Se leerá con el asistente; revisa los datos antes de aplicar.";
@@ -48,6 +50,21 @@ export const UPLOAD_SLOTS: Slot[] = [
     icon: FileSpreadsheet,
     readsPdfWithModel: true,
   },
+  {
+    docType: "plano",
+    label: "Plano",
+    hint: "Planta en DXF (trae los recintos exactos), PDF o imagen. Al guardar, Probee ubica cada partida en su recinto y propone criterios de calidad.",
+    accept: ".dxf,.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg",
+    icon: MapIcon,
+  },
+  {
+    docType: "especialidad",
+    label: "Especialidades",
+    hint: "Un DXF por especialidad (eléctrica, sanitaria, estructura) con el mismo encuadre del plano. Se agregan como capas de la lámina y habilitan «Proponer criterios».",
+    accept: ".dxf,.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg",
+    icon: Layers,
+    multiple: true,
+  },
 ];
 
 interface UploadStepProps {
@@ -57,10 +74,9 @@ interface UploadStepProps {
 }
 
 export function UploadStep({ isBusy, onContinue }: UploadStepProps) {
-  const [files, setFiles] = useState<Partial<Record<ProjectDocumentType, File>>>({});
+  const [files, setFiles] = useState<Partial<Record<ProjectDocumentType, File[]>>>({});
   const uploads: ProjectDocumentUpload[] = UPLOAD_SLOTS.flatMap(({ docType }) => {
-    const file = files[docType];
-    return file ? [{ file, docType }] : [];
+    return (files[docType] ?? []).map((file) => ({ file, docType }));
   });
 
   return (
@@ -69,12 +85,12 @@ export function UploadStep({ isBusy, onContinue }: UploadStepProps) {
         <h2 className="text-lg font-semibold text-content-strong">1. Sube los documentos</h2>
         <p className="text-sm text-content-muted">
           El presupuesto y la Gantt en Excel se leen sin modelo; si vienen en PDF, los transcribe el asistente y Probee hace
-          las mismas verificaciones. Si ya los subiste antes, puedes continuar sin elegir archivos: se usa el último de cada tipo.
+          las mismas verificaciones. El plano y las especialidades son opcionales: sin plano las partidas quedan sin recinto y las ubicas después en la vista del plano. Si ya los subiste antes, puedes continuar sin elegir archivos: se usa el último de cada tipo.
         </p>
       </div>
 
-      <ul className="grid gap-4 md:grid-cols-3">
-        {UPLOAD_SLOTS.map(({ docType, label, hint, accept, icon: Icon, readsPdfWithModel }) => (
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        {UPLOAD_SLOTS.map(({ docType, label, hint, accept, icon: Icon, readsPdfWithModel, multiple }) => (
           <li key={docType} className="flex flex-col gap-2 rounded-xl border border-line/10 bg-canvas p-4">
             <label htmlFor={`upload-${docType}`} className={`${LABEL_CLASS} flex items-center gap-2`}>
               <Icon className="h-5 w-5 text-brand-600" aria-hidden />
@@ -85,14 +101,15 @@ export function UploadStep({ isBusy, onContinue }: UploadStepProps) {
               id={`upload-${docType}`}
               type="file"
               accept={accept}
+              multiple={multiple}
               disabled={isBusy}
               onChange={(event) => {
-                const file = event.target.files?.[0];
-                setFiles((current) => ({ ...current, [docType]: file }));
+                const chosen = Array.from(event.target.files ?? []);
+                setFiles((current) => ({ ...current, [docType]: chosen }));
               }}
               className="text-sm"
             />
-            {readsPdfWithModel && isPdf(files[docType]) && (
+            {readsPdfWithModel && (files[docType] ?? []).some((file) => isPdf(file)) && (
               <p role="note" className="flex gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 {PDF_MODEL_NOTICE}

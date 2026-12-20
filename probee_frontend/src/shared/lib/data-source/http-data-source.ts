@@ -1,5 +1,6 @@
 import type {
   ApplyImportRequest,
+  ArrangePlanResult,
   CriteriaFilters,
   CriteriaProposal,
   Dashboard,
@@ -9,6 +10,7 @@ import type {
   EvidenceReviewRequest,
   GenerateCriteriaRequest,
   GenerateCriteriaResult,
+  QualityCriteriaResult,
   ImportProposal,
   LayerDraft,
   OrganizationUser,
@@ -120,6 +122,17 @@ export class HttpDataSource implements DataSource {
     notifyDataChanged();
 
     return project;
+  }
+
+  async arrangePlanAfterImport(projectId: string): Promise<ArrangePlanResult> {
+    const result = await this.request<ArrangePlanResult>(
+      `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/imports/arrange-plan`,
+      { method: "POST" },
+    );
+
+    notifyDataChanged();
+
+    return result;
   }
 
   listSheets(): Promise<PlanSheet[]> {
@@ -244,6 +257,10 @@ export class HttpDataSource implements DataSource {
         json: { sheetId: request.sheetId ?? null, useModel: request.useModel ?? true },
       }),
     );
+  }
+
+  generateQualityCriteria(): Promise<QualityCriteriaResult> {
+    return this.changed(this.request<QualityCriteriaResult>(this.projectPath("/quality-criteria"), { method: "POST" }));
   }
 
   acceptCriteriaProposals(ids: string[]): Promise<ReviewCriteriaResult> {

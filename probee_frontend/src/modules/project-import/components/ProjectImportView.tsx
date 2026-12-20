@@ -8,10 +8,11 @@ import { useDataSource } from "@/shared/lib/data-source";
 import { useProjectSelectionContext } from "@/shared/lib/project-selection";
 import { cn } from "@/shared/lib/utils";
 import { Button, Card, EmptyState, PageHeader, PageSkeleton } from "@/shared/ui";
-import type { ImportProposal, ImportWorkItem, ProjectDocumentUpload } from "@/types";
+import type { ArrangePlanResult, ImportProposal, ImportWorkItem, ProjectDocumentUpload } from "@/types";
 
 import { findWorkItemProblems, readsPdfWithModel, updateWorkItem } from "../lib/import-work-items";
 import { ImportWorkItemsTable } from "./ImportWorkItemsTable";
+import { ArrangementSummary } from "./ArrangementSummary";
 import { ProjectStep } from "./ProjectStep";
 import { UploadStep } from "./UploadStep";
 import { WarningsStep } from "./WarningsStep";
@@ -33,6 +34,8 @@ export function ProjectImportView() {
   const [proposal, setProposal] = useState<ImportProposal | null>(null);
   const [workItems, setWorkItems] = useState<ImportWorkItem[]>([]);
   const [isBusy, setIsBusy] = useState(false);
+  const [arrangement, setArrangement] = useState<ArrangePlanResult | null>(null);
+  const [arrangementError, setArrangementError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Cada paso empieza arriba: la tabla de partidas es larga.
@@ -99,6 +102,7 @@ export function ProjectImportView() {
     try {
       await dataSource.applyImport(targetId, { project: proposal.project, workItems });
       selection?.reload();
+      await arrangePlan();
       setStep(DONE_STEP);
     }
     catch (caughtError) {
@@ -106,6 +110,19 @@ export function ProjectImportView() {
     }
     finally {
       setIsBusy(false);
+    }
+  }
+
+  // Las partidas ya están guardadas: si ubicarlas en el plano falla, se avisa y se sigue.
+  async function arrangePlan() {
+    setArrangement(null);
+    setArrangementError(null);
+
+    try {
+      setArrangement(await dataSource.arrangePlanAfterImport(targetId));
+    }
+    catch (caughtError) {
+      setArrangementError(errorMessage(caughtError, "No se pudieron ubicar las partidas en el plano."));
     }
   }
 
@@ -203,7 +220,9 @@ export function ProjectImportView() {
               ? "Actívalo para que reciba evidencias y aparezca su avance en el panel y el informe."
               : "Quien aprueba el plan de tu organización debe activarlo para que reciba evidencias."}
           </p>
+          <ArrangementSummary result={arrangement} error={arrangementError} />
           <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => router.push("/plan")}>Revisar en el plano</Button>
             {selection.canChangeProjectStatus && (
               <Button disabled={isBusy} onClick={activate}>
                 {isBusy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}

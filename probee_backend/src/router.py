@@ -61,6 +61,7 @@ from src.modules.plan_sheet.routes.add_sheet_layer_router import router as add_s
 from src.modules.plan_sheet.routes.replace_sheet_zones_router import router as replace_sheet_zones_router
 from src.modules.plan_sheet.routes.assign_work_item_zone_router import router as assign_work_item_zone_router
 from src.modules.project_import.routes.apply_import_router import router as apply_import_router
+from src.modules.project_import.routes.arrange_plan_router import router as arrange_plan_router
 from src.modules.project_import.routes.get_import_proposal_router import router as get_import_proposal_router
 from src.modules.project_import.routes.list_project_documents_router import router as list_project_documents_router
 from src.modules.project_import.routes.upload_project_documents_router import (
@@ -68,6 +69,7 @@ from src.modules.project_import.routes.upload_project_documents_router import (
 )
 from src.modules.payment.routes.list_payment_statements_router import router as list_payment_statements_router
 from src.modules.criteria.routes.generate_criteria_proposals_router import router as generate_criteria_proposals_router
+from src.modules.criteria.routes.generate_quality_criteria_router import router as generate_quality_criteria_router
 from src.modules.criteria.routes.list_criteria_proposals_router import router as list_criteria_proposals_router
 from src.modules.criteria.routes.review_criteria_proposals_router import router as review_criteria_proposals_router
 from src.modules.payment.routes.prepare_payment_statement_router import router as prepare_payment_statement_router
@@ -125,6 +127,7 @@ api_router.include_router(update_project_router)
 api_router.include_router(upload_project_documents_router)
 api_router.include_router(get_import_proposal_router)
 api_router.include_router(apply_import_router)
+api_router.include_router(arrange_plan_router)
 api_router.include_router(list_project_documents_router)
 api_router.include_router(list_plan_sheets_router)
 api_router.include_router(create_plan_sheet_router)
@@ -142,6 +145,7 @@ api_router.include_router(get_dashboard_router)
 api_router.include_router(get_report_router)
 api_router.include_router(list_payment_statements_router)
 api_router.include_router(generate_criteria_proposals_router)
+api_router.include_router(generate_quality_criteria_router)
 api_router.include_router(list_criteria_proposals_router)
 api_router.include_router(review_criteria_proposals_router)
 api_router.include_router(prepare_payment_statement_router)
