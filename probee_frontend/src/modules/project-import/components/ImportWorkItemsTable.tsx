@@ -15,6 +15,7 @@ import {
   NO_FLOOR_CHAPTER_FILTERS,
   type FloorChapterFilters,
 } from "@/shared/lib/work-item-filters";
+import { DatePicker } from "@/shared/ui/date-picker";
 import { ChevronUpDownIcon } from "@/shared/ui/icons";
 
 import { percentToBasisPoints, sumPaymentWeights, TOTAL_BASIS_POINTS } from "../lib/import-work-items";
@@ -183,21 +184,19 @@ export function ImportWorkItemsTable({ items, onChange }: ImportWorkItemsTablePr
                   {item.declaredPct === null ? "—" : `${item.declaredPct} %`}
                 </td>
                 <td data-label="Inicio" className={CELL_CLASS}>
-                  <input
-                    aria-label={`Inicio de ${item.name}`}
-                    type="date"
+                  <DatePicker
+                    label={`Inicio de ${item.name}`}
                     value={item.plannedStart ?? ""}
-                    onChange={(event) => onChange(item.id, { plannedStart: event.target.value || null })}
+                    onChange={(iso) => onChange(item.id, { plannedStart: iso || null })}
                     className={cn(CELL_INPUT_CLASS, "border-line/[0.1] bg-surface md:border-transparent md:bg-transparent")}
                   />
                 </td>
                 <td data-label="Término" className={CELL_CLASS}>
-                  <input
-                    aria-label={`Término de ${item.name}`}
-                    type="date"
+                  <DatePicker
+                    label={`Término de ${item.name}`}
                     required
                     value={item.plannedDate}
-                    onChange={(event) => event.target.value && onChange(item.id, { plannedDate: event.target.value })}
+                    onChange={(iso) => iso && onChange(item.id, { plannedDate: iso })}
                     className={cn(CELL_INPUT_CLASS, "border-line/[0.1] bg-surface md:border-transparent md:bg-transparent")}
                   />
                 </td>
