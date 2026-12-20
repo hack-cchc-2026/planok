@@ -12,9 +12,9 @@
 
 Equipo **PlanOK** · Hack 2026 CChC · 18 al 20 de diciembre de 2026
 
-**[Ver demo en vivo](https://formula-acrobat-compounds-financial.trycloudflare.com/plan)**
+**[Ver demo en vivo](https://18-207-124-240.sslip.io)**
 
-[El problema](#el-problema) · [La solución](#la-solución) · [Cómo funciona](#cómo-funciona) · [Arquitectura](#arquitectura) · [Empezar](#empezar-en-local) · [Hoja de ruta](#estado-y-hoja-de-ruta)
+[El problema](#el-problema) · [La solución](#la-solución) · [Qué hace](#qué-hace-probee) · [Quién participa](#quién-participa-y-qué-ve-cada-uno) · [Cómo funciona](#cómo-funciona) · [Arquitectura](#arquitectura) · [Empezar](#empezar-en-local) · [Hoja de ruta](#estado-y-hoja-de-ruta)
 
 </div>
 
@@ -39,7 +39,68 @@ Probee convierte cada foto tomada en terreno en una **evidencia verificable** y 
 | **Una persona decide** | El sistema solo señala. Un revisor confirma o rechaza cada evidencia dudosa, y el rechazo exige un motivo. |
 | **Simple para terreno** | Español claro, sin jerga ni siglas, una acción principal por pantalla, desde 360 px y con luz solar. |
 
-**Caso de prueba:** un auditorio tratado como obra en construcción, con 5 recintos y 15 partidas, y errores sembrados a propósito para demostrar cada control.
+**Casos de prueba:** un auditorio tratado como obra en construcción, con 5 recintos y 15 partidas y errores sembrados a propósito para demostrar cada control, y el Edificio Mirador Los Aromos, que se carga desde su ficha, presupuesto, Carta Gantt y planos de ejemplo (113 partidas).
+
+## Qué hace Probee
+
+**Proyectos**
+- Varios proyectos por organización, con un selector en la barra superior y la pantalla «Proyectos».
+- Cada proyecto tiene una fecha de corte (si no tiene, se usa la fecha de hoy) y un estado: borrador, activo o archivado. Un proyecto archivado no acepta evidencias.
+- «Nuevo proyecto» crea un borrador con nombre y, si se quiere, dirección y fechas.
+- La geocerca se ubica sola desde la dirección (OpenStreetMap). Sin ubicar, el proyecto no se puede activar (#26).
+
+**Importación de un proyecto**
+- «Cargar documentos» recibe la ficha, el presupuesto y la Carta Gantt en Excel, que se leen con código, sin modelo.
+- El presupuesto y la Gantt también pueden venir en PDF: los lee el modelo de la organización y cada dato queda marcado con su página.
+- La propuesta se revisa en 4 pasos (documentos, proyecto y contrato, partidas y advertencias). Las partidas salen de la Gantt, con pesos por capítulo y duración que suman 100 %. Una persona la confirma y activa el proyecto.
+- También acepta el plano y las láminas de especialidad. Al guardar, arma la lámina, propone los recintos y ubica cada partida en su recinto (#27).
+
+**Planos**
+- Láminas desde DXF (de preferencia), PDF o imagen, con pestañas por lámina, selector de piso, zoom y recintos.
+- Capas de especialidad (eléctrica, sanitaria, estructura u otra) que se prenden y apagan encima de la planta.
+- Un proyecto sin láminas muestra el plano genérico.
+
+**Criterios de calidad**
+- Se proponen desde las capas de especialidad de las láminas, con reglas y, si la organización tiene asistente, con el modelo. Una persona los acepta, edita o descarta en «Criterios».
+- «Criterios de calidad con IA» los pide al modelo para las partidas de pago sin criterios, sin necesitar planos. Quedan marcados «Sugerido por IA».
+
+**Evidencias y revisión**
+- Evidencias con 1 a 3 fotos geolocalizadas y, si se quiere, videos o audios.
+- El servidor calcula las banderas (foto repetida, fuera de zona, foto antigua, sin ubicación y sin geocerca). Una bandera no bloquea: destaca la evidencia en «Revisión».
+- Enlace de captura de un solo uso para registrar desde el teléfono cuando la pide un agente.
+- Quien revisa confirma o rechaza (el rechazo exige motivo) y puede confirmar con otro resultado distinto del que declaró el auditor (#25).
+
+**Estado de pago**
+- Por línea: contratado, avance declarado por la constructora, avance verificado con evidencias, acumulado y período.
+- Ciclo: preparar, recalcular, cambiar el declarado de una línea y enviar (`budget:write`), y aprobar u observar con comentario (`budget:approve`).
+- Versión A4 para imprimir, con quién preparó, envió y revisó, y su empresa.
+- Los montos solo se ven con `budget:read`. Sin ese permiso no aparece «Estados de pago» y el resto de la app muestra solo porcentajes.
+
+**Permisos por obra y empresas**
+- Lo que una persona puede hacer en un proyecto es la suma de sus permisos de organización y los que tiene en ese proyecto.
+- Cada persona tiene una empresa, que aparece junto a su nombre en cada evidencia, revisión y estado de pago.
+- Una obra donde la persona no tiene ningún permiso no existe para ella: responde 404, también por el asistente, MCP y el enlace de captura.
+- «Personas», en la tarjeta de cada proyecto, muestra quién participa en la obra y permite agregar personas, cambiar sus permisos en esa obra o quitarlas.
+
+**Asistente, MCP y actividad**
+- El asistente de la organización y los agentes externos por MCP usan las mismas herramientas y los mismos permisos por obra que la web.
+- `create_project` crea un proyecto en borrador. Exige `plan:write` de la organización.
+- «Actividad» registra lo que cada persona hace en la web, con el asistente y por MCP.
+
+## Quién participa y qué ve cada uno
+
+Una obra reúne a varias organizaciones que hoy trabajan por separado. En Probee comparten el **avance verificado**, las **evidencias** que lo respaldan y los **estados de pago**, y cada una ve solo lo que le corresponde. La tabla usa los usuarios de ejemplo de la organización `demo`.
+
+| Organización o rol | Usuario demo | Qué hace | Qué no ve o no puede hacer |
+|---|---|---|---|
+| Inmobiliaria o mandante | Marta Mandante (`mandante@`, Inmobiliaria demo) | Ve el plano, el panel, el informe y los montos de todas las obras de la organización. Aprueba u observa los estados de pago. | No registra ni revisa evidencias, y no prepara estados de pago. |
+| Constructora | Carla Constructora (`constructora@`, Constructora demo) | Solo en el Auditorio: ve el plano y el panel, registra evidencias y puede preparar estados de pago (el Auditorio de ejemplo no trae presupuesto, así que ahí todavía no hay uno que preparar). | No ve las otras obras (responden 404). No revisa evidencias ni aprueba pagos. |
+| Inspección técnica | Iván Inspector (`inspector@`, Inspección técnica demo) | Solo en el Auditorio: ve el plano, las evidencias, el panel y el informe, y confirma o rechaza evidencias. | No ve montos ni «Estados de pago», ni las otras obras. |
+| Revisor | Roberto Revisor (`revisor@`, Probee demo) | Confirma o rechaza evidencias en todas las obras y ve el panel y el informe. | No ve montos ni estados de pago. |
+| Auditor | Daniela Auditora (`auditor@`, Probee demo) | Registra evidencias en terreno en todas las obras y ve el plano y el panel. | No revisa, no ve el informe ni los montos. |
+| Administración | Administración Demo (`admin@`, Probee demo) | Todo: proyectos, importación, criterios, evidencias, revisión, estados de pago, personas y permisos. | Nada queda fuera. |
+
+Todos usan la contraseña de `DEMO_USER_PASSWORD`. Carla e Iván no tienen asistente ni MCP; los demás sí, con escritura salvo Marta.
 
 ## Cómo funciona
 
@@ -58,13 +119,7 @@ flowchart LR
 
 ### Roles
 
-Sin login en el MVP: la persona elige su rol y nombre al abrir, y el backend hace cumplir los permisos.
-
-| Rol | Puede | Pantallas |
-|---|---|---|
-| **Auditor** | Registrar evidencias en terreno | Plano, Auditar, Panel |
-| **Revisor** | Confirmar o rechazar evidencias | Revisión, Panel, Plano, Informe |
-| **Mandante** | Consultar el avance (solo lectura) | Panel, Plano, Informe |
+Cada persona ingresa con la organización (su slug), su correo y su contraseña, y recibe un token JWT. No hay roles fijos: cada persona tiene permisos por módulo (ver, registrar y aprobar), los de la organización valen en todas las obras y se pueden sumar permisos en una obra en particular. El backend hace cumplir los permisos en cada ruta y la web solo muestra lo que la persona puede usar. Los antiguos roles (auditor, revisor y mandante) quedan como usuarios de ejemplo; ver [Quién participa y qué ve cada uno](#quién-participa-y-qué-ve-cada-uno).
 
 ### Controles automáticos
 
@@ -76,6 +131,7 @@ El servidor calcula las banderas al guardar y no confía en lo que envía el cli
 | `fuera_de_zona` | La distancia (Haversine) al centro de la obra supera el radio de la geocerca, 150 m por defecto. |
 | `foto_antigua` | Pasaron más de 24 h entre la captura y el registro. |
 | `sin_ubicacion` | La foto no trae latitud o longitud. |
+| `sin_geocerca` | La foto trae ubicación, pero la obra aún no está ubicada en el mapa, así que no se puede saber si se tomó en la obra. |
 
 ### Estado de cada partida
 
@@ -86,7 +142,7 @@ Se **calcula siempre, nunca se guarda**, y se evalúa en este orden:
 Una partida vencida que no está cumplida queda `atrasada` aunque tenga evidencia pendiente u observada. Esa información va como etiqueta secundaria (`statusNotes`: `en_revision`, `observada`) y la interfaz la muestra como «Atrasada · en revisión».
 
 - **Avance real** = suma de los pesos de las partidas cumplidas.
-- **Avance planificado** = suma de los pesos de las partidas con fecha de plan igual o anterior a hoy.
+- **Avance planificado** = suma de los pesos de las partidas con fecha de plan igual o anterior a la fecha de corte del proyecto (o a hoy, si no tiene).
 - **Desviación** = real menos plan, en puntos y en días ponderados por peso.
 
 Con los datos de ejemplo: plan **59 %**, real **27 %**, desviación de **−32 puntos** y **1,2 días**.
@@ -100,10 +156,10 @@ Las bases piden que toda solución responda cinco preguntas. Esta es la respuest
 | Pregunta | Respuesta |
 |---|---|
 | **¿Quién es su dueño?** | El revisor de la obra (oficina técnica o jefatura de obra). Él responde por cada evidencia que confirma o rechaza. |
-| **¿Cuándo actúa?** | Cada vez que un auditor registra una evidencia: calcula huellas, banderas, estado de la partida y desviación al instante. |
-| **¿Hasta dónde llega sola?** | Calcula y señala. No confirma ni rechaza evidencias, y una evidencia sin confirmar no cuenta como avance. |
+| **¿Cuándo actúa?** | Cada vez que un auditor registra una evidencia: calcula huellas, banderas, estado de la partida y desviación al instante. También cuando se carga un proyecto (propone partidas, pesos, recintos y criterios) y cuando se prepara un estado de pago. |
+| **¿Hasta dónde llega sola?** | Calcula, señala y propone. No confirma ni rechaza evidencias, no activa proyectos ni aprueba estados de pago, y una evidencia sin confirmar no cuenta como avance. |
 | **¿Cómo se corrige?** | El revisor rechaza con un motivo y la evidencia deja de ser vigente. Las reglas son código visible y probado, no un modelo opaco. |
-| **¿Qué necesita para funcionar en una empresa real?** | Importar el plano y las partidas de la obra, acceso con login real, almacenamiento de fotos propio y un piloto con auditores en terreno. Hoy no existe nada de eso: el MVP usa un solo proyecto de ejemplo y roles sin login. |
+| **¿Qué necesita para funcionar en una empresa real?** | Ya existen el login por organización, los permisos por módulo y por obra, varios proyectos y la importación del plano, el presupuesto y la Gantt. Falta un piloto con auditores e inspección en terreno, el almacenamiento de archivos de la empresa (S3 propio), cuentas de servicio para conectar otros sistemas sin una persona y avisos (webhooks) hacia ellos. |
 
 ## Arquitectura
 
@@ -119,7 +175,7 @@ flowchart TB
         API[FastAPI /api/v1<br/>router → service → repository → model]
         RULES[Reglas puras<br/>helpers + pytest]
         DB[(PostgreSQL<br/>pgvector)]
-        S3[(S3<br/>LocalStack en local)]
+        S3[(Archivos<br/>disco o S3)]
         API --> RULES
         API --> DB
         API --> S3
@@ -137,21 +193,28 @@ flowchart TB
 |---|---|
 | Frontend | Next.js 15, React 19, TypeScript estricto, Tailwind CSS, Recharts, Three.js con React Three Fiber, `react-zoom-pan-pinch`, Vitest |
 | Backend | FastAPI, Pydantic 2, SQLAlchemy 2 async, asyncpg, Alembic, pytest |
-| Datos | PostgreSQL con pgvector, S3 para las fotos (LocalStack en local) |
-| Infraestructura | Docker Compose por repositorio, EC2, Caddy con HTTPS automático, Route 53 |
+| Backoffice | Next.js 15, React 19, TypeScript, Tailwind CSS, Vitest |
+| Datos | PostgreSQL con pgvector. Archivos en disco (`STORAGE_BACKEND=local`) o en S3 (`STORAGE_BACKEND=s3`; LocalStack en local) |
+| Modelos | Asistente por organización: Amazon Bedrock, Anthropic, OpenAI o compatible, o Gemini |
+| Infraestructura | Docker Compose por repositorio, EC2 con Caddy y HTTPS automático |
 
 ### Estructura del repositorio
 
 ```
 planok/
-├── probee_backend/     API, modelo de datos, migraciones, semilla y reglas de negocio
-│   ├── src/modules/    project · evidence · dashboard · seed · health
-│   ├── src/shared/     enums, schemas y helpers de reglas
-│   ├── alembic/        migraciones versionadas
-│   └── seed/           datos de ejemplo (fuente de verdad)
-├── probee_frontend/    interfaz web
-│   └── src/modules/    plan · dashboard · session
-├── docs/               especificación y decisiones (probee-mvp.md)
+├── probee_backend/       API, modelo de datos, migraciones, semilla y reglas de negocio
+│   ├── src/modules/      project · project_import · plan_sheet · criteria · evidence · capture
+│   │                     dashboard · report · payment · tenant · tenant_user · auth · platform_admin
+│   │                     assistant · agent_tools · mcp · oauth · activity · stored_file · seed · health
+│   ├── src/shared/       enums, schemas, constantes y helpers puros de reglas
+│   ├── alembic/          migraciones versionadas (001 a 017)
+│   └── seed/             datos de ejemplo del auditorio
+├── probee_frontend/      interfaz web
+│   └── src/modules/      plan · projects · project-import · project-people · criteria · audit · capture
+│                         review · dashboard · report · payments · assistant · connections · activity · session
+├── probee_backoffice/    backoffice de plataforma: organizaciones, usuarios, administradores, modelo y MCP
+├── docs/                 especificación y decisiones (probee-mvp.md)
+├── scripts/              despliegue (deploy.sh)
 └── README.md
 ```
 
@@ -211,30 +274,39 @@ Cada carpeta trae su `.env.example` con comentarios. El backend falla al arranca
 
 ## API
 
-Prefijo `/api/v1`. Los roles viajan en los headers `X-Role` y `X-Name`.
+Prefijo `/api/v1`. Salvo `/health` y `/auth/login`, cada ruta pide el token del login en `Authorization: Bearer <token>` y el permiso del módulo. La lista completa, con sus esquemas, está en la documentación interactiva de FastAPI en `/docs` (en local, `http://localhost:8010/docs`).
 
-| Método | Ruta | Estado | Descripción |
-|---|---|---|---|
-| `GET` | `/health` | Listo | Verificación de salud. |
-| `GET` | `/projects/current` | Listo | Proyecto, recintos y partidas. |
-| `GET` | `/evidences?status=&workItemId=` | Listo | Evidencias con filtros. |
-| `GET` | `/dashboard` | Listo | Avance real y plan, desviación, curva y atrasadas. |
-| `POST` | `/seed/reset` | Listo | Restablece la semilla. Responde 404 salvo con `ENABLE_DEMO_RESET=true`; con el flag activo exige el permiso `plan:approve` y queda en el registro de actividad. |
-| `POST` | `/evidences` | Pendiente | Registra una evidencia (multipart, 1 a 3 fotos). |
-| `PATCH` | `/evidences/{id}` | Pendiente | Confirma o rechaza (solo Revisor). |
-| `GET` | `/report` | Listo | Datos del informe imprimible: avance, curva, recintos, atrasadas, hallazgos y evidencia de respaldo (Mandante y Revisor). |
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/health` | Verificación de salud. |
+| `POST` | `/auth/login` | Ingreso con `tenantSlug`, `email` y `password`; devuelve `accessToken`. `GET /auth/me` da el perfil con sus permisos. |
+| `GET`, `POST` | `/projects` | Proyectos que la persona puede ver; crear un borrador (`plan:write` de la organización). |
+| `GET`, `PATCH` | `/projects/{id}` | Proyecto con recintos y partidas; editar, activar o archivar. |
+| `POST` | `/projects/{id}/imports`, `/imports/apply`, `/imports/arrange-plan` y `GET /imports/proposal` | Subir los documentos, ver la propuesta, aplicarla y armar el plano. |
+| `GET`, `POST` | `/projects/{id}/sheets` (y `/layers`, `/zones`) | Láminas, capas de especialidad y recintos. |
+| `GET`, `POST` | `/projects/{id}/criteria-proposals` (y `/accept`, `/discard`) · `POST /projects/{id}/quality-criteria` | Criterios propuestos desde las láminas o con IA. |
+| `GET`, `POST` | `/projects/{id}/evidences` | Evidencias con filtros; registrar una (multipart, 1 a 3 fotos). |
+| `PATCH` | `/projects/{id}/evidences/{evidenceId}` | Confirmar (con otro resultado, si corresponde) o rechazar con motivo. |
+| `GET` | `/projects/{id}/dashboard` | Avance real y planificado, desviación, curva y atrasadas. |
+| `GET` | `/projects/{id}/report` | Datos del informe imprimible. |
+| `GET`, `POST` | `/projects/{id}/payment-statements` y `/{n}` (y `/recalculate`, `/submit`, `/approve`, `/observe`, `PATCH /lines/{workItemId}`) | Estados de pago. |
+| `GET`, `POST` | `/documents` (`GET` acepta `?projectId=`) | Documentos y planos de la organización. |
+| `GET` | `/projects/{id}/members` · `PUT /users/{id}/projects/{projectId}/permissions` · `DELETE /projects/{id}/members/{userId}` | Personas de un proyecto y sus permisos en esa obra. |
+| `GET`, `POST`, `PATCH`, `PUT` | `/users` (y `/{id}`, `/{id}/permissions`) | Usuarios de la organización y sus permisos de organización. |
+| `GET` | `/activity` | Registro de actividad. |
+| `POST` | `/seed/reset` | Restablece el auditorio de ejemplo. Responde 404 salvo con `ENABLE_DEMO_RESET=true`; con el flag activo exige `plan:approve` y queda en la actividad. |
 
-Los errores responden `400` con `{ "error": "...", "field": "..." }` y un mensaje en español. Un rol sin permiso recibe `403`.
+Las rutas antiguas sin proyecto (`/projects/current`, `/evidences`, `/dashboard`, `/report`) siguen como alias del primer proyecto activo. Los errores responden con `{ "error": "..." }` y un mensaje en español: `400` si los datos no sirven, `401` sin token o con un token vencido, `403` sin el permiso, `404` si el proyecto no existe para la persona y `409` si el proyecto está archivado.
 
 ## Pruebas y calidad
 
 ```bash
-# Backend
+# Backend (las pruebas de integración necesitan un Postgres cuya base termine en _test)
 cd probee_backend
 pip install -r requirements-dev.txt
-pytest
+INTEGRATION_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/probee_test pytest
 
-# Frontend
+# Frontend y backoffice (lo mismo en cada carpeta)
 cd probee_frontend
 pnpm install
 pnpm test          # Vitest
@@ -242,29 +314,44 @@ pnpm typecheck     # TypeScript estricto
 pnpm lint          # ESLint
 ```
 
-Escenarios cubiertos por las pruebas del backend sobre la semilla:
+Al 20 de diciembre de 2026 pasan **673 pruebas del backend**, **319 del frontend** y **11 del backoffice**.
 
-| Prueba | Verifica |
+| Área | Qué cubren |
 |---|---|
-| T1 | Panel con plan 59 %, real 27 %, desviación de −32 puntos y 1,2 días. |
-| T2 | Estado correcto de cada una de las 15 partidas. |
-| T3 | Banderas esperadas en las evidencias sembradas. |
-| T9 | Haversine con una diferencia de 1 m o menos a 100 m. |
+| Reglas | Estado de cada partida, avance, desviación, banderas, Haversine, huellas de fotos, pesos en puntos base y cálculo del estado de pago, como helpers puros. |
+| Semilla | Panel con plan 59 %, real 27 %, desviación de −32 puntos y 1,2 días; el estado de cada una de las 15 partidas y las banderas sembradas. |
+| Importación | Lectura de los Excel del Mirador Los Aromos (presupuesto y Gantt), PDF transcritos por el modelo, propuesta y aplicación. |
+| Planos y criterios | DXF a imagen, recintos propuestos, capas de especialidad, ubicación de partidas y criterios propuestos. |
+| Evidencias | Registro, revisión, enlace de captura, videos y audios, georreferenciación y proyectos archivados. |
+| Estado de pago | Ciclo completo y montos ocultos sin `budget:read`. |
+| Permisos | Organizaciones, permisos por módulo y por obra, 404 contra 403, la pantalla Personas, empresas y semilla demo. |
+| Asistente y MCP | Herramientas, permisos, OAuth 2.1 y alcances. |
+| Frontend y backoffice | Componentes, pantallas y fuentes de datos con Vitest. |
 
 ## Estado y hoja de ruta
 
 | Desarrollo | Alcance | Estado |
 |---|---|---|
-| `probee-base` | Modelo, migraciones, semilla, reglas, lectura, roles, Plano (2D, 3D y kanban) y Panel | Listo |
-| `probee-auditar` | Captura de fotos, huellas, ubicación y `POST /evidences` | Listo |
+| `probee-base` | Modelo, migraciones, semilla, reglas, lectura, Plano (2D, 3D y kanban) y Panel | Listo |
+| `probee-auditar` | Captura de fotos, huellas, ubicación y registro de evidencias | Listo |
 | `probee-revision` | Revisión, confirmar y rechazar | Listo |
 | `multitenancy-rbac` | Organizaciones con slug, login JWT, permisos por módulo y backoffice de plataforma | Listo |
 | `tenant-assistant-mcp` | Asistente por organización (Bedrock, Anthropic, OpenAI, Gemini), MCP con OAuth 2.1, documentos y planos, registro de actividad | Listo |
 | `probee-informe` | Informe imprimible en dos páginas A4 | Listo |
-| Despliegue | Lightsail con Caddy y HTTPS; almacenamiento en disco (S3 real pendiente) | Listo |
-| Extras | Visión por computador que solo sugiere, plano propio y auditor externo | Si sobra tiempo |
+| Bloque 0 | El atraso gana a «en revisión» y «observada»; reinicio de la demo protegido | Listo |
+| Bloque 1 | Varios proyectos por organización, fecha de corte, pesos en puntos base, Nuevo proyecto y pantalla Proyectos | Listo |
+| Bloque 2 | Importación de ficha, presupuesto y Gantt en Excel, en 4 pasos, y activación | Listo |
+| Bloque 3 | Láminas, pisos, capas de especialidad, recintos y plano genérico | Listo |
+| Bloque 4 | Estado de pago con declarado contra verificado, ciclo de aprobación y versión A4 | Listo |
+| Bloque 5 | Criterios de revisión propuestos desde las especialidades | Listo |
+| Bloque 6 | Presupuesto y Gantt en PDF leídos por el modelo | Listo |
+| Bloque 7 | Permisos por proyecto, empresas, 404 en obras ajenas y pantalla Personas | Listo |
+| PR del equipo | Enlace de captura por MCP (#16, #18, #19), `create_project` por MCP y asistente (#22), revisión con otro resultado (#25), geocerca desde la dirección (#26), plano, especialidades y criterios con IA al cargar el proyecto (#27) | Listo |
+| Despliegue | EC2 con Caddy y HTTPS automático | Listo |
+| Bloque 8 | Programa propuesto cuando no hay Gantt: el modelo propone actividades y rendimientos y el código calcula las fechas | Pendiente |
+| Integraciones | Cuentas de servicio o API keys por organización, y webhooks para avisar a otros sistemas | Pendiente |
 
-**Fuera del MVP:** varios proyectos por organización, modo sin conexión, notificaciones y lectura automática de planos.
+**Fuera del MVP:** modo sin conexión y notificaciones.
 
 ## Demo en vivo
 
@@ -273,23 +360,71 @@ La versión desplegada está en [18-207-124-240.sslip.io](https://18-207-124-240
 ## Organizaciones, permisos, asistente y MCP
 
 - **Organizaciones (multitenencia):** cada una se identifica por un slug que se escribe al ingresar, con sus propios datos, módulos y usuarios en una base compartida (`tenant_id`).
-- **Permisos por módulo (RBAC):** plano, auditar, revisión, panel, informe, usuarios, asistente y MCP, con las acciones ver, registrar y aprobar. Los antiguos roles quedan como usuarios de ejemplo de la organización `demo` (`admin@`, `auditor@`, `revisor@` y `mandante@demo.probee.cl`, contraseña `DEMO_USER_PASSWORD`).
+- **Permisos por módulo (RBAC):** plano, auditar, revisión, panel, informe, presupuesto y pagos, usuarios, asistente y MCP, con las acciones ver, registrar y aprobar. Los antiguos roles quedan como usuarios de ejemplo de la organización `demo` (`admin@`, `auditor@`, `revisor@` y `mandante@demo.probee.cl`, contraseña `DEMO_USER_PASSWORD`).
+- **Permisos por obra y empresas:** además de los permisos de organización, que valen en todas las obras, una persona puede tener permisos en un proyecto en particular (plano, auditar, revisión, panel, informe y presupuesto). Lo que vale en una obra es la suma de ambos. Una obra sin ningún permiso responde 404. Cada persona tiene una empresa, que se muestra junto a su nombre. La semilla agrega `constructora@demo.probee.cl` (Carla Constructora, Constructora demo) e `inspector@demo.probee.cl` (Iván Inspector, Inspección técnica demo), sin permisos de organización y con permisos solo en el Auditorio; el reinicio de la demo los deja como en la semilla. Los permisos por obra se cambian en «Personas», en la tarjeta de cada proyecto.
 - **Backoffice de plataforma** (`probee_backoffice/`): organizaciones, módulos, usuarios y permisos, administradores de plataforma (entidad aparte), modelo e instrucciones del asistente, conexión MCP y registro de actividad. Se publica solo en `127.0.0.1`; en el servidor se entra por túnel SSH (`ssh -L 3020:127.0.0.1:3020`). El primer administrador sale de `PLATFORM_ADMIN_EMAIL` y `PLATFORM_ADMIN_PASSWORD`.
 - **Asistente por organización:** opera el sistema con los permisos de cada persona y pide confirmación antes de cambiar datos. Acepta fotos, PDF, DWG y DXF. Cada organización elige el modelo en el backoffice: el predeterminado de la plataforma (Bedrock con rol de IAM), Bedrock con clave, Anthropic, OpenAI o compatible, o Gemini. Las claves se guardan cifradas con una llave derivada de `JWT_SECRET`.
 - **MCP por organización** en `<PUBLIC_BASE_URL>/mcp/<slug>`, con OAuth 2.1 por usuario (registro dinámico, PKCE y tokens rotativos): no hay claves que copiar. Las instrucciones por agente están en la app, en «Agentes MCP». `PUBLIC_BASE_URL` es la URL pública del frontend, que reenvía `/mcp`, `/oauth` y `/.well-known` al backend.
-- **Escritura por MCP y por el asistente:** las herramientas que cambian datos son subir fotos, videos (MP4, MOV, WEBM) y audios (M4A, MP3, WAV, OGG), registrar evidencia con fotos y, opcionalmente, videos o audios, adjuntarlos después a una evidencia pendiente, corregir evidencia pendiente (resultado, criterios y comentario; no fotos ni banderas), confirmar o rechazar, subir documentos, cambiar el nombre o el estado de un usuario y reemplazar permisos. Cada una exige el permiso del módulo correspondiente (por ejemplo, `evidence:write` o `review:approve`), el permiso `mcp:write` (o `assistant:write`) y, por MCP, el alcance `probee:write` en el token. Todo se limita a la organización del token y nunca se pueden otorgar permisos que quien llama no tiene. **Enlace de captura (recomendado para registrar evidencias desde ChatGPT o Claude):** el agente acuerda con la persona la partida, el resultado, los criterios y el comentario, y llama a `request_capture_link`. Entrega un enlace de un solo uso (`/capturar`, vence en 30 minutos) que la persona abre en su teléfono sin iniciar sesión: toma 1 a 3 fotos con la cámara (sin galería) y, si quiere, un video, y envía. La ubicación la entrega el GPS del teléfono, no el agente ni la persona. La evidencia queda a nombre de quien pidió el enlace y con sus permisos vigentes (`evidence:write`). El token va en el fragmento de la URL (`#t=`) y en el encabezado `Authorization: Capture …`, así no queda en registros de acceso; en la base solo se guarda su hash. El agente consulta el resultado con `get_capture_status`. Desde ChatGPT, `upload_media` recibe el adjunto como archivo (`openai/fileParams`): ChatGPT entrega un enlace temporal y el servidor lo descarga, solo por https y desde IP públicas. Otros agentes pueden enviarlo en base64. Los límites son 10 MB por foto, 40 MB por video, 15 MB por audio y 5 videos o audios por evidencia. Los videos y audios se muestran en la pantalla de revisión. **Georreferenciación:** al subir un archivo, el servidor lee su ubicación GPS y fecha de captura (EXIF en fotos; `©xyz` e ISO 6709 en MP4, MOV y M4A). Por MCP y por el asistente, la ubicación y la hora salen **solo** de esos metadatos: las herramientas no aceptan coordenadas escritas, para que ni el agente ni la persona las puedan falsear. Si el archivo no trae GPS, la evidencia queda con la bandera `sin_ubicacion` y lo decide quien revisa. El portal web sigue usando el GPS del teléfono al tomar la foto. Las coordenadas (0, 0) se ignoran. Las banderas de la evidencia siguen comparando la ubicación con la obra y la fecha con el registro. Los datos de un archivo se pueden editar, por eso no se tratan como prueba. `upload_media` informa si el archivo trae GPS. La geocerca es el círculo alrededor de la obra (en la demo, 150 m): fuera de ella la evidencia queda con `fuera_de_zona`. Solo quien registró la evidencia, o quien puede revisar, puede adjuntarle archivos mientras está pendiente. No existe una herramienta para crear usuarios ni cambiar contraseñas.
+- **Escritura por MCP y por el asistente:** las herramientas que cambian datos son subir fotos, videos (MP4, MOV, WEBM) y audios (M4A, MP3, WAV, OGG), registrar evidencia con fotos y, opcionalmente, videos o audios, adjuntarlos después a una evidencia pendiente, corregir evidencia pendiente (resultado, criterios y comentario; no fotos ni banderas), confirmar o rechazar, subir documentos, preparar, recalcular, enviar, aprobar u observar estados de pago y cambiar su avance declarado, crear proyectos, cambiar el nombre o el estado de un usuario y reemplazar permisos. Cada una exige el permiso del módulo correspondiente (por ejemplo, `evidence:write` o `review:approve`), el permiso `mcp:write` (o `assistant:write`) y, por MCP, el alcance `probee:write` en el token. Todo se limita a la organización del token y nunca se pueden otorgar permisos que quien llama no tiene. **Enlace de captura (recomendado para registrar evidencias desde ChatGPT o Claude):** el agente acuerda con la persona la partida, el resultado, los criterios y el comentario, y llama a `request_capture_link`. Entrega un enlace de un solo uso (`/capturar`, vence en 30 minutos) que la persona abre en su teléfono sin iniciar sesión: toma 1 a 3 fotos con la cámara (sin galería) y, si quiere, un video, y envía. La ubicación la entrega el GPS del teléfono, no el agente ni la persona. La evidencia queda a nombre de quien pidió el enlace y con sus permisos vigentes (`evidence:write`). El token va en el fragmento de la URL (`#t=`) y en el encabezado `Authorization: Capture …`, así no queda en registros de acceso; en la base solo se guarda su hash. El agente consulta el resultado con `get_capture_status`. Desde ChatGPT, `upload_media` recibe el adjunto como archivo (`openai/fileParams`): ChatGPT entrega un enlace temporal y el servidor lo descarga, solo por https y desde IP públicas. Otros agentes pueden enviarlo en base64. Los límites son 10 MB por foto, 40 MB por video, 15 MB por audio y 5 videos o audios por evidencia. Los videos y audios se muestran en la pantalla de revisión. **Georreferenciación:** al subir un archivo, el servidor lee su ubicación GPS y fecha de captura (EXIF en fotos; `©xyz` e ISO 6709 en MP4, MOV y M4A). Por MCP y por el asistente, la ubicación y la hora salen **solo** de esos metadatos: las herramientas no aceptan coordenadas escritas, para que ni el agente ni la persona las puedan falsear. Si el archivo no trae GPS, la evidencia queda con la bandera `sin_ubicacion` y lo decide quien revisa. El portal web sigue usando el GPS del teléfono al tomar la foto. Las coordenadas (0, 0) se ignoran. Las banderas de la evidencia siguen comparando la ubicación con la obra y la fecha con el registro. Los datos de un archivo se pueden editar, por eso no se tratan como prueba. `upload_media` informa si el archivo trae GPS. La geocerca es el círculo alrededor de la obra (en la demo, 150 m): fuera de ella la evidencia queda con `fuera_de_zona`. Solo quien registró la evidencia, o quien puede revisar, puede adjuntarle archivos mientras está pendiente. No existe una herramienta para crear usuarios ni cambiar contraseñas.
 - **Crear proyectos por MCP y por el asistente:** `create_project` crea una obra en borrador con nombre y, opcionalmente, dirección y fechas planificadas. Exige `plan:write` de la organización (igual que el portal; un `plan:write` que alguien tenga solo en una obra no alcanza) y, por MCP, `mcp:write` y el alcance `probee:write`. Las partidas, la geocerca y la activación se completan en el portal; en borrador el proyecto no acepta evidencias.
 - **Geocerca desde la dirección:** al crear, editar o importar un proyecto, su dirección se ubica en el mapa con OpenStreetMap (Nominatim) y ahí se centra la geocerca (radio de 150 m). Solo se acepta una ubicación con precisión de calle o mejor; una comuna sola no basta. Sin ubicar, el proyecto no se puede activar, y un proyecto activo no puede quedar con una dirección que no se encuentra. Si la obra no está ubicada, las fotos con GPS quedan con la bandera `sin_geocerca` (en vez de `fuera_de_zona`). Cuando la geocerca cambia, se recalculan las banderas de ubicación de las evidencias del proyecto. Para corregir proyectos ya existentes: `python -m src.commands.locate_projects_from_address` (vista previa) y `--apply` para guardar. Se configura con `GEOCODER_URL` (vacío lo apaga) y `GEOCODER_COUNTRY_CODES` (por defecto `cl`).
 - **Registro de actividad por usuario** de todo lo que se hace en la web, con el asistente y por MCP. Cada respuesta del asistente deja además el consumo de tokens y un costo estimado: cantidad (Q) por precio de lista por millón de tokens (P), por separado para entrada y salida. Las tarifas están en `probee_backend/src/shared/constants/llm_pricing_constants.py` (a diciembre de 2026) y son una estimación: sin descuentos por caché ni impuestos, y los modelos sin tarifa solo muestran la cantidad. El consumo de un agente MCP externo no se mide, porque lo paga quien lo opera.
 
+## Cómo otro sistema o agente ingresa datos
+
+Hay dos caminos. Los dos actúan **a nombre de una persona de la organización** y con sus permisos en cada obra, así que todo queda en la Actividad y nadie puede hacer más de lo que esa persona puede.
+
+### Agentes de IA por MCP (Claude, ChatGPT u otros)
+
+- Cada organización tiene su servidor MCP en `<PUBLIC_BASE_URL>/mcp/<slug>` (en la demo, `https://18-207-124-240.sslip.io/mcp/demo`). Las instrucciones para conectar cada agente están en la app, en «Agentes MCP».
+- El acceso usa **OAuth 2.1** con `authorization_code`, PKCE S256 obligatorio y `refresh_token`. El agente se registra solo (registro dinámico), una persona entra una vez con su organización, correo y contraseña y autoriza, y desde ahí el agente actúa a su nombre. El token dura 60 minutos y se renueva con un token de renovación rotativo de 30 días; las conexiones se pueden revocar en «Agentes MCP».
+- Alcances: `probee:read` para consultar y `probee:write` para cambiar datos. Además, la persona necesita `mcp:read` para conectarse y `mcp:write` para escribir. Si un agente con solo `probee:read` intenta escribir, el servidor responde `403 insufficient_scope` para que pida el alcance de escritura.
+- En cada herramienta valen los permisos de la persona en esa obra: sin ningún permiso, el proyecto no existe (404), y sin el permiso de la acción, la herramienta responde que no tiene permiso.
+- Herramientas que cambian datos:
+  - Evidencias y medios: `upload_media`, `create_evidence`, `request_capture_link` (enlace de captura para el teléfono, la forma recomendada), `update_evidence` y `attach_evidence_media` (`evidence:write`).
+  - Revisión: `review_evidence` (`review:approve`).
+  - Documentos: `upload_document` (`plan:write`).
+  - Estados de pago: `prepare_payment_statement`, `recalculate_payment_statement`, `update_declared_progress` y `submit_payment_statement` (`budget:write`), y `approve_payment_statement` y `observe_payment_statement` (`budget:approve`).
+  - Proyectos: `create_project` (`plan:write` de la organización).
+  - Usuarios: `update_user` y `update_user_permissions` (`users:write`). No hay herramienta para crear usuarios ni cambiar contraseñas.
+- Cada llamada queda en la Actividad como «Agente MCP: <herramienta>», con su resultado, también los intentos sin permiso.
+
+### Otros sistemas (ERP, sistema de pagos o BIM) por la API REST
+
+- La API está en `/api/v1` y se usa con el token JWT que entrega el login de un usuario de la organización (`POST /api/v1/auth/login`). El token dura lo que diga `JWT_EXPIRES_MINUTES` (480 minutos en `.env.example`). En el servidor, la API se alcanza por el frontend en `<PUBLIC_BASE_URL>/api/...`, que reenvía a `/api/v1/...`.
+- La documentación interactiva de FastAPI está en `/docs` del backend (en local, `http://localhost:8010/docs`).
+
+```bash
+API=http://localhost:8010/api/v1
+
+# 1. Ingresar con un usuario de la organización
+TOKEN=$(curl -s -X POST "$API/auth/login" -H "Content-Type: application/json" \
+  -d '{"tenantSlug":"demo","email":"integracion@demo.probee.cl","password":"..."}' | jq -r .accessToken)
+
+# 2. Ver los proyectos que ese usuario puede ver
+curl -s "$API/projects" -H "Authorization: Bearer $TOKEN"
+
+# 3. Subir un documento (JPG, PNG, WEBP, GIF, PDF, DWG o DXF; hasta 25 MB)
+curl -s -X POST "$API/documents" -H "Authorization: Bearer $TOKEN" \
+  -F "file=@acta-de-recepcion.pdf" -F "description=Acta de recepción piso 3"
+```
+
+Para registrar una evidencia, `POST /api/v1/projects/{id}/evidences` recibe un formulario multipart con `workItemId`, `result`, `criteriaMet`, `comment`, `photosMeta` y de 1 a 3 `photos`. El detalle está en `/docs`.
+
+### Lo que todavía no existe
+
+- No hay API keys, cuentas de servicio ni el grant `client_credentials`: el OAuth solo acepta `authorization_code` y `refresh_token`, y la API REST solo acepta el token de una persona.
+- Por eso, hoy un sistema sin persona tiene que usar un **usuario dedicado** de la organización (por ejemplo `integracion@`), con solo los permisos que necesita y solo en sus obras, que se dan en «Personas».
+- Tampoco hay webhooks para avisar a otros sistemas. Ambas cosas están en la [hoja de ruta](#estado-y-hoja-de-ruta).
+
 ## Despliegue
 
-Los dos repositorios se instalan en una instancia EC2 y cada uno se levanta con su propio `docker-compose.yml`.
+El backend, el frontend y el backoffice se instalan en una instancia EC2 y cada uno se levanta con su propio `docker-compose.yml`.
 
 - **Perfiles de Compose** con `COMPOSE_PROFILES`: `local` levanta LocalStack (S3 de desarrollo) y `prod` levanta Caddy con HTTPS automático.
-- En producción solo Caddy publica puertos (80 y 443) y apunta únicamente al frontend. Backend y base de datos no se exponen.
-- Las fotos van a un bucket S3 real con rol de IAM de la instancia, sin llaves en el `.env`.
-- El subdominio vive en Route 53 con un registro A hacia una IP elástica.
+- En producción solo Caddy publica puertos (80 y 443) y apunta únicamente al frontend. Backend y base de datos no se exponen; la API llega por el frontend en `/api/...`, y `/mcp`, `/oauth` y `/.well-known` se reenvían al backend.
+- Los archivos (fotos, videos, audios, documentos y planos) se guardan en disco, en el volumen `probee_storage_data` (`STORAGE_BACKEND=local`), o en un bucket S3 con `STORAGE_BACKEND=s3` y el rol de IAM de la instancia, sin llaves en el `.env`.
+- La demo usa el dominio `18-207-124-240.sslip.io`, que apunta a la IP de la instancia.
 
 ### Cómo desplegar a la demo
 Servidor: EC2 Ubuntu en `18.207.124.240`, usuario `ubuntu`, llave `~/.ssh/dde-probee-stg.pem` (la llave no está en el repo; hay que pedirla al equipo). Se despliega siempre desde `main`, ya mergeado y subido.
@@ -328,7 +463,7 @@ Las decisiones acordadas, con su fecha, están en [`docs/probee-mvp.md`](docs/pr
 
 - Reglas en código determinista, sin modelos de lenguaje en el camino de decisión.
 - Código, base de datos y API en inglés. Textos de interfaz y valores de datos en español.
-- La fecha de verificación y los cálculos usan una fecha simulada para que la demo se comporte igual cualquier día.
+- La fecha de verificación y los cálculos usan la fecha de corte de cada proyecto (o la de hoy, si no tiene), para que la demo se comporte igual cualquier día.
 
 ## Cumplimiento de las bases del Hack CChC 2026
 
