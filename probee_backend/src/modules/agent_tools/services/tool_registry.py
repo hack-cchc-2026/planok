@@ -252,11 +252,12 @@ class OpenAIFileInput(BaseModel):
     file_name: str | None = None
 
 
-class RequestCaptureLinkToolInput(BaseModel):
+class RequestCaptureLinkToolInput(ProjectInput):
     work_item_id: str = Field(alias="workItemId", min_length=1, max_length=50, description="Partida, por ejemplo P11")
     result: Result = Field(description="cumple, observado o no_ejecutado")
     criteria_met: list[str] = Field(default_factory=list, alias="criteriaMet", max_length=10, description="Criterios de la partida que se cumplen, con el texto exacto")
     comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
+    progress_pct: float | None = Field(default=None, alias="progressPct", ge=0, le=100, description="Solo en proyectos pagados por avance parcial: % de la partida que se ve ejecutado")
 
 
 class CaptureIdInput(BaseModel):
@@ -711,10 +712,20 @@ async def upload_media(context: ToolContext, args: BaseModel) -> dict:
 
 async def request_capture_link(context: ToolContext, args: BaseModel) -> dict:
     assert isinstance(args, RequestCaptureLinkToolInput)
+    project, project_info = await _resolve_project(context, args)
     capture, token = await CaptureService(context.session, context.storage).create(
-        context.principal, context.channel, args.work_item_id, args.result, args.criteria_met, args.comment, context.now
+        context.principal,
+        context.channel,
+        project.id,
+        args.work_item_id,
+        args.result,
+        args.criteria_met,
+        args.comment,
+        context.now,
+        progress_pct=args.progress_pct,
     )
     return {
+        **project_info,
         "captureId": capture.id,
         "captureUrl": capture_url(token),
         "expiresAt": capture.expires_at.isoformat(),
@@ -1007,7 +1018,7 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("list_evidences", "Listar evidencias", "Lista evidencias de un proyecto, con filtro opcional por estado o partida. Acepta projectId.", ListEvidencesInput, list_evidences, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("get_evidence", "Ver evidencia", "Detalle de una evidencia: fotos (con enlace temporal), ubicación, banderas y revisión.", EvidenceIdInput, get_evidence, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos y, opcionalmente, videos o audios. La ubicación y la hora salen solo de los metadatos de los archivos; no se aceptan coordenadas escritas. El servidor calcula huellas y banderas; queda pendiente de revisión.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
-    ToolDefinition("request_capture_link", "Enlace para capturar evidencia", "Forma recomendada de registrar una evidencia: crea un enlace de un solo uso para que la persona tome la foto o el video con su teléfono y la ubicación la entregue el GPS del dispositivo. Indica la partida, el resultado, los criterios y el comentario; la persona solo captura y envía.", RequestCaptureLinkToolInput, request_capture_link, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE, meta={"openai/toolInvocation/invoking": "Creando enlace de captura", "openai/toolInvocation/invoked": "Enlace de captura listo"}),
+    ToolDefinition("request_capture_link", "Enlace para capturar evidencia", "Forma recomendada de registrar una evidencia: crea un enlace de un solo uso para que la persona tome la foto o el video con su teléfono y la ubicación la entregue el GPS del dispositivo. Indica la partida, el resultado, los criterios y el comentario; la persona solo captura y envía. Acepta projectId.", RequestCaptureLinkToolInput, request_capture_link, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE, meta={"openai/toolInvocation/invoking": "Creando enlace de captura", "openai/toolInvocation/invoked": "Enlace de captura listo"}),
     ToolDefinition("get_capture_status", "Estado de la captura", "Indica si la persona ya usó el enlace de captura y, si lo hizo, la evidencia registrada con sus banderas y si trae ubicación.", CaptureIdInput, get_capture_status, ((Module.EVIDENCE, PermissionAction.WRITE),), module="evidence", annotations=READ_ONLY),
     ToolDefinition("update_evidence", "Corregir evidencia", "Corrige el resultado, los criterios cumplidos o el comentario de una evidencia que sigue pendiente. No cambia fotos ni banderas. Solo quien la registró o quien puede revisar. Acepta projectId.", UpdateEvidenceToolInput, update_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("upload_media", "Subir foto, video o audio", "Guarda una foto, un video (MP4, MOV, WEBM) o un audio (M4A, MP3, WAV, OGG) adjunto en el chat (parámetro file) y devuelve su fileId y los metadatos que traiga (ubicación GPS y fecha de captura) para georreferenciar la evidencia. Máximo 10 MB por foto, 40 MB por video y 15 MB por audio.", UploadMediaToolInput, upload_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE, meta={"openai/fileParams": ["file"]}),

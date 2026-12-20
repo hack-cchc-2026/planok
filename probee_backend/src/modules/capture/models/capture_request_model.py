@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String
+from sqlalchemy import DateTime, Float, ForeignKey, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -22,10 +22,12 @@ class CaptureRequest(BaseModel):
     user_id: Mapped[str] = mapped_column(ForeignKey("tenant_users.id", ondelete="CASCADE"))
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     channel: Mapped[str] = mapped_column(String(20))
+    project_id: Mapped[str] = mapped_column(String(50))
     work_item_id: Mapped[str] = mapped_column(String(50))
     result: Mapped[str] = mapped_column(String(20))
     criteria_met: Mapped[list] = mapped_column(JSONB, default=list)
     comment: Mapped[str] = mapped_column(String(200), default="")
+    progress_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
