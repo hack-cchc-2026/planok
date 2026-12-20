@@ -15,9 +15,9 @@ interface SheetCanvasProps {
 /** La planta con sus capas encima ("multiplicar": el blanco de la capa deja ver la planta) y lo que se dibuje sobre ella. */
 export function SheetCanvas({ sheet, visibleLayerIds, zoom, children }: SheetCanvasProps) {
   return (
-    <div className="max-h-[75vh] min-h-0 self-start overflow-auto rounded-2xl border border-line/10 bg-white">
+    <div className="flex min-h-0 flex-col overflow-auto xl:max-h-[75vh] rounded-2xl border border-line/[0.08] bg-white shadow-card [justify-content:safe_center]">
       <div
-        className="relative"
+        className="relative shrink-0"
         style={{ width: `${zoom * 100}%`, aspectRatio: `${sheet.width} / ${sheet.height}` }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- imagen firmada del servidor, sin optimizar */}

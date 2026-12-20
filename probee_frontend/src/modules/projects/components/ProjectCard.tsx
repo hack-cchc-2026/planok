@@ -1,12 +1,12 @@
-import { Archive, CalendarDays, CheckCircle2, FileUp, MapPin } from "lucide-react";
+import { CalendarDays, MapPin } from "lucide-react";
 
 import { formatDecimal, formatLongDate } from "@/shared/lib/format";
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_TONES } from "@/shared/lib/project-selection";
 import { cn } from "@/shared/lib/utils";
-import { Badge, Button, Card, ProgressBar } from "@/shared/ui";
+import { Badge, Card, ProgressBar } from "@/shared/ui";
 import type { ProjectCard as ProjectCardData, ProjectStatus } from "@/types";
 
-import { ProjectCardMenu } from "./ProjectCardMenu";
+import { PROJECT_ACTION_ICONS, ProjectCardMenu, type ProjectMenuAction } from "./ProjectCardMenu";
 
 export const EMPTY_PROJECT_MESSAGE
   = "Este proyecto aún no tiene partidas. Cárgalas desde su presupuesto y su Carta Gantt con \"Cargar documentos\".";
@@ -40,9 +40,27 @@ export function ProjectCard({
 }: ProjectCardProps) {
   const hasWorkItems = project.workItemCount > 0;
   const isBehind = project.actualProgress < project.plannedProgress;
-  const hasActions = (canEdit && project.status === "borrador")
-    || (canChangeStatus && project.status !== "activo")
-    || (canChangeStatus && project.status !== "archivado");
+  const menuActions: ProjectMenuAction[] = [
+    ...(canEdit
+      ? [{ key: "edit", label: "Editar proyecto", accessibleLabel: `Editar ${project.name}`, icon: PROJECT_ACTION_ICONS.edit, onSelect: onEdit }]
+      : []),
+    ...(canEdit && project.status === "borrador"
+      ? [{ key: "import", label: "Cargar documentos", accessibleLabel: `Cargar documentos de ${project.name}`, icon: PROJECT_ACTION_ICONS.import, onSelect: onImport }]
+      : []),
+    ...(canChangeStatus && project.status !== "activo"
+      ? [{ key: "activate", label: "Activar", accessibleLabel: `Activar ${project.name}`, icon: PROJECT_ACTION_ICONS.activate, onSelect: () => onChangeStatus("activo") }]
+      : []),
+    ...(canChangeStatus && project.status !== "archivado"
+      ? [{
+          key: "archive",
+          label: "Archivar",
+          accessibleLabel: `Archivar ${project.name}`,
+          icon: PROJECT_ACTION_ICONS.archive,
+          tone: "danger" as const,
+          onSelect: () => onChangeStatus("archivado"),
+        }]
+      : []),
+  ];
 
   return (
     <Card
@@ -75,9 +93,9 @@ export function ProjectCard({
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
           {isSelected && <Badge tone="brand">Abierto</Badge>}
           <Badge tone={PROJECT_STATUS_TONES[project.status]}>{PROJECT_STATUS_LABELS[project.status]}</Badge>
-          {canEdit && (
+          {menuActions.length > 0 && (
             <div className="ml-auto sm:ml-0">
-              <ProjectCardMenu projectName={project.name} isBusy={isBusy} onEdit={onEdit} />
+              <ProjectCardMenu projectName={project.name} isBusy={isBusy} actions={menuActions} />
             </div>
           )}
         </div>
@@ -131,40 +149,6 @@ export function ProjectCard({
         )}
       </dl>
 
-      {hasActions && (
-        <div className="relative z-10 mt-auto flex flex-wrap items-center gap-2 border-t border-line/10 pt-4">
-          {canEdit && project.status === "borrador" && (
-            <Button size="sm" variant="secondary" disabled={isBusy} onClick={onImport} aria-label={`Cargar documentos de ${project.name}`}>
-              <FileUp className="h-4 w-4" aria-hidden />
-              Cargar documentos
-            </Button>
-          )}
-          {canChangeStatus && project.status !== "activo" && (
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={isBusy}
-              onClick={() => onChangeStatus("activo")}
-              aria-label={`Activar ${project.name}`}
-            >
-              <CheckCircle2 className="h-4 w-4" aria-hidden />
-              Activar
-            </Button>
-          )}
-          {canChangeStatus && project.status !== "archivado" && (
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={isBusy}
-              onClick={() => onChangeStatus("archivado")}
-              aria-label={`Archivar ${project.name}`}
-            >
-              <Archive className="h-4 w-4" aria-hidden />
-              Archivar
-            </Button>
-          )}
-        </div>
-      )}
     </Card>
   );
 }

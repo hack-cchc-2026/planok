@@ -7,7 +7,8 @@ import { ProposeCriteriaButton } from "@/modules/criteria/components";
 import { useDataSource } from "@/shared/lib/data-source";
 import { cn } from "@/shared/lib/utils";
 import { formatLevel } from "@/shared/lib/work-item-filters";
-import { Button, Modal, StatusChip } from "@/shared/ui";
+import { ActionMenu, Button, Card, Modal } from "@/shared/ui";
+import { ChevronUpDownIcon } from "@/shared/ui/icons";
 import type { PlanSheet, SheetLayer, WorkItem, WorkItemStatus, WorkItemStatusNote } from "@/types";
 
 import { describeLevels, listFloorWorkItems, pickInitialLevel, summarizeZonesOnFloor } from "../../lib/sheets";
@@ -15,6 +16,7 @@ import { LAYER_DISCIPLINE_COLORS } from "./layer-colors";
 import { SheetCanvas } from "./SheetCanvas";
 import { SheetFormModal, type SheetFormMode } from "./SheetFormModal";
 import { SheetZoneButton } from "./SheetZoneButton";
+import { SheetWorkItemsPanel } from "./SheetWorkItemsPanel";
 import { SheetZoneEditor } from "./SheetZoneEditor";
 
 const ZOOM_STEPS = [1, 1.5, 2, 3];
@@ -89,6 +91,18 @@ export function SheetPlanView({
     (!selectedZone || workItem.zoneId === selectedZone.id)
     && (!visibleWorkItemIds || visibleWorkItemIds.has(workItem.id)));
   const isEditing = editingSheetId === sheet.id;
+  const noZonesMessage = canEdit
+    ? sheet.proposedZones.length > 0
+      ? `Esta lámina aún no tiene recintos. En «Editar recintos» puedes usar los ${sheet.proposedZones.length} que se leyeron del DXF.`
+      : "Esta lámina aún no tiene recintos. Usa «Editar recintos» para dibujarlos."
+    : "Esta lámina aún no tiene recintos.";
+  const emptyMessage = sheet.zones.length === 0 && listedWorkItems.length === 0
+    ? noZonesMessage
+    : listedWorkItems.length === 0
+      ? selectedZone
+        ? "No hay partidas en este recinto. Desde el detalle de una partida puedes elegir su recinto."
+        : "No hay partidas en este piso."
+      : null;
 
   function toggleLayer(layerId: string) {
     setVisibleLayerIds((current) => {
@@ -124,134 +138,141 @@ export function SheetPlanView({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 pb-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Láminas" className="flex flex-wrap gap-1 rounded-xl bg-canvas p-1">
-          {sheets.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={item.id === sheet.id}
-              onClick={() => {
-                setSelectedSheetId(item.id);
-                setEditingSheetId(null);
-                onSelectZone(null);
-              }}
-              className={cn(
-                "rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
-                item.id === sheet.id ? "bg-surface text-content-strong shadow-sm" : "text-content-muted hover:text-content-strong",
-              )}
-            >
-              {item.code ? `${item.code} · ${item.name}` : item.name}
-            </button>
-          ))}
-        </div>
+    <div className="flex min-h-0 flex-1 flex-col gap-4 pb-4">
+      <Card className="flex flex-col gap-4 p-3 sm:p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div role="tablist" aria-label="Láminas" className="flex min-w-0 gap-1 overflow-x-auto rounded-full bg-canvas p-1 ring-1 ring-inset ring-line/[0.08]">
+            {sheets.map((item) => {
+              const isActive = item.id === sheet.id;
 
-        {canEdit && !isEditing && (
-          <div className="ml-auto flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setFormMode({ kind: "sheet" })}>
-              <Upload className="h-4 w-4" aria-hidden />
-              Agregar lámina
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => setFormMode({ kind: "layer", sheet })}>
-              <Layers className="h-4 w-4" aria-hidden />
-              Agregar capa
-            </Button>
-            {sheet.layers.length > 0 && <ProposeCriteriaButton sheetId={sheet.id} />}
-            <Button variant="secondary" size="sm" onClick={() => setEditingSheetId(sheet.id)}>
-              <PencilRuler className="h-4 w-4" aria-hidden />
-              Editar recintos
-            </Button>
-            <Button variant="ghost" size="sm" aria-label="Editar nombre y pisos" onClick={() => setFormMode({ kind: "edit", sheet })}>
-              <Pencil className="h-4 w-4" aria-hidden />
-            </Button>
-            <Button variant="ghost" size="sm" aria-label="Borrar lámina" onClick={() => setPendingDelete({ kind: "sheet", sheet })}>
-              <Trash2 className="h-4 w-4" aria-hidden />
-            </Button>
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-sm font-semibold text-content-strong">
-          Piso
-          <select
-            value={level ?? ""}
-            disabled={sheet.levels.length === 0}
-            onChange={(event) => setLevelBySheet((current) => ({ ...current, [sheet.id]: Number(event.target.value) }))}
-            className="h-9 rounded-lg border border-line/15 bg-surface px-2 text-sm"
-          >
-            {sheet.levels.length === 0 && <option value="">Sin pisos</option>}
-            {sheet.levels.map((option) => (
-              <option key={option} value={option}>{formatLevel(option)}</option>
-            ))}
-          </select>
-        </label>
-        <span className="text-sm text-content-muted">{describeLevels(sheet.levels)}</span>
-
-        {sheet.layers.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5" aria-label="Capas de especialidad">
-            {sheet.layers.map((layer) => (
-              <span key={layer.id} className="flex items-center">
+              return (
                 <button
+                  key={item.id}
                   type="button"
-                  aria-pressed={visibleLayerIds.has(layer.id)}
-                  onClick={() => toggleLayer(layer.id)}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
-                    visibleLayerIds.has(layer.id) ? "text-white" : "bg-surface text-content",
-                  )}
-                  style={{
-                    borderColor: LAYER_DISCIPLINE_COLORS[layer.discipline],
-                    backgroundColor: visibleLayerIds.has(layer.id) ? LAYER_DISCIPLINE_COLORS[layer.discipline] : undefined,
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    setSelectedSheetId(item.id);
+                    setEditingSheetId(null);
+                    onSelectZone(null);
                   }}
+                  className={cn(
+                    "flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:outline-accent",
+                    isActive ? "bg-surface text-content-strong shadow-sm ring-1 ring-line/10" : "text-content-muted hover:text-content-strong",
+                  )}
                 >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: visibleLayerIds.has(layer.id) ? "white" : LAYER_DISCIPLINE_COLORS[layer.discipline] }}
-                    aria-hidden
-                  />
-                  {layer.name}
+                  {item.code && (
+                    <span className={cn("tabular rounded-md px-1.5 py-0.5 text-sm font-semibold", isActive ? "bg-brand-50 text-brand-700" : "bg-surface/70 text-content-muted")}>
+                      {item.code}
+                    </span>
+                  )}
+                  {item.name}
                 </button>
-                {canEdit && !isEditing && (
-                  <button
-                    type="button"
-                    aria-label={`Borrar capa ${layer.name}`}
-                    onClick={() => setPendingDelete({ kind: "layer", sheet, layer })}
-                    className="rounded-full p-1 text-content-muted hover:text-red-700"
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden />
-                  </button>
-                )}
-              </span>
-            ))}
+              );
+            })}
           </div>
-        )}
-
-        <div className="ml-auto flex items-center gap-1" aria-label="Zoom">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Alejar"
-            disabled={zoom === ZOOM_STEPS[0]}
-            onClick={() => setZoom(ZOOM_STEPS[Math.max(0, ZOOM_STEPS.indexOf(zoom) - 1)] ?? 1)}
-          >
-            <Minus className="h-4 w-4" aria-hidden />
-          </Button>
-          <span className="tabular w-12 text-center text-sm text-content-muted">{`${Math.round(zoom * 100)}%`}</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Acercar"
-            disabled={zoom === ZOOM_STEPS[ZOOM_STEPS.length - 1]}
-            onClick={() => setZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, ZOOM_STEPS.indexOf(zoom) + 1)] ?? 1)}
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-          </Button>
+          {canEdit && !isEditing && (
+            <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+              {sheet.layers.length > 0 && <ProposeCriteriaButton sheetId={sheet.id} />}
+              <Button size="sm" onClick={() => setEditingSheetId(sheet.id)}>
+                <PencilRuler className="h-4 w-4" aria-hidden />
+                Editar recintos
+              </Button>
+              <ActionMenu
+                label="Más acciones de la lámina"
+                items={[
+                  { key: "add-sheet", label: "Agregar lámina", icon: Upload, onSelect: () => setFormMode({ kind: "sheet" }) },
+                  { key: "add-layer", label: "Agregar capa", icon: Layers, onSelect: () => setFormMode({ kind: "layer", sheet }) },
+                  { key: "edit", label: "Editar nombre y pisos", icon: Pencil, onSelect: () => setFormMode({ kind: "edit", sheet }) },
+                  { key: "delete", label: "Borrar lámina", icon: Trash2, tone: "danger", onSelect: () => setPendingDelete({ kind: "sheet", sheet }) },
+                ]}
+              />
+            </div>
+          )}
         </div>
-      </div>
+        <div className="flex flex-wrap items-center gap-3 border-t border-line/[0.07] pt-4">
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <label htmlFor={`sheet-level-${sheet.id}`} className="sr-only">Piso</label>
+              <select
+                id={`sheet-level-${sheet.id}`}
+                value={level ?? ""}
+                disabled={sheet.levels.length === 0}
+                onChange={(event) => setLevelBySheet((current) => ({ ...current, [sheet.id]: Number(event.target.value) }))}
+                className="h-11 min-w-[9rem] appearance-none rounded-full border border-line/15 bg-elevated pl-4 pr-10 text-base font-medium text-content-strong shadow-sm outline-none transition-colors hover:border-line/25 focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30 disabled:opacity-60 md:text-sm"
+              >
+                {sheet.levels.length === 0 && <option value="">Sin pisos</option>}
+                {sheet.levels.map((option) => (
+                  <option key={option} value={option}>{formatLevel(option)}</option>
+                ))}
+              </select>
+              <ChevronUpDownIcon className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-content-faint" />
+            </div>
+            <span className="hidden text-sm text-content-muted sm:inline">{describeLevels(sheet.levels)}</span>
+          </div>
+          {sheet.layers.length > 0 && (
+            <div className="order-last flex w-full flex-wrap items-center gap-2 md:order-none md:w-auto md:border-l md:border-line/10 md:pl-3" aria-label="Capas de especialidad">
+              <span className="text-sm font-medium text-content-muted">Capas</span>
+              {sheet.layers.map((layer) => {
+                const isVisible = visibleLayerIds.has(layer.id);
+                const color = LAYER_DISCIPLINE_COLORS[layer.discipline];
 
+                return (
+                  <span
+                    key={layer.id}
+                    className={cn(
+                      "flex items-center rounded-full ring-1 ring-inset transition-colors",
+                      isVisible ? "ring-transparent" : "bg-surface ring-line/15",
+                    )}
+                    style={isVisible ? { backgroundColor: `${color}1f`, boxShadow: `inset 0 0 0 1px ${color}66` } : undefined}
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={isVisible}
+                      onClick={() => toggleLayer(layer.id)}
+                      className="flex min-h-9 items-center gap-2 rounded-full pl-3 pr-3 text-sm font-medium text-content-strong outline-none focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color, opacity: isVisible ? 1 : 0.55 }} aria-hidden />
+                      {layer.name}
+                    </button>
+                    {canEdit && !isEditing && (
+                      <button
+                        type="button"
+                        aria-label={`Borrar capa ${layer.name}`}
+                        onClick={() => setPendingDelete({ kind: "layer", sheet, layer })}
+                        className="-ml-1.5 mr-1 flex h-7 w-7 items-center justify-center rounded-full text-content-faint outline-none hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden />
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          <div className="ml-auto flex items-center rounded-full border border-line/15 bg-elevated p-0.5 shadow-sm" aria-label="Zoom">
+            <button
+              type="button"
+              aria-label="Alejar"
+              disabled={zoom === ZOOM_STEPS[0]}
+              onClick={() => setZoom(ZOOM_STEPS[Math.max(0, ZOOM_STEPS.indexOf(zoom) - 1)] ?? 1)}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-content-muted outline-none hover:bg-hover/[0.06] hover:text-content-strong focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+            >
+              <Minus className="h-4 w-4" aria-hidden />
+            </button>
+            <span className="tabular w-14 text-center text-sm font-medium text-content-strong">{`${Math.round(zoom * 100)} %`}</span>
+            <button
+              type="button"
+              aria-label="Acercar"
+              disabled={zoom === ZOOM_STEPS[ZOOM_STEPS.length - 1]}
+              onClick={() => setZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, ZOOM_STEPS.indexOf(zoom) + 1)] ?? 1)}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-content-muted outline-none hover:bg-hover/[0.06] hover:text-content-strong focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+        </div>
+      </Card>
       {isEditing
         ? (
             <SheetZoneEditor
@@ -263,7 +284,7 @@ export function SheetPlanView({
             />
           )
         : (
-            <div className="grid min-h-0 flex-1 gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
               <SheetCanvas sheet={sheet} visibleLayerIds={visibleLayerIds} zoom={zoom}>
                 {sheet.zones.map((zone) => (
                   <SheetZoneButton
@@ -275,65 +296,22 @@ export function SheetPlanView({
                   />
                 ))}
               </SheetCanvas>
-
-              <aside className="flex min-h-0 flex-col gap-3 rounded-2xl border border-line/10 bg-surface p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex flex-col">
-                    <h3 className="text-base font-semibold text-content-strong">
-                      {level === null ? "Partidas de la lámina" : `Partidas del ${formatLevel(level).toLowerCase()}`}
-                    </h3>
-                    <p className="text-sm text-content-muted">
-                      {selectedZone
-                        ? `En ${selectedZone.name}`
-                        : `${floorWorkItems.length} partidas · ${doneCount} cumplidas · ${lateCount} atrasadas`}
-                    </p>
-                  </div>
-                  {selectedZone && (
-                    <Button variant="ghost" size="sm" onClick={() => onSelectZone(null)}>Ver todas</Button>
-                  )}
-                </div>
-
-                {sheet.zones.length === 0 && listedWorkItems.length === 0
-                  ? (
-                      <p className="rounded-xl border border-dashed border-line/20 p-4 text-sm text-content-muted">
-                        {canEdit
-                          ? sheet.proposedZones.length > 0
-                            ? `Esta lámina aún no tiene recintos. En «Editar recintos» puedes usar los ${sheet.proposedZones.length} que se leyeron del DXF.`
-                            : "Esta lámina aún no tiene recintos. Usa «Editar recintos» para dibujarlos."
-                          : "Esta lámina aún no tiene recintos."}
-                      </p>
-                    )
-                  : listedWorkItems.length === 0
-                    ? (
-                        <p className="rounded-xl border border-dashed border-line/20 p-4 text-sm text-content-muted">
-                          {selectedZone
-                            ? "No hay partidas en este recinto. Desde el detalle de una partida puedes elegir su recinto."
-                            : "No hay partidas en este piso."}
-                        </p>
-                      )
-                    : (
-                        <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-                          {listedWorkItems.map((workItem) => (
-                            <li key={workItem.id}>
-                              <button
-                                type="button"
-                                onClick={() => onOpenWorkItem(workItem.id)}
-                                className="flex w-full flex-col gap-1.5 rounded-xl border border-line/10 p-3 text-left hover:border-line/25 hover:bg-hover/[0.04]"
-                              >
-                                <span className="text-sm font-semibold text-content-strong">{workItem.name}</span>
-                                <span className="flex flex-wrap items-center gap-2 text-xs text-content-muted">
-                                  {`${workItem.edtCode ?? workItem.id} · ${workItem.zoneId ? zoneNames[workItem.zoneId] ?? "Recinto" : "Todo el piso"}`}
-                                  <StatusChip status={statuses[workItem.id] ?? "pendiente"} notes={statusNotes[workItem.id]} />
-                                </span>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-              </aside>
+              <SheetWorkItemsPanel
+                level={level}
+                floorCount={floorWorkItems.length}
+                doneCount={doneCount}
+                lateCount={lateCount}
+                selectedZone={selectedZone}
+                emptyMessage={emptyMessage}
+                workItems={listedWorkItems}
+                zoneNames={zoneNames}
+                statuses={statuses}
+                statusNotes={statusNotes}
+                onClearZone={() => onSelectZone(null)}
+                onOpenWorkItem={onOpenWorkItem}
+              />
             </div>
           )}
-
       <SheetFormModal
         mode={formMode}
         onClose={() => setFormMode(null)}
