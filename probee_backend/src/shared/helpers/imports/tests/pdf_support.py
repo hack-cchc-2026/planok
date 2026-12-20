@@ -49,7 +49,15 @@ def build_text_pdf(pages: list[list[str]]) -> bytes:
 
 
 def _number(value: float | None) -> str:
-    return "" if value is None else f"{value:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    """Formato chileno con los decimales que tenga el valor (hasta 4), como se ve en una planilla."""
+    if value is None:
+        return ""
+    text = f"{value:,.4f}".rstrip("0").rstrip(".")
+    return text.replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def _cell(value: object) -> str:
+    return "" if value is None else f"{value:g}" if isinstance(value, float) else str(value)
 
 
 @dataclass
@@ -105,8 +113,12 @@ def gantt_pdf(workbook: bytes, rows_per_page: int = 14) -> TranscribablePdf:
     chunks = [rows[start:start + rows_per_page] for start in range(0, len(rows), rows_per_page)]
     pages, replies = [], {}
     for number, chunk in enumerate(chunks, start=1):
-        lines = ["CARTA GANTT - PROGRAMA DE OBRA", f"Fecha de corte: {gantt.cutoff_date:%d-%m-%Y}", "ID   EDT   Actividad   Duración   Inicio   Fin   % Plan corte   % Real corte"]
-        lines += [f"{row['id'] or ''}   {row['edt']}   {row['name']}   {row['durationDays']:g}   {row['start'] or ''}   {row['end'] or ''}   {row['plannedPct'] or ''}   {row['actualPct'] or ''}" for row in chunk]
+        lines = ["CARTA GANTT - PROGRAMA DE OBRA", f"Fecha de corte: {gantt.cutoff_date:%d-%m-%Y}", "ID   EDT   Actividad   Duración   Inicio   Fin   % Plan corte   % Real corte   Predecesoras"]
+        lines += [
+            f"{_cell(row['id'])}   {row['edt']}   {row['name']}   {_cell(row['durationDays'])}   {_cell(row['start'])}   {_cell(row['end'])}   "
+            f"{_cell(row['plannedPct'])}   {_cell(row['actualPct'])}   {_cell(row['predecessors'])}"
+            for row in chunk
+        ]
         pages.append(lines)
         replies[number] = {"activities": [{**row, "page": number} for row in chunk], "cutoffDate": {"page": number, "value": gantt.cutoff_date.isoformat()}}
     return TranscribablePdf(build_text_pdf(pages), replies)
