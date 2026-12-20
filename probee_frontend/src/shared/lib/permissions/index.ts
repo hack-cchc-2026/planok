@@ -1,2 +1,2 @@
 export { hasPermission } from "./has-permission";
-export { mergePermissions, userInProject } from "./user-in-project";
+export { mergePermissions, permissionsInAnyProject, userInProject } from "./user-in-project";

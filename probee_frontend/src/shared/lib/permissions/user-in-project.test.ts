@@ -1,6 +1,6 @@
 import type { SessionUser } from "@/types";
 
-import { mergePermissions, userInProject } from "./user-in-project";
+import { mergePermissions, permissionsInAnyProject, userInProject } from "./user-in-project";
 
 const user: SessionUser = {
   id: "u1",
@@ -25,5 +25,11 @@ describe("userInProject", () => {
 
   it("merges actions without repeating them", () => {
     expect(mergePermissions({ plan: ["read"] }, { plan: ["approve", "read"] }, undefined)).toEqual({ plan: ["read", "approve"] });
+  });
+});
+
+describe("permissionsInAnyProject", () => {
+  it("adds every project's permissions to the organization ones", () => {
+    expect(permissionsInAnyProject({ ...user, permissions: {} })).toEqual({ plan: ["read", "write"], budget: ["read"] });
   });
 });

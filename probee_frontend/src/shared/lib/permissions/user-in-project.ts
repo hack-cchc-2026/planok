@@ -20,3 +20,8 @@ export function userInProject(user: SessionUser, projectId: string | null | unde
     return user;
   return { ...user, permissions: mergePermissions(user.permissions, extra) };
 }
+
+/** Todo lo que la persona puede hacer en algún proyecto: sirve para saber si tiene acceso antes de elegir uno. */
+export function permissionsInAnyProject(user: SessionUser): Permissions {
+  return mergePermissions(user.permissions, ...Object.values(user.projectPermissions ?? {}));
+}
