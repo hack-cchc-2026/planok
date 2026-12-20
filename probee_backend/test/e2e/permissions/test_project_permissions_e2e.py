@@ -6,10 +6,14 @@ from unittest.mock import MagicMock
 import pytest
 from sqlalchemy import delete
 
+from src.core.config import settings
+from src.core.exceptions.forbidden_exception import ForbiddenException
+from src.core.exceptions.not_found_exception import NotFoundException
 from src.core.guards.tests.role_headers_support import principal_for
 from src.modules.agent_tools.services import execute_tool_service
 from src.modules.agent_tools.services.execute_tool_service import execute_tool
 from src.modules.agent_tools.services.tool_registry import ToolContext, available_tools
+from src.modules.capture.services.capture_service import CaptureService
 from src.modules.project.repositories.find_project_repository import FindProjectRepository
 from src.modules.tenant.repositories.find_tenant_repository import FindTenantRepository
 from src.modules.tenant_user.models.tenant_user_model import TenantUser
@@ -18,6 +22,7 @@ from src.modules.tenant_user.repositories.save_tenant_user_repository import Sav
 from src.modules.tenant_user.services.bootstrap_demo_users_service import DEMO_USERS, BootstrapDemoUsersService
 from src.shared.constants.tenant_constants import DEMO_TENANT_ID
 from src.shared.enums.activity_channel_enum import ActivityChannel
+from src.shared.enums.result_enum import Result
 from src.shared.helpers.tenant_user.build_tenant_principal_helper import build_tenant_principal
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 from test.e2e.project.test_projects_e2e import SECOND_PROJECT_ID, SEED_PROJECT_ID, VIEWER, call
@@ -93,12 +98,12 @@ def no_activity_log(monkeypatch):
 class TestWebIsolation:
     @pytest.mark.e2e
     async def test_a_person_only_in_one_project_sees_only_that_project(self, two_projects):
-        carlos = only_in_project({SEED_PROJECT_ID: {"plan": ["read"], "evidence": ["read", "write"], "dashboard": ["read"]}})
+        carla = only_in_project({SEED_PROJECT_ID: {"plan": ["read"], "evidence": ["read", "write"], "dashboard": ["read"]}})
 
-        listed = await call(two_projects, "GET", "/projects", carlos)
-        own = await call(two_projects, "GET", f"/projects/{SEED_PROJECT_ID}/evidences", carlos)
+        listed = await call(two_projects, "GET", "/projects", carla)
+        own = await call(two_projects, "GET", f"/projects/{SEED_PROJECT_ID}/evidences", carla)
         other = [
-            await call(two_projects, "GET", f"/projects/{SECOND_PROJECT_ID}{suffix}", carlos)
+            await call(two_projects, "GET", f"/projects/{SECOND_PROJECT_ID}{suffix}", carla)
             for suffix in ("", "/evidences", "/dashboard", "/payment-statements", "/plan-sheets")
         ]
 
@@ -109,12 +114,12 @@ class TestWebIsolation:
 
     @pytest.mark.e2e
     async def test_budget_is_resolved_per_project(self, two_projects):
-        carlos = only_in_project(
+        carla = only_in_project(
             {SEED_PROJECT_ID: {"dashboard": ["read"], "budget": ["read"]}, SECOND_PROJECT_ID: {"dashboard": ["read"]}}
         )
 
-        with_budget = await call(two_projects, "GET", f"/projects/{SEED_PROJECT_ID}/payment-statements", carlos)
-        without_budget = await call(two_projects, "GET", f"/projects/{SECOND_PROJECT_ID}/payment-statements", carlos)
+        with_budget = await call(two_projects, "GET", f"/projects/{SEED_PROJECT_ID}/payment-statements", carla)
+        without_budget = await call(two_projects, "GET", f"/projects/{SECOND_PROJECT_ID}/payment-statements", carla)
 
         assert (with_budget.status_code, without_budget.status_code) == (200, 403)
 
@@ -135,11 +140,11 @@ class TestToolsIsolation:
     @pytest.mark.e2e
     @pytest.mark.parametrize("channel", [ActivityChannel.ASSISTANT, ActivityChannel.MCP])
     async def test_assistant_and_mcp_only_reach_visible_projects(self, two_projects, channel):
-        carlos = only_in_project({SEED_PROJECT_ID: {"plan": ["read"], "dashboard": ["read"], "budget": ["read"]}})
+        carla = only_in_project({SEED_PROJECT_ID: {"plan": ["read"], "dashboard": ["read"], "budget": ["read"]}})
 
-        listed = await run_tool(two_projects, carlos, "list_projects", {}, channel)
-        dashboard = await run_tool(two_projects, carlos, "get_dashboard", {"projectId": SEED_PROJECT_ID}, channel)
-        hidden = await run_tool(two_projects, carlos, "get_dashboard", {"projectId": SECOND_PROJECT_ID}, channel)
+        listed = await run_tool(two_projects, carla, "list_projects", {}, channel)
+        dashboard = await run_tool(two_projects, carla, "get_dashboard", {"projectId": SEED_PROJECT_ID}, channel)
+        hidden = await run_tool(two_projects, carla, "get_dashboard", {"projectId": SECOND_PROJECT_ID}, channel)
 
         assert [item["id"] for item in listed["projects"]] == [SEED_PROJECT_ID]
         assert "error" not in dashboard
@@ -147,25 +152,25 @@ class TestToolsIsolation:
 
     @pytest.mark.e2e
     async def test_budget_tools_follow_the_project(self, two_projects):
-        carlos = only_in_project({SEED_PROJECT_ID: {"dashboard": ["read"]}, SECOND_PROJECT_ID: {"dashboard": ["read"], "budget": ["read"]}})
+        carla = only_in_project({SEED_PROJECT_ID: {"dashboard": ["read"]}, SECOND_PROJECT_ID: {"dashboard": ["read"], "budget": ["read"]}})
 
         here = await run_tool(
-            two_projects, carlos, "list_payment_statements", {"projectId": SEED_PROJECT_ID}, ActivityChannel.MCP
+            two_projects, carla, "list_payment_statements", {"projectId": SEED_PROJECT_ID}, ActivityChannel.MCP
         )
         there = await run_tool(
-            two_projects, carlos, "list_payment_statements", {"projectId": SECOND_PROJECT_ID}, ActivityChannel.MCP
+            two_projects, carla, "list_payment_statements", {"projectId": SECOND_PROJECT_ID}, ActivityChannel.MCP
         )
 
         assert here == {"error": "No tienes permiso para esta acción en este proyecto"}
         assert "error" not in there
         # La herramienta se ofrece porque tiene presupuesto en algún proyecto.
-        assert "list_payment_statements" in {tool.name for tool in available_tools(carlos, allow_write=False)}
+        assert "list_payment_statements" in {tool.name for tool in available_tools(carla, allow_write=False)}
 
     @pytest.mark.e2e
     async def test_get_my_access_shows_organization_and_project_permissions(self, two_projects):
-        carlos = only_in_project({SEED_PROJECT_ID: {"evidence": ["read"]}})
+        carla = only_in_project({SEED_PROJECT_ID: {"evidence": ["read"]}})
 
-        access = await run_tool(two_projects, carlos, "get_my_access", {}, ActivityChannel.ASSISTANT)
+        access = await run_tool(two_projects, carla, "get_my_access", {}, ActivityChannel.ASSISTANT)
 
         assert access["company"] == "Constructora demo"
         assert access["permissions"] == {}
@@ -175,22 +180,22 @@ class TestToolsIsolation:
 class TestProjectMembers:
     @pytest.mark.e2e
     async def test_admin_adds_changes_and_removes_a_person_from_a_project(self, demo_people):
-        carlos = await principal_of(demo_people, CONSTRUCTORA)
+        carla = await principal_of(demo_people, CONSTRUCTORA)
 
-        before = await call(demo_people, "GET", "/projects", carlos)
+        before = await call(demo_people, "GET", "/projects", carla)
         added = await call(
             demo_people,
             "PUT",
-            f"/projects/{SECOND_PROJECT_ID}/members",
+            f"/users/{carla.user_id}/projects/{SECOND_PROJECT_ID}/permissions",
             ADMIN,
-            json={"userId": carlos.user_id, "permissions": {"plan": ["read"], "budget": ["read"]}},
+            json={"permissions": {"plan": ["read"], "budget": ["read"]}},
         )
         members = await call(demo_people, "GET", f"/projects/{SECOND_PROJECT_ID}/members", ADMIN)
-        carlos = await principal_of(demo_people, CONSTRUCTORA)
-        after_add = await call(demo_people, "GET", "/projects", carlos)
-        removed = await call(demo_people, "DELETE", f"/projects/{SECOND_PROJECT_ID}/members/{carlos.user_id}", ADMIN)
-        carlos = await principal_of(demo_people, CONSTRUCTORA)
-        after_remove = await call(demo_people, "GET", f"/projects/{SECOND_PROJECT_ID}/dashboard", carlos)
+        carla = await principal_of(demo_people, CONSTRUCTORA)
+        after_add = await call(demo_people, "GET", "/projects", carla)
+        removed = await call(demo_people, "DELETE", f"/projects/{SECOND_PROJECT_ID}/members/{carla.user_id}", ADMIN)
+        carla = await principal_of(demo_people, CONSTRUCTORA)
+        after_remove = await call(demo_people, "GET", f"/projects/{SECOND_PROJECT_ID}/dashboard", carla)
 
         assert [item["id"] for item in before.json()] == [SEED_PROJECT_ID]
         assert added.status_code == 200
@@ -208,26 +213,28 @@ class TestProjectMembers:
 
     @pytest.mark.e2e
     async def test_only_project_modules_can_be_given_in_a_project(self, demo_people):
-        carlos = await principal_of(demo_people, CONSTRUCTORA)
+        carla = await principal_of(demo_people, CONSTRUCTORA)
 
         response = await call(
             demo_people,
             "PUT",
-            f"/projects/{SECOND_PROJECT_ID}/members",
+            f"/users/{carla.user_id}/projects/{SECOND_PROJECT_ID}/permissions",
             ADMIN,
-            json={"userId": carlos.user_id, "permissions": {"users": ["write"]}},
+            json={"permissions": {"users": ["write"]}},
         )
 
         assert (response.status_code, response.json()["field"]) == (400, "permissions")
 
     @pytest.mark.e2e
     async def test_without_users_write_members_cannot_be_changed(self, demo_people):
-        carlos = await principal_of(demo_people, CONSTRUCTORA)
-        body = {"userId": carlos.user_id, "permissions": {"plan": ["read"]}}
+        carla = await principal_of(demo_people, CONSTRUCTORA)
+        body = {"permissions": {"plan": ["read"]}}
 
         listed = await call(demo_people, "GET", f"/projects/{SEED_PROJECT_ID}/members", VIEWER)
-        changed = await call(demo_people, "PUT", f"/projects/{SEED_PROJECT_ID}/members", VIEWER, json=body)
-        removed = await call(demo_people, "DELETE", f"/projects/{SEED_PROJECT_ID}/members/{carlos.user_id}", VIEWER)
+        changed = await call(
+            demo_people, "PUT", f"/users/{carla.user_id}/projects/{SEED_PROJECT_ID}/permissions", VIEWER, json=body
+        )
+        removed = await call(demo_people, "DELETE", f"/projects/{SEED_PROJECT_ID}/members/{carla.user_id}", VIEWER)
 
         assert (listed.status_code, changed.status_code, removed.status_code) == (403, 403, 403)
 
@@ -235,16 +242,16 @@ class TestProjectMembers:
 class TestDemoPeople:
     @pytest.mark.e2e
     async def test_the_constructora_works_only_in_the_auditorium(self, demo_people):
-        carlos = await principal_of(demo_people, CONSTRUCTORA)
+        carla = await principal_of(demo_people, CONSTRUCTORA)
 
-        listed = await call(demo_people, "GET", "/projects", carlos)
-        statements = await call(demo_people, "GET", f"/projects/{SEED_PROJECT_ID}/payment-statements", carlos)
+        listed = await call(demo_people, "GET", "/projects", carla)
+        statements = await call(demo_people, "GET", f"/projects/{SEED_PROJECT_ID}/payment-statements", carla)
         review = await call(
-            demo_people, "PATCH", f"/projects/{SEED_PROJECT_ID}/evidences/E5", carlos, json={"status": "verificada"}
+            demo_people, "PATCH", f"/projects/{SEED_PROJECT_ID}/evidences/E5", carla, json={"status": "verificada"}
         )
-        other = await call(demo_people, "GET", f"/projects/{SECOND_PROJECT_ID}/evidences", carlos)
+        other = await call(demo_people, "GET", f"/projects/{SECOND_PROJECT_ID}/evidences", carla)
 
-        assert (carlos.company, carlos.permissions) == ("Constructora demo", {})
+        assert (carla.company, carla.permissions) == ("Constructora demo", {})
         assert [item["id"] for item in listed.json()] == [SEED_PROJECT_ID]
         assert (statements.status_code, review.status_code, other.status_code) == (200, 403, 404)
 
@@ -260,7 +267,7 @@ class TestDemoPeople:
         assert statements.status_code == 403
         assert review.status_code == 200
         assert (review.json()["reviewedBy"], review.json()["reviewedByCompany"]) == (
-            "Inés Inspectora",
+            "Iván Inspector",
             "Inspección técnica demo",
         )
 
@@ -270,3 +277,75 @@ class TestDemoPeople:
 
         assert companies["mandante@demo.probee.cl"] == "Inmobiliaria demo"
         assert {companies["admin@demo.probee.cl"], companies["auditor@demo.probee.cl"]} == {"Probee demo"}
+
+    @pytest.mark.e2e
+    async def test_the_inspector_also_sees_plan_and_report_in_the_auditorium(self, demo_people):
+        ivan = await principal_of(demo_people, INSPECTOR)
+
+        assert (ivan.company, ivan.permissions) == ("Inspección técnica demo", {})
+        assert ivan.project_permissions[SEED_PROJECT_ID] == {
+            "plan": ["read"],
+            "evidence": ["read"],
+            "review": ["read", "approve"],
+            "dashboard": ["read"],
+            "report": ["read"],
+        }
+
+    @pytest.mark.e2e
+    async def test_the_demo_reset_restores_the_demo_people(self, demo_people, monkeypatch):
+        monkeypatch.setattr(settings, "enable_demo_reset", True)
+        monkeypatch.setattr(settings, "demo_user_password", "clave-de-prueba-larga")
+        carla = await principal_of(demo_people, CONSTRUCTORA)
+        async with demo_people() as session:
+            user = await FindTenantUserByEmailRepository(session).execute(DEMO_TENANT_ID, CONSTRUCTORA)
+            user.name = "Otro nombre"
+            user.project_permissions[:] = []
+            await session.commit()
+
+        response = await call(demo_people, "POST", "/seed/reset", ADMIN.model_copy(
+            update={"permissions": {**ADMIN.permissions, "plan": ["read", "write", "approve"]}}
+        ))
+        restored = await principal_of(demo_people, CONSTRUCTORA)
+
+        assert response.status_code == 204
+        assert (restored.user_id, restored.name, restored.company) == (carla.user_id, "Carla Constructora", "Constructora demo")
+        assert restored.project_permissions == carla.project_permissions
+
+
+class TestProjectIdQueryAndCapture:
+    @pytest.mark.e2e
+    async def test_documents_by_project_id_answer_404_or_403(self, two_projects):
+        carla = only_in_project({SEED_PROJECT_ID: {"plan": ["read"]}, SECOND_PROJECT_ID: {"dashboard": ["read"]}})
+
+        own = await call(two_projects, "GET", f"/documents?projectId={SEED_PROJECT_ID}", carla)
+        without_plan = await call(two_projects, "GET", f"/documents?projectId={SECOND_PROJECT_ID}", carla)
+        hidden = await call(two_projects, "GET", "/documents?projectId=otra-obra", carla)
+        organization = await call(two_projects, "GET", "/documents", carla)
+
+        assert (own.status_code, without_plan.status_code, hidden.status_code, organization.status_code) == (200, 403, 404, 403)
+
+    @pytest.mark.e2e
+    async def test_a_capture_link_answers_404_once_the_project_is_gone_for_the_person(self, demo_people):
+        carla = await principal_of(demo_people, CONSTRUCTORA)
+        async with demo_people() as session:
+            with pytest.raises(NotFoundException, match="No se encontró el proyecto"):
+                await CaptureService(session, MagicMock()).create(
+                    carla, "mcp", SECOND_PROJECT_ID, "P01", Result.COMPLIES, [], "", NOW
+                )
+            _, token = await CaptureService(session, MagicMock()).create(
+                carla, "mcp", SEED_PROJECT_ID, "P01", Result.COMPLIES, [], "", NOW
+            )
+        async with demo_people() as session:
+            user = await FindTenantUserByEmailRepository(session).execute(DEMO_TENANT_ID, CONSTRUCTORA)
+            user.project_permissions[:] = [grant for grant in user.project_permissions if grant.module == "dashboard"]
+            await session.commit()
+        async with demo_people() as session:
+            with pytest.raises(ForbiddenException):
+                await CaptureService(session, MagicMock()).describe(token, NOW)
+        async with demo_people() as session:
+            user = await FindTenantUserByEmailRepository(session).execute(DEMO_TENANT_ID, CONSTRUCTORA)
+            user.project_permissions[:] = []
+            await session.commit()
+        async with demo_people() as session:
+            with pytest.raises(NotFoundException, match="No se encontró el proyecto"):
+                await CaptureService(session, MagicMock()).describe(token, NOW)
