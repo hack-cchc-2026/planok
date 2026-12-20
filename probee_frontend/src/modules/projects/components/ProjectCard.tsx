@@ -1,4 +1,4 @@
-import { Archive, CalendarDays, CheckCircle2, FileUp, MapPin, Pencil } from "lucide-react";
+import { Archive, CalendarDays, CheckCircle2, FileUp, MapPin, Pencil, Users } from "lucide-react";
 
 import { formatDecimal, formatLongDate } from "@/shared/lib/format";
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_TONES } from "@/shared/lib/project-selection";
@@ -15,10 +15,13 @@ interface ProjectCardProps {
   isBusy: boolean;
   canEdit: boolean;
   canChangeStatus: boolean;
+  /** Quien ve usuarios puede ver las personas del proyecto. */
+  canSeePeople?: boolean;
   onOpen: () => void;
   onEdit: () => void;
   onImport: () => void;
   onChangeStatus: (status: ProjectStatus) => void;
+  onPeople?: () => void;
 }
 
 function formatPercent(value: number): string {
@@ -31,10 +34,12 @@ export function ProjectCard({
   isBusy,
   canEdit,
   canChangeStatus,
+  canSeePeople = false,
   onOpen,
   onEdit,
   onImport,
   onChangeStatus,
+  onPeople,
 }: ProjectCardProps) {
   const hasWorkItems = project.workItemCount > 0;
   const isBehind = project.actualProgress < project.plannedProgress;
@@ -113,6 +118,12 @@ export function ProjectCard({
         <Button size="sm" onClick={onOpen} aria-label={`Abrir ${project.name}`}>
           Abrir
         </Button>
+        {canSeePeople && (
+          <Button size="sm" variant="secondary" onClick={onPeople} aria-label={`Personas de ${project.name}`}>
+            <Users className="h-4 w-4" aria-hidden />
+            Personas
+          </Button>
+        )}
         {canEdit && (
           <Button size="sm" variant="secondary" disabled={isBusy} onClick={onEdit} aria-label={`Editar ${project.name}`}>
             <Pencil className="h-4 w-4" aria-hidden />

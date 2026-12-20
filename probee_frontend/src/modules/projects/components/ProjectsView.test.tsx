@@ -9,7 +9,10 @@ import { ProjectsView } from "./ProjectsView";
 
 const push = vi.fn();
 
+const sessionState: { permissions: Record<string, string[]> } = { permissions: {} };
+
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/shared/lib/session", () => ({ useSession: () => ({ user: { permissions: sessionState.permissions } }) }));
 
 const AUDITORIUM: ProjectCard = {
   id: "auditorium",
@@ -68,7 +71,24 @@ describe("ProjectsView", () => {
     }));
   });
 
-  beforeEach(() => push.mockReset());
+  beforeEach(() => {
+    push.mockReset();
+    sessionState.permissions = {};
+  });
+
+  it("opens the people of a project only with users:read", () => {
+    renderView();
+    expect(screen.queryByRole("button", { name: "Personas de Auditorio" })).toBeNull();
+  });
+
+  it("goes to the people of a project from its card", () => {
+    sessionState.permissions = { users: ["read"] };
+    renderView();
+
+    fireEvent.click(screen.getByRole("button", { name: "Personas de Teatro Norte" }));
+
+    expect(push).toHaveBeenCalledWith("/projects/people?project=north");
+  });
 
   it("shows a card per project with status, progress, work items and cutoff date", () => {
     renderView();
