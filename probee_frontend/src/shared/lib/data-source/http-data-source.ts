@@ -1,5 +1,6 @@
 import type {
   ApplyImportRequest,
+  ArrangePlanResult,
   CriteriaFilters,
   CriteriaProposal,
   Dashboard,
@@ -120,6 +121,17 @@ export class HttpDataSource implements DataSource {
     notifyDataChanged();
 
     return project;
+  }
+
+  async arrangePlanAfterImport(projectId: string): Promise<ArrangePlanResult> {
+    const result = await this.request<ArrangePlanResult>(
+      `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/imports/arrange-plan`,
+      { method: "POST" },
+    );
+
+    notifyDataChanged();
+
+    return result;
   }
 
   listSheets(): Promise<PlanSheet[]> {

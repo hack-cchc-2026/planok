@@ -1,6 +1,6 @@
 "use client";
 
-import { FileSpreadsheet, FileText, Loader2, Sparkles, Upload } from "lucide-react";
+import { FileSpreadsheet, FileText, Loader2, Map as MapIcon, Sparkles, Upload } from "lucide-react";
 import { useState } from "react";
 
 import { Button, Card } from "@/shared/ui";
@@ -48,6 +48,13 @@ export const UPLOAD_SLOTS: Slot[] = [
     icon: FileSpreadsheet,
     readsPdfWithModel: true,
   },
+  {
+    docType: "plano",
+    label: "Plano",
+    hint: "Planta en DXF (trae los recintos exactos), PDF o imagen. Al guardar, Probee ubica cada partida en su recinto y propone criterios de calidad.",
+    accept: ".dxf,.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg",
+    icon: MapIcon,
+  },
 ];
 
 interface UploadStepProps {
@@ -69,11 +76,11 @@ export function UploadStep({ isBusy, onContinue }: UploadStepProps) {
         <h2 className="text-lg font-semibold text-content-strong">1. Sube los documentos</h2>
         <p className="text-sm text-content-muted">
           El presupuesto y la Gantt en Excel se leen sin modelo; si vienen en PDF, los transcribe el asistente y Probee hace
-          las mismas verificaciones. Si ya los subiste antes, puedes continuar sin elegir archivos: se usa el último de cada tipo.
+          las mismas verificaciones. El plano es opcional: sin él las partidas quedan sin recinto y las ubicas después en la vista del plano. Si ya los subiste antes, puedes continuar sin elegir archivos: se usa el último de cada tipo.
         </p>
       </div>
 
-      <ul className="grid gap-4 md:grid-cols-3">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {UPLOAD_SLOTS.map(({ docType, label, hint, accept, icon: Icon, readsPdfWithModel }) => (
           <li key={docType} className="flex flex-col gap-2 rounded-xl border border-line/10 bg-canvas p-4">
             <label htmlFor={`upload-${docType}`} className={`${LABEL_CLASS} flex items-center gap-2`}>

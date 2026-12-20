@@ -10,13 +10,14 @@ const push = vi.fn();
 const uploadProjectDocuments = vi.fn();
 const getImportProposal = vi.fn();
 const applyImport = vi.fn();
+const arrangePlanAfterImport = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
   useSearchParams: () => new URLSearchParams("project=mirador"),
 }));
 vi.mock("@/shared/lib/data-source", () => ({
-  useDataSource: () => ({ uploadProjectDocuments, getImportProposal, applyImport }),
+  useDataSource: () => ({ uploadProjectDocuments, getImportProposal, applyImport, arrangePlanAfterImport }),
 }));
 
 const MIRADOR: ProjectCard = {
@@ -123,6 +124,17 @@ describe("ProjectImportView", () => {
     getImportProposal.mockResolvedValue(PROPOSAL);
     uploadProjectDocuments.mockResolvedValue([]);
     applyImport.mockResolvedValue({ ...MIRADOR });
+    arrangePlanAfterImport.mockResolvedValue({
+      sheetId: "L-1",
+      zones: 7,
+      workItems: 3,
+      assigned: 2,
+      assignedByModel: 1,
+      unassigned: 1,
+      workItemsWithNewCriteria: 2,
+      usedModel: true,
+      warnings: [],
+    });
   });
 
   it("uploads the chosen files with their type and then reads the proposal", async () => {
@@ -207,6 +219,36 @@ describe("ProjectImportView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Activar proyecto" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
     expect(selection.updateProject).toHaveBeenCalledWith("mirador", { status: "activo" });
+  });
+
+  it("offers the plan as a document and arranges the work items in it after saving", async () => {
+    renderView();
+    const plan = new File(["x"], "A-101.dxf");
+
+    fireEvent.change(screen.getByLabelText("Plano"), { target: { files: [plan] } });
+    fireEvent.click(screen.getByRole("button", { name: "Subir y leer documentos" }));
+    await screen.findByRole("heading", { name: "2. Revisa el proyecto y el contrato" });
+    fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Guardar en el borrador/ }));
+
+    await screen.findByText(/2 partidas quedaron en su recinto del plano y 1 quedó sin recinto/);
+    expect(uploadProjectDocuments).toHaveBeenCalledWith("mirador", [{ file: plan, docType: "plano" }]);
+    expect(arrangePlanAfterImport).toHaveBeenCalledWith("mirador");
+    expect(screen.getByText(/criterios de calidad para 2 partidas/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Activar proyecto" })).toBeTruthy();
+  });
+
+  it("keeps the saved work items and warns when arranging them in the plan fails", async () => {
+    arrangePlanAfterImport.mockRejectedValue(new Error("No se pudo leer el plano."));
+    renderView();
+    await goToWorkItems();
+    fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Guardar en el borrador/ }));
+
+    await screen.findByText("Se guardaron 3 partidas en el borrador.");
+    expect(screen.getByText(/pero no se pudo leer el plano\. Puedes hacerlo a mano/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Activar proyecto" })).toBeTruthy();
   });
 
   it("does not offer activation without plan:approve", async () => {

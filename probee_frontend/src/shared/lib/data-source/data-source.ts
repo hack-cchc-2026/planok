@@ -1,5 +1,6 @@
 import type {
   ApplyImportRequest,
+  ArrangePlanResult,
   CriteriaFilters,
   CriteriaProposal,
   Dashboard,
@@ -49,6 +50,8 @@ export interface DataSource {
   uploadProjectDocuments: (projectId: string, uploads: ProjectDocumentUpload[]) => Promise<ProjectDocument[]>;
   getImportProposal: (projectId: string) => Promise<ImportProposal>;
   applyImport: (projectId: string, request: ApplyImportRequest) => Promise<ProjectSummary>;
+  /** Con las partidas guardadas: arma la lámina con el plano cargado, ubica las partidas y redacta criterios. */
+  arrangePlanAfterImport: (projectId: string) => Promise<ArrangePlanResult>;
   /** Láminas del proyecto elegido, con sus capas y recintos. */
   listSheets: () => Promise<PlanSheet[]>;
   createSheet: (draft: SheetDraft) => Promise<PlanSheet>;

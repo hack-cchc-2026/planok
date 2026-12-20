@@ -1,4 +1,5 @@
 import type {
+  ArrangePlanResult,
   CriteriaProposal,
   Dashboard,
   Evidence,
@@ -76,6 +77,10 @@ export class MemoryDataSource implements DataSource {
   }
 
   async applyImport(): Promise<ProjectSummary> {
+    throw new Error(MEMORY_IMPORT_MESSAGE);
+  }
+
+  async arrangePlanAfterImport(): Promise<ArrangePlanResult> {
     throw new Error(MEMORY_IMPORT_MESSAGE);
   }
 
