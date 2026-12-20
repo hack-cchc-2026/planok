@@ -345,10 +345,10 @@ export class HttpDataSource implements DataSource {
   }
 
   saveProjectMember(projectId: string, userId: string, permissions: Permissions): Promise<ProjectMember | null> {
-    return this.request(`${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/members`, {
-      method: "PUT",
-      json: { userId, permissions },
-    });
+    return this.request(
+      `${API_BASE_PATH}/users/${encodeURIComponent(userId)}/projects/${encodeURIComponent(projectId)}/permissions`,
+      { method: "PUT", json: { permissions } },
+    );
   }
 
   async removeProjectMember(projectId: string, userId: string): Promise<void> {
