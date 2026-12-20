@@ -91,7 +91,7 @@ export function UploadStep({ isBusy, onContinue }: UploadStepProps) {
       title="1. Sube los documentos"
       description="El presupuesto y la Gantt en Excel se leen sin modelo; si vienen en PDF, los transcribe el asistente y Probee hace las mismas verificaciones. Si ya los subiste antes, puedes continuar sin elegir archivos: se usa el último de cada tipo."
     >
-      <ul className="grid gap-3 md:grid-cols-3 md:gap-4">
+      <ul className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
         {UPLOAD_SLOTS.map(({ docType, label, hint, formats, accept, icon: Icon, readsPdfWithModel }) => {
           const file = files[docType];
 
@@ -105,7 +105,7 @@ export function UploadStep({ isBusy, onContinue }: UploadStepProps) {
               onDragLeave={() => setDraggingType(null)}
               onDrop={(event) => handleDrop(event, docType)}
               className={cn(
-                "relative flex flex-col gap-3 rounded-xl border border-dashed p-4 transition-colors duration-150",
+                "relative flex min-w-0 flex-col gap-3 rounded-xl border border-dashed p-4 transition-colors duration-150",
                 draggingType === docType ? "border-brand-500 bg-brand-50/60" : file ? "border-emerald-500/40 bg-emerald-50/40" : "border-line/20 bg-canvas/60",
               )}
             >

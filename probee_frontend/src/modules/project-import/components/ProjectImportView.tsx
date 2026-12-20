@@ -196,7 +196,7 @@ export function ProjectImportView() {
       )}
 
       {step > 0 && step < DONE_STEP && (
-        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex justify-between gap-3 border-t border-line/[0.08] bg-panel/90 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <div className="sticky bottom-[calc(var(--bottom-nav-height,4.5rem)-5rem-env(safe-area-inset-bottom))] z-10 -mx-4 mb-[calc(var(--bottom-nav-height,4.5rem)-6rem-env(safe-area-inset-bottom))] flex justify-between gap-3 border-t border-line/[0.08] bg-surface px-4 py-3 md:static md:bottom-auto md:mx-0 md:mb-0 md:border-0 md:bg-transparent md:p-0">
           <Button variant="secondary" disabled={isBusy} onClick={() => setStep(step - 1)}>
             <ArrowLeft className="h-5 w-5" aria-hidden />
             Atrás
