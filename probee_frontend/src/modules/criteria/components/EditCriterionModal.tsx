@@ -55,7 +55,7 @@ function EditCriterionForm({ proposal, onClose, onSave }: { proposal: CriteriaPr
         onChange={(event) => setText(event.target.value)}
         className="rounded-xl border border-line/20 bg-surface p-3 text-base text-content-strong md:text-sm"
       />
-      <p className="text-xs text-content-muted">Una frase corta que se pueda verificar en terreno, con cantidades y códigos del plano.</p>
+      <p className="text-sm text-content-muted">Una frase corta que se pueda verificar en terreno, con cantidades y códigos del plano.</p>
       {error && <p role="alert" className="font-semibold text-red-700">{error}</p>}
       <div className="flex items-center justify-end gap-3">
         <Button variant="secondary" disabled={isSaving} onClick={onClose}>Cancelar</Button>

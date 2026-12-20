@@ -11,3 +11,4 @@ export { describeVerification } from "./describe-verification";
 export { formatDaysLate } from "./format-days-late";
 export { describeCurve } from "./describe-curve";
 export { describeZoneTone } from "./describe-zone-tone";
+export { STATUS_CHART_COLORS } from "./status-chart-colors";

@@ -11,6 +11,8 @@ import { ErrorState, PageSkeleton } from "@/shared/ui";
 import { ProjectFormModal } from "@/shared/ui/project";
 
 import { BottomNav } from "./BottomNav";
+import { splitAccountNavItems } from "./split-account-nav-items";
+import { splitBottomNavItems } from "./split-bottom-nav-items";
 import { buildAlerts } from "./build-alerts";
 import { buildBreadcrumb } from "./build-breadcrumb";
 import { buildCommands } from "./build-commands";
@@ -77,6 +79,9 @@ export function AppShell({ children }: AppShellProps) {
 
   const navigationItems = useMemo(() => buildNavigationItems(user?.permissions), [user]);
   const activeIndex = resolveActiveNav(navigationItems, pathname);
+  const { barItems, menuItems } = useMemo(() => splitBottomNavItems(navigationItems), [navigationItems]);
+  const { primaryItems, accountItems } = useMemo(() => splitAccountNavItems(navigationItems), [navigationItems]);
+  const activeHref = navigationItems[activeIndex]?.href;
 
   const alerts = useMemo(
     () => (data ? buildAlerts(data.evidences, data.overview.workItems) : []),
@@ -118,8 +123,10 @@ export function AppShell({ children }: AppShellProps) {
       <NavigationProgress />
 
       <Sidebar
-        items={navigationItems}
-        activeIndex={activeIndex}
+        items={primaryItems}
+        activeIndex={primaryItems.findIndex((item) => item.href === activeHref)}
+        accountItems={accountItems}
+        activeHref={activeHref}
         brandTitle="Probee"
         collapsed={isCollapsed}
         alerts={alerts}
@@ -131,6 +138,8 @@ export function AppShell({ children }: AppShellProps) {
         <Topbar
           crumbs={crumbs}
           alerts={alerts}
+          menuItems={menuItems}
+          activeHref={navigationItems[activeIndex]?.href}
           dataMode={DATA_MODE}
           pendingReviewCount={pendingReviewCount}
           today={hasSelectedProject ? data?.overview.today ?? null : null}
@@ -143,6 +152,10 @@ export function AppShell({ children }: AppShellProps) {
               onCreate={canCreateProject ? projectSelection.openCreateProject : undefined}
             />
           )}
+          projects={projectSelection.projects}
+          selectedProjectId={projectSelection.selectedProject?.id ?? null}
+          onSelectProject={projectSelection.selectProject}
+          onCreateProject={canCreateProject ? projectSelection.openCreateProject : undefined}
           onSearchClick={() => setIsPaletteOpen(true)}
         />
 
@@ -157,7 +170,7 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </div>
 
-      <BottomNav items={navigationItems} activeIndex={activeIndex} />
+      <BottomNav items={barItems} activeHref={navigationItems[activeIndex]?.href} />
 
       <ProjectFormModal
         isOpen={isCreateProjectOpen}

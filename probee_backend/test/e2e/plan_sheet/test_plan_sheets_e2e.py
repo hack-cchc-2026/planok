@@ -132,6 +132,17 @@ class TestPlanSheets:
         assert (await call(two_projects, "GET", f"/projects/{project_id}")).json()["zones"] == []
 
     @pytest.mark.e2e
+    async def test_saving_without_zones_keeps_the_proposed_zones(self, two_projects):
+        project_id = await create_draft(two_projects)
+        sheet = (await upload_sheet(two_projects, project_id)).json()
+
+        saved = await call(two_projects, "PUT", f"/projects/{project_id}/sheets/{sheet['id']}/zones", WRITER, json={"zones": []})
+
+        assert saved.status_code == 200
+        assert saved.json()["proposedZones"] == sheet["proposedZones"]
+        assert sheet["proposedZones"] != []
+
+    @pytest.mark.e2e
     async def test_renames_and_changes_the_floors_of_a_sheet(self, two_projects):
         project_id = await create_draft(two_projects)
         sheet = (await upload_sheet(two_projects, project_id)).json()

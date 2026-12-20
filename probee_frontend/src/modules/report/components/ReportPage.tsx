@@ -13,7 +13,7 @@ export function ReportPage({ label, startsOnNewPage = false, children }: ReportP
     <article
       aria-label={label}
       className={cn(
-        "flex flex-col gap-4 print:gap-2.5",
+        "grid grid-flow-row-dense grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3 print:flex print:flex-col print:gap-2.5",
         startsOnNewPage && "print:break-before-page",
       )}
     >

@@ -1,3 +1,4 @@
+export { ActionMenu, type ActionMenuItem } from "./ActionMenu";
 export { Avatar } from "./Avatar";
 export { Badge } from "./Badge";
 export { BrandMark } from "./BrandMark";

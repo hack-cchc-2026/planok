@@ -85,7 +85,8 @@ describe("ProjectsView", () => {
     sessionState.permissions = { users: ["read"] };
     renderView();
 
-    fireEvent.click(screen.getByRole("button", { name: "Personas de Teatro Norte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones de Teatro Norte" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Personas de Teatro Norte" }));
 
     expect(push).toHaveBeenCalledWith("/projects/people?project=north");
   });
@@ -121,8 +122,11 @@ describe("ProjectsView", () => {
   it("loads documents only into drafts, from their card", () => {
     renderView();
 
-    expect(screen.queryByRole("button", { name: "Cargar documentos de Auditorio" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Cargar documentos de Teatro Norte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones de Auditorio" }));
+    expect(screen.queryByRole("menuitem", { name: "Cargar documentos de Auditorio" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones de Auditorio" }));
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones de Teatro Norte" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Cargar documentos de Teatro Norte" }));
 
     expect(push).toHaveBeenCalledWith("/projects/import?project=north");
   });
@@ -130,17 +134,20 @@ describe("ProjectsView", () => {
   it("activates a draft with plan:approve", async () => {
     const value = renderView();
 
-    fireEvent.click(screen.getByRole("button", { name: "Activar Teatro Norte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones de Teatro Norte" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Activar Teatro Norte" }));
 
     await waitFor(() => expect(value.updateProject).toHaveBeenCalledWith("north", { status: "activo" }));
-    expect(screen.queryByRole("button", { name: "Activar Auditorio" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones de Auditorio" }));
+    expect(screen.queryByRole("menuitem", { name: "Activar Auditorio" })).toBeNull();
   });
 
   it("archives after confirming", async () => {
     const value = renderView();
     vi.spyOn(window, "confirm").mockReturnValue(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Archivar Auditorio" }));
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones de Auditorio" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Archivar Auditorio" }));
 
     await waitFor(() => expect(value.updateProject).toHaveBeenCalledWith("auditorium", { status: "archivado" }));
   });
@@ -148,7 +155,8 @@ describe("ProjectsView", () => {
   it("edits the name and data with plan:write, sending only what changed", async () => {
     const value = renderView();
 
-    fireEvent.click(screen.getByRole("button", { name: "Editar Teatro Norte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones de Teatro Norte" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Editar Teatro Norte" }));
     fireEvent.change(screen.getByLabelText("Nombre del proyecto"), { target: { value: "Teatro Sur" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
@@ -159,7 +167,7 @@ describe("ProjectsView", () => {
     renderView({ canCreateProject: false, canChangeProjectStatus: false });
 
     expect(screen.queryByRole("button", { name: "Nuevo proyecto" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Editar/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Más acciones/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Activar/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Archivar/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Cargar documentos/ })).toBeNull();
@@ -170,7 +178,10 @@ describe("ProjectsView", () => {
     renderView({ canChangeProjectStatus: false });
 
     expect(screen.getByRole("button", { name: "Nuevo proyecto" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /^Editar/ })).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: /^Activar/ })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^Más acciones/ })).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones de Teatro Norte" }));
+    expect(screen.getByRole("menuitem", { name: "Cargar documentos de Teatro Norte" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: /^Activar/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /^Archivar/ })).toBeNull();
   });
 });

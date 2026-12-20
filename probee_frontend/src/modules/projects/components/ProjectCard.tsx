@@ -1,10 +1,12 @@
-import { Archive, CalendarDays, CheckCircle2, FileUp, MapPin, MapPinOff, Pencil, Users } from "lucide-react";
+import { CalendarDays, MapPin, MapPinOff } from "lucide-react";
 
 import { formatDecimal, formatLongDate } from "@/shared/lib/format";
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_TONES } from "@/shared/lib/project-selection";
 import { cn } from "@/shared/lib/utils";
-import { Badge, Button, Card, ProgressBar } from "@/shared/ui";
+import { Badge, Card, ProgressBar } from "@/shared/ui";
 import type { ProjectCard as ProjectCardData, ProjectStatus } from "@/types";
+
+import { PROJECT_ACTION_ICONS, ProjectCardMenu, type ProjectMenuAction } from "./ProjectCardMenu";
 
 export const EMPTY_PROJECT_MESSAGE
   = "Este proyecto aún no tiene partidas. Cárgalas desde su presupuesto y su Carta Gantt con \"Cargar documentos\".";
@@ -45,16 +47,60 @@ export function ProjectCard({
   // Sin el dato (respuestas antiguas) se asume ubicada, para no bloquear de más.
   const isLocated = project.hasGeofence ?? true;
   const isBehind = project.actualProgress < project.plannedProgress;
+  const menuActions: ProjectMenuAction[] = [
+    ...(canSeePeople && onPeople
+      ? [{ key: "people", label: "Personas", accessibleLabel: `Personas de ${project.name}`, icon: PROJECT_ACTION_ICONS.people, onSelect: onPeople }]
+      : []),
+    ...(canEdit
+      ? [{ key: "edit", label: "Editar proyecto", accessibleLabel: `Editar ${project.name}`, icon: PROJECT_ACTION_ICONS.edit, onSelect: onEdit }]
+      : []),
+    ...(canEdit && project.status === "borrador"
+      ? [{ key: "import", label: "Cargar documentos", accessibleLabel: `Cargar documentos de ${project.name}`, icon: PROJECT_ACTION_ICONS.import, onSelect: onImport }]
+      : []),
+    ...(canChangeStatus && project.status !== "activo"
+      ? [{
+          key: "activate",
+          label: "Activar",
+          accessibleLabel: `Activar ${project.name}`,
+          icon: PROJECT_ACTION_ICONS.activate,
+          disabled: !isLocated,
+          title: isLocated ? undefined : "Ubica la obra con su dirección para activarla",
+          onSelect: () => onChangeStatus("activo"),
+        }]
+      : []),
+    ...(canChangeStatus && project.status !== "archivado"
+      ? [{
+          key: "archive",
+          label: "Archivar",
+          accessibleLabel: `Archivar ${project.name}`,
+          icon: PROJECT_ACTION_ICONS.archive,
+          tone: "danger" as const,
+          onSelect: () => onChangeStatus("archivado"),
+        }]
+      : []),
+  ];
 
   return (
     <Card
       aria-label={project.name}
       role="group"
-      className={cn("flex h-full flex-col gap-4 p-5", isSelected && "ring-2 ring-brand-600/40")}
+      className={cn(
+        "relative flex h-full flex-col gap-4 p-5 transition-[box-shadow,border-color] duration-150 hover:border-line/20 hover:shadow-raised",
+        isSelected && "ring-1 ring-brand-600/30",
+      )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="truncate text-lg font-semibold text-content-strong">{project.name}</h2>
+      <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
+        <div className="flex w-full min-w-0 flex-col gap-1 sm:w-auto">
+          <h2 className="truncate text-lg font-semibold text-content-strong">
+            <button
+              type="button"
+              onClick={onOpen}
+              aria-label={`Abrir ${project.name}`}
+              className="truncate text-left outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
+            >
+              {project.name}
+            </button>
+          </h2>
           {project.address && (
             <p className="flex items-center gap-1.5 text-sm text-content-muted">
               <MapPin className="h-4 w-4 shrink-0" aria-hidden />
@@ -63,7 +109,7 @@ export function ProjectCard({
           )}
           {isLocated
             ? project.geofenceLabel && (
-              <p className="text-xs text-content-muted" title={project.geofenceLabel}>
+              <p className="text-sm text-content-muted" title={project.geofenceLabel}>
                 <span className="line-clamp-2">{`Ubicada en el mapa: ${project.geofenceLabel}`}</span>
               </p>
             )
@@ -78,9 +124,14 @@ export function ProjectCard({
                 </p>
               )}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
           {isSelected && <Badge tone="brand">Abierto</Badge>}
           <Badge tone={PROJECT_STATUS_TONES[project.status]}>{PROJECT_STATUS_LABELS[project.status]}</Badge>
+          {menuActions.length > 0 && (
+            <div className="ml-auto sm:ml-0">
+              <ProjectCardMenu projectName={project.name} isBusy={isBusy} actions={menuActions} />
+            </div>
+          )}
         </div>
       </div>
 
@@ -132,54 +183,6 @@ export function ProjectCard({
         )}
       </dl>
 
-      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line/10 pt-4">
-        <Button size="sm" onClick={onOpen} aria-label={`Abrir ${project.name}`}>
-          Abrir
-        </Button>
-        {canSeePeople && (
-          <Button size="sm" variant="secondary" onClick={onPeople} aria-label={`Personas de ${project.name}`}>
-            <Users className="h-4 w-4" aria-hidden />
-            Personas
-          </Button>
-        )}
-        {canEdit && (
-          <Button size="sm" variant="secondary" disabled={isBusy} onClick={onEdit} aria-label={`Editar ${project.name}`}>
-            <Pencil className="h-4 w-4" aria-hidden />
-            Editar
-          </Button>
-        )}
-        {canEdit && project.status === "borrador" && (
-          <Button size="sm" variant="secondary" disabled={isBusy} onClick={onImport} aria-label={`Cargar documentos de ${project.name}`}>
-            <FileUp className="h-4 w-4" aria-hidden />
-            Cargar documentos
-          </Button>
-        )}
-        {canChangeStatus && project.status !== "activo" && (
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={isBusy || !isLocated}
-            title={isLocated ? undefined : "Ubica la obra con su dirección para activarla"}
-            onClick={() => onChangeStatus("activo")}
-            aria-label={`Activar ${project.name}`}
-          >
-            <CheckCircle2 className="h-4 w-4" aria-hidden />
-            Activar
-          </Button>
-        )}
-        {canChangeStatus && project.status !== "archivado" && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={isBusy}
-            onClick={() => onChangeStatus("archivado")}
-            aria-label={`Archivar ${project.name}`}
-          >
-            <Archive className="h-4 w-4" aria-hidden />
-            Archivar
-          </Button>
-        )}
-      </div>
     </Card>
   );
 }

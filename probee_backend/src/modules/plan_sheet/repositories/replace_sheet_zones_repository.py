@@ -6,7 +6,7 @@ from src.modules.project.models.zone_model import Zone
 
 
 class ReplaceSheetZonesRepository:
-    """Deja en la lámina exactamente los recintos dados y descarta los propuestos que quedaban."""
+    """Deja en la lámina exactamente los recintos dados. Los propuestos se descartan solo si queda algún recinto."""
 
     def __init__(self, session: AsyncSession):
         self.session = session
@@ -22,6 +22,8 @@ class ReplaceSheetZonesRepository:
             )
         for zone in zones:
             await self.session.merge(zone)
-        sheet.proposed_zones = []
-        self.session.add(sheet)
+        if zones:
+            sheet.proposed_zones = []
+            self.session.add(sheet)
+
         await self.session.commit()

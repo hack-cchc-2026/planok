@@ -1,17 +1,24 @@
 "use client";
 
-import { FolderPlus } from "lucide-react";
+import { FolderPlus, SearchX } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { hasPermission } from "@/shared/lib/permissions";
 import { buildProjectChanges, useProjectSelectionContext } from "@/shared/lib/project-selection";
 import { useSession } from "@/shared/lib/session";
-import { Button, EmptyState, ErrorState, PageHeader, PageSkeleton } from "@/shared/ui";
+import { EmptyState, ErrorState, PageSkeleton } from "@/shared/ui";
 import { ProjectFormModal } from "@/shared/ui/project";
 import type { ProjectCard as ProjectCardData, ProjectStatus } from "@/types";
 
+import {
+  DEFAULT_PROJECT_SORT,
+  filterProjects,
+  type ProjectSort,
+  type ProjectStatusFilter,
+} from "../lib/filter-projects";
 import { ProjectCard } from "./ProjectCard";
+import { ProjectsToolbar } from "./ProjectsToolbar";
 
 const CONFIRM_MESSAGES: Partial<Record<ProjectStatus, (name: string) => string>> = {
   archivado: (name) => `"${name}" quedará archivado: se podrá consultar, pero no recibirá evidencias nuevas. ¿Continuar?`,
@@ -25,6 +32,14 @@ export function ProjectsView() {
   const [editingProject, setEditingProject] = useState<ProjectCardData | null>(null);
   const [busyProjectId, setBusyProjectId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<ProjectStatusFilter>("all");
+  const [sort, setSort] = useState<ProjectSort>(DEFAULT_PROJECT_SORT);
+  const allProjects = selection?.projects;
+  const visibleProjects = useMemo(
+    () => filterProjects(allProjects ?? [], query, status, sort),
+    [allProjects, query, status, sort],
+  );
 
   if (!selection)
     return null;
@@ -63,20 +78,17 @@ export function ProjectsView() {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-8">
-      <PageHeader
-        title="Proyectos"
-        description="Cada proyecto de la organización tiene sus propios planos, partidas, evidencias, panel e informe. Abre uno para trabajar en él."
-        action={canCreateProject
-          ? (
-              <Button onClick={selection.openCreateProject}>
-                <FolderPlus className="h-5 w-5" aria-hidden />
-                Nuevo proyecto
-              </Button>
-            )
-          : undefined}
+    <div className="flex w-full flex-col gap-6 px-4 py-4 md:px-6 md:py-6">
+      <ProjectsToolbar
+        query={query}
+        status={status}
+        sort={sort}
+        canCreateProject={canCreateProject}
+        onQueryChange={setQuery}
+        onStatusChange={setStatus}
+        onSortChange={setSort}
+        onCreateProject={selection.openCreateProject}
       />
-
       {actionError && (
         <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
           {actionError}
@@ -93,10 +105,18 @@ export function ProjectsView() {
                 : "Quien administra el plan de tu organización puede crear el primero."}
             />
           )
-        : (
-            <ul className="grid gap-4 lg:grid-cols-2">
-              {projects.map((project) => (
-                <li key={project.id}>
+        : visibleProjects.length === 0
+          ? (
+              <EmptyState
+                icon={SearchX}
+                title="Sin resultados"
+                message="Ningún proyecto coincide con la búsqueda o el filtro."
+              />
+            )
+          : (
+            <ul className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+              {visibleProjects.map((project) => (
+                <li key={project.id} className="min-w-0">
                   <ProjectCard
                     project={project}
                     isSelected={project.id === selectedProject?.id}

@@ -1,34 +1,30 @@
 "use client";
 
-import { ListChecks } from "lucide-react";
+import { AlertCircle, CheckCircle2, Filter, ListChecks } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useDataSource } from "@/shared/lib/data-source";
 import { hasPermission } from "@/shared/lib/permissions";
 import { useSession } from "@/shared/lib/session";
-import { cn } from "@/shared/lib/utils";
-import { formatLevel } from "@/shared/lib/work-item-filters";
-import { Button, EmptyState, ErrorState, PageHeader, PageSkeleton } from "@/shared/ui";
-import type { CriteriaProposal, CriteriaProposalStatus, CriterionDiscipline } from "@/types";
+import { EmptyState, ErrorState, PageSkeleton } from "@/shared/ui";
+import type { CriteriaProposal } from "@/types";
 
 import { useCriteriaProposals } from "../hooks";
 import {
-  ALL,
   canAccept,
   canDiscard,
   DEFAULT_PROPOSAL_FILTERS,
-  DISCIPLINE_LABELS,
   filterProposals,
   listProposalLevels,
-  STATUS_LABELS,
   type ProposalFilters,
 } from "../lib";
+import { CriteriaBulkBar } from "./CriteriaBulkBar";
 import { CriteriaProposalsTable } from "./CriteriaProposalsTable";
+import { CriteriaToolbar } from "./CriteriaToolbar";
 import { EditCriterionModal } from "./EditCriterionModal";
 import { GenerateQualityCriteriaButton } from "./GenerateQualityCriteriaButton";
 import { ProposeCriteriaButton } from "./ProposeCriteriaButton";
 
-const SELECT = "h-10 min-w-40 rounded-lg border border-line/20 bg-surface px-2 text-sm text-content-strong";
 
 export function CriteriaView() {
   const { user } = useSession();
@@ -124,109 +120,67 @@ function CriteriaContent() {
     });
   }
 
-  return (
-    <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-5 p-4 md:p-8">
-      <PageHeader
-        title="Criterios propuestos"
-        description="Criterios de revisión leídos de las especialidades (eléctrica, sanitaria y estructura), los planos de referencia y la memoria. Se agregan a partidas que ya existen: no crean partidas ni cambian pesos. «Criterios de calidad con IA» no necesita planos."
-        action={canEdit ? (
-          <div className="flex flex-wrap gap-2">
-            <GenerateQualityCriteriaButton />
-            <ProposeCriteriaButton variant="primary" showReviewLink={false} />
-          </div>
-        ) : null}
-      />
+  const actions = (
+    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row [&>button]:w-full sm:[&>button]:w-auto">
+      <GenerateQualityCriteriaButton />
+      <ProposeCriteriaButton variant="primary" showReviewLink={false} />
+    </div>
+  );
 
+  return (
+    <div className="flex w-full flex-col gap-4 px-4 py-4 md:px-6 md:py-6">
       {proposals.length === 0
         ? (
-            <EmptyState
-              icon={ListChecks}
-              title="Aún no hay criterios propuestos"
-              message={canEdit
-                ? "Agrega las capas eléctrica, sanitaria o de estructura a una lámina del plano y usa «Proponer criterios»."
-                : "Cuando se propongan criterios desde las especialidades, aparecerán aquí."}
-            />
+            <div className="flex flex-col gap-4">
+              {canEdit && <div className="flex justify-end">{actions}</div>}
+              <EmptyState
+                icon={ListChecks}
+                title="Aún no hay criterios propuestos"
+                message={canEdit
+                  ? "Agrega las capas eléctrica, sanitaria o de estructura a una lámina del plano y usa «Proponer criterios»."
+                  : "Cuando se propongan criterios desde las especialidades, aparecerán aquí."}
+              />
+            </div>
           )
         : (
             <>
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="criteria-filter-level" className="text-sm text-content-muted">Piso</label>
-                  <select
-                    id="criteria-filter-level"
-                    value={filters.level}
-                    onChange={(event) => setFilters((current) => ({ ...current, level: event.target.value }))}
-                    className={SELECT}
-                  >
-                    <option value={ALL}>Todos</option>
-                    {levels.map((level) => <option key={level} value={String(level)}>{formatLevel(level)}</option>)}
-                    {proposals.some((proposal) => proposal.level === null) && <option value="null">Todo el proyecto</option>}
-                  </select>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="criteria-filter-discipline" className="text-sm text-content-muted">Disciplina</label>
-                  <select
-                    id="criteria-filter-discipline"
-                    value={filters.discipline}
-                    onChange={(event) => setFilters((current) => ({ ...current, discipline: event.target.value as CriterionDiscipline | typeof ALL }))}
-                    className={SELECT}
-                  >
-                    <option value={ALL}>Todas</option>
-                    {Object.entries(DISCIPLINE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="criteria-filter-status" className="text-sm text-content-muted">Estado</label>
-                  <select
-                    id="criteria-filter-status"
-                    value={filters.status}
-                    onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value as CriteriaProposalStatus | typeof ALL }))}
-                    className={SELECT}
-                  >
-                    <option value={ALL}>Todos</option>
-                    {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                </div>
-                <p className="ml-auto text-sm text-content-muted" aria-live="polite">
-                  {`${visible.length} de ${proposals.length} criterios · ${pending} por revisar`}
-                </p>
-              </div>
-
+              <CriteriaToolbar
+                filters={filters}
+                levels={levels}
+                hasProjectWide={proposals.some((proposal) => proposal.level === null)}
+                summary={`${visible.length} de ${proposals.length} criterios · ${pending} por revisar`}
+                action={canEdit ? actions : null}
+                onChange={setFilters}
+              />
               {canEdit && (
-                <div
-                  className={cn(
-                    "flex flex-wrap items-center gap-3 rounded-xl border border-line/10 bg-surface px-4 py-2",
-                    selected.length === 0 && "text-content-muted",
-                  )}
-                >
-                  <span className="text-sm font-semibold">
-                    {selected.length === 0 ? "Selecciona criterios para revisarlos en lote" : `${selected.length} seleccionados`}
-                  </span>
-                  <div className="ml-auto flex gap-2">
-                    <Button
-                      size="sm"
-                      disabled={isBusy || !selected.some(canAccept)}
-                      onClick={() => accept(selected.filter(canAccept).map((proposal) => proposal.id))}
-                    >
-                      Aceptar seleccionados
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={isBusy || !selected.some(canDiscard)}
-                      onClick={() => discard(selected.filter(canDiscard).map((proposal) => proposal.id))}
-                    >
-                      Descartar seleccionados
-                    </Button>
-                  </div>
-                </div>
+                <CriteriaBulkBar
+                  count={selected.length}
+                  isBusy={isBusy}
+                  canAcceptAny={selected.some(canAccept)}
+                  canDiscardAny={selected.some(canDiscard)}
+                  onAccept={() => accept(selected.filter(canAccept).map((proposal) => proposal.id))}
+                  onDiscard={() => discard(selected.filter(canDiscard).map((proposal) => proposal.id))}
+                />
               )}
-
-              {notice && <p role="status" className="text-sm font-semibold text-emerald-700">{notice}</p>}
-              {actionError && <p role="alert" className="text-sm font-semibold text-red-700">{actionError}</p>}
-
+              {notice && (
+                <p role="status" className="flex items-center gap-2 rounded-xl border border-emerald-600/20 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+                  {notice}
+                </p>
+              )}
+              {actionError && (
+                <p role="alert" className="flex items-center gap-2 rounded-xl border border-red-600/20 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-800 dark:text-red-300">
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+                  {actionError}
+                </p>
+              )}
               {visible.length === 0
-                ? <p className="rounded-xl border border-dashed border-line/20 p-4 text-sm text-content-muted">No hay criterios con estos filtros.</p>
+                ? (
+                    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line/20 px-4 py-10 text-center">
+                      <Filter className="h-5 w-5 text-content-muted" aria-hidden />
+                      <p className="text-sm text-content-muted">No hay criterios con estos filtros.</p>
+                    </div>
+                  )
                 : (
                     <CriteriaProposalsTable
                       proposals={visible}
@@ -242,7 +196,6 @@ function CriteriaContent() {
                   )}
             </>
           )}
-
       <EditCriterionModal
         proposal={editing}
         onClose={() => setEditing(null)}
