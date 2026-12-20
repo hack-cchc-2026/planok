@@ -33,4 +33,5 @@ export const MODULE_LABELS: Record<ModuleKey, string> = {
   users: "Usuarios",
   assistant: "Asistente",
   mcp: "Agentes MCP",
+  budget: "Estados de pago",
 };
