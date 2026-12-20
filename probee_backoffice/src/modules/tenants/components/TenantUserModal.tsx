@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, type PlatformApi, UNEXPECTED_ERROR_MESSAGE } from "@/shared/lib/api";
 import { limitToEnabledModules } from "@/shared/lib/permissions";
 import { Button, Field, FormError, Modal } from "@/shared/ui";
-import type { ModuleCatalogItem, Permissions, Tenant, TenantUser } from "@/types/platform";
+import type { ModuleCatalogItem, Permissions, Tenant, TenantProject, TenantUser } from "@/types/platform";
 import { PermissionMatrix } from "./PermissionMatrix";
+import { UserProjectsList } from "./UserProjectsList";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -22,12 +23,26 @@ export function TenantUserModal({ api, tenant, catalog, user, onClose, onSaved }
   const isNew = user === null;
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
+  const [company, setCompany] = useState(user?.company ?? "");
   const [password, setPassword] = useState("");
   const [permissions, setPermissions] = useState<Permissions>(
     limitToEnabledModules(user?.permissions ?? {}, tenant.enabledModules),
   );
+  const [projects, setProjects] = useState<TenantProject[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (isNew)
+      return;
+    let isCurrent = true;
+    api.listTenantProjects(tenant.id)
+      .then((items) => isCurrent && setProjects(items))
+      .catch(() => isCurrent && setProjects([]));
+    return () => {
+      isCurrent = false;
+    };
+  }, [api, tenant.id, isNew]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,11 +59,19 @@ export function TenantUserModal({ api, tenant, catalog, user, onClose, onSaved }
     setError(null);
     try {
       let saved: TenantUser;
+      const trimmedCompany = company.trim() || null;
       if (isNew) {
-        saved = await api.createTenantUser(tenant.id, { name: name.trim(), email: email.trim(), password, permissions });
+        saved = await api.createTenantUser(tenant.id, {
+          name: name.trim(),
+          email: email.trim(),
+          company: trimmedCompany,
+          password,
+          permissions,
+        });
       } else {
         await api.updateTenantUser(tenant.id, user.id, {
           name: name.trim() !== user.name ? name.trim() : undefined,
+          company: trimmedCompany !== (user.company ?? null) ? trimmedCompany : undefined,
           password: password || undefined,
         });
         saved = await api.replaceTenantUserPermissions(tenant.id, user.id, permissions);
@@ -74,6 +97,15 @@ export function TenantUserModal({ api, tenant, catalog, user, onClose, onSaved }
           <Field id="user-email" label="Correo" type="email" value={email} disabled={!isNew} onChange={(event) => setEmail(event.target.value)} />
         </div>
         <Field
+          id="user-company"
+          label="Empresa"
+          value={company}
+          maxLength={120}
+          placeholder="Por ejemplo, Constructora Andes"
+          hint="Opcional. En un proyecto trabajan personas de varias empresas: mandante, constructora, ITO."
+          onChange={(event) => setCompany(event.target.value)}
+        />
+        <Field
           id="user-password"
           label={isNew ? "Contraseña inicial" : "Nueva contraseña"}
           type="password"
@@ -87,6 +119,16 @@ export function TenantUserModal({ api, tenant, catalog, user, onClose, onSaved }
           <p className="text-sm text-content-muted">Registrar, cambiar o aprobar incluyen ver. Quitar «Ver» quita el módulo completo.</p>
           <PermissionMatrix catalog={catalog} enabledModules={tenant.enabledModules} permissions={permissions} onChange={setPermissions} />
         </div>
+        {!isNew && (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium text-content-strong">Proyectos</p>
+            <p className="text-sm text-content-muted">
+              Los permisos de arriba valen en todos los proyectos. Estos se suman en cada proyecto y se cambian en la web, en
+              Proyectos › Personas. Quien no tiene permisos de organización solo ve los proyectos donde tiene alguno.
+            </p>
+            <UserProjectsList catalog={catalog} projects={projects} projectPermissions={user.projectPermissions ?? {}} />
+          </div>
+        )}
         <FormError message={error} />
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
