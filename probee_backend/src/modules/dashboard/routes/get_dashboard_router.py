@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
+from src.core.guards.require_project_permission_guard import require_any_project_permission
 from src.core.guards.require_permission_guard import require_any_permission
 from src.modules.dashboard.services.get_dashboard_service import GetDashboardService
 from src.modules.evidence.repositories.list_evidences_repository import (
@@ -39,7 +40,7 @@ def build_get_dashboard_service(session: AsyncSession) -> GetDashboardService:
 )
 async def get_dashboard(
     project_id: str,
-    principal: TenantPrincipalSchema = Depends(require_any_permission(*DASHBOARD_VIEW_PERMISSIONS)),
+    principal: TenantPrincipalSchema = Depends(require_any_project_permission(*DASHBOARD_VIEW_PERMISSIONS)),
     session: AsyncSession = Depends(get_session),
 ) -> DashboardSchema:
     return await build_get_dashboard_service(session).execute(principal.tenant_id, project_id)

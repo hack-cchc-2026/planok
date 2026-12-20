@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Session, SessionUser } from "@/types";
+import { userInProject } from "@/shared/lib/permissions";
 import {
   clearStoredSession,
   readStoredSession,
@@ -85,7 +86,16 @@ export function SessionProvider({ children }: SessionProviderProps) {
   }, []);
 
   const value = useMemo(
-    () => ({ session, user: session?.user ?? null, isReady, signIn, updateUser, selectProject, signOut }),
+    () => ({
+      session,
+      // Las pantallas ven los permisos del proyecto elegido: los de la organización más los de ese proyecto.
+      user: session ? userInProject(session.user, session.projectId) : null,
+      isReady,
+      signIn,
+      updateUser,
+      selectProject,
+      signOut,
+    }),
     [session, isReady, signIn, updateUser, selectProject, signOut],
   );
 

@@ -77,6 +77,7 @@ class CreateTenantUserService:
                 tenant_id=tenant_id,
                 email=request.email,
                 name=request.name,
+                company=request.company,
                 password_hash=password_hash,
                 is_active=True,
                 created_at=now,

@@ -4,11 +4,13 @@ import type {
   Evidence,
   EvidenceFilters,
   ImportProposal,
+  OrganizationUser,
   PaymentStatement,
   PaymentStatementSummary,
   PlanSheet,
   ProjectCard,
   ProjectDocument,
+  ProjectMember,
   ProjectOverview,
   ProjectSummary,
   GenerateCriteriaResult,
@@ -24,6 +26,7 @@ import {
   MEMORY_CRITERIA_MESSAGE,
   MEMORY_CREATE_PROJECT_MESSAGE,
   MEMORY_IMPORT_MESSAGE,
+  MEMORY_MEMBERS_MESSAGE,
   MEMORY_PAYMENT_MESSAGE,
   MEMORY_PLAN_SHEET_MESSAGE,
   MEMORY_UPDATE_PROJECT_MESSAGE,
@@ -188,5 +191,21 @@ export class MemoryDataSource implements DataSource {
 
   async updateCriteriaProposal(): Promise<CriteriaProposal> {
     throw new Error(MEMORY_CRITERIA_MESSAGE);
+  }
+
+  async listOrganizationUsers(): Promise<OrganizationUser[]> {
+    throw new Error(MEMORY_MEMBERS_MESSAGE);
+  }
+
+  async listProjectMembers(): Promise<ProjectMember[]> {
+    throw new Error(MEMORY_MEMBERS_MESSAGE);
+  }
+
+  async saveProjectMember(): Promise<ProjectMember | null> {
+    throw new Error(MEMORY_MEMBERS_MESSAGE);
+  }
+
+  async removeProjectMember(): Promise<void> {
+    throw new Error(MEMORY_MEMBERS_MESSAGE);
   }
 }

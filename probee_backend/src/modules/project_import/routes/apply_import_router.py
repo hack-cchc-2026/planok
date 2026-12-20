@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.clients.storage_client import get_storage_client
 from src.core.database import get_session
-from src.core.guards.require_permission_guard import require_permission
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.modules.project.repositories.find_project_repository import FindProjectRepository
 from src.modules.project_import.repositories.count_project_evidences_repository import CountProjectEvidencesRepository
 from src.modules.project_import.repositories.list_project_documents_repository import ListProjectDocumentsRepository
@@ -30,7 +30,7 @@ router = APIRouter(tags=["project-import"])
 async def apply_import(
     project_id: str,
     request: ApplyImportSchema,
-    principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.WRITE)),
+    principal: TenantPrincipalSchema = Depends(require_project_permission(Module.PLAN, PermissionAction.WRITE)),
     session: AsyncSession = Depends(get_session),
 ) -> ProjectSchema:
     project = await ApplyImportService(

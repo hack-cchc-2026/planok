@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.clients.storage_client import get_storage_client
 from src.core.clients.tenant_llm_factory import describe_tenant_llm, get_llm_client_for_tenant, is_tenant_llm_ready
 from src.core.database import get_session
-from src.core.guards.require_permission_guard import require_permission
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.modules.project.repositories.find_project_repository import FindProjectRepository
 from src.modules.project_import.repositories.list_project_documents_repository import ListProjectDocumentsRepository
 from src.modules.activity.services.record_activity_service import record_activity
@@ -30,7 +30,7 @@ router = APIRouter(tags=["project-import"])
 )
 async def get_import_proposal(
     project_id: str,
-    principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.WRITE)),
+    principal: TenantPrincipalSchema = Depends(require_project_permission(Module.PLAN, PermissionAction.WRITE)),
     session: AsyncSession = Depends(get_session),
 ) -> ImportProposalSchema:
     tenant = await FindTenantRepository(session).execute(principal.tenant_id)

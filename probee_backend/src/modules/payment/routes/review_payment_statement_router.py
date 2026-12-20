@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
-from src.core.guards.require_permission_guard import require_permission
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.modules.payment.repositories.save_payment_statement_repository import SavePaymentStatementRepository
 from src.modules.payment.routes.payment_dependencies import payment_statement_loader
 from src.modules.payment.services.review_payment_statement_service import ReviewPaymentStatementService
@@ -16,7 +16,7 @@ from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 router = APIRouter(tags=["payments"])
 
 # Aprobar u observar lo hace el mandante (budget:approve).
-CAN_APPROVE = require_permission(Module.BUDGET, PermissionAction.APPROVE)
+CAN_APPROVE = require_project_permission(Module.BUDGET, PermissionAction.APPROVE)
 BASE = "/projects/{project_id}/payment-statements/{number}"
 
 

@@ -11,15 +11,18 @@ import type {
   GenerateCriteriaResult,
   ImportProposal,
   LayerDraft,
+  OrganizationUser,
   PaymentStatement,
   PaymentStatementReview,
   PaymentStatementSummary,
+  Permissions,
   PlanSheet,
   ProjectCard,
   ProjectChanges,
   ProjectDocument,
   ProjectDocumentUpload,
   ProjectDraft,
+  ProjectMember,
   ProjectOverview,
   ProjectSummary,
   Report,
@@ -331,5 +334,27 @@ export class HttpDataSource implements DataSource {
     notifyDataChanged();
 
     return evidence;
+  }
+
+  listOrganizationUsers(): Promise<OrganizationUser[]> {
+    return this.request(`${API_BASE_PATH}/users`);
+  }
+
+  listProjectMembers(projectId: string): Promise<ProjectMember[]> {
+    return this.request(`${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/members`);
+  }
+
+  saveProjectMember(projectId: string, userId: string, permissions: Permissions): Promise<ProjectMember | null> {
+    return this.request(
+      `${API_BASE_PATH}/users/${encodeURIComponent(userId)}/projects/${encodeURIComponent(projectId)}/permissions`,
+      { method: "PUT", json: { permissions } },
+    );
+  }
+
+  async removeProjectMember(projectId: string, userId: string): Promise<void> {
+    await this.request<void>(
+      `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`,
+      { method: "DELETE" },
+    );
   }
 }

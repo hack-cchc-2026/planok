@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
 from src.core.exceptions.not_found_exception import NotFoundException
-from src.core.guards.require_permission_guard import require_permission
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.modules.project.repositories.find_project_repository import FindProjectRepository
 from src.modules.project_import.repositories.list_project_documents_repository import ListProjectDocumentsRepository
 from src.shared.constants.project_constants import PROJECT_NOT_FOUND_MESSAGE
@@ -25,7 +25,7 @@ router = APIRouter(tags=["project-import"])
 )
 async def list_project_documents(
     project_id: str,
-    principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.READ)),
+    principal: TenantPrincipalSchema = Depends(require_project_permission(Module.PLAN, PermissionAction.READ)),
     session: AsyncSession = Depends(get_session),
 ) -> list[ProjectDocumentSchema]:
     if await FindProjectRepository(session).execute(principal.tenant_id, project_id) is None:

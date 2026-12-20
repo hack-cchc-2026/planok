@@ -8,6 +8,7 @@ MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_BYTES = 72
 MAX_EMAIL_LENGTH = 254
 MAX_USER_NAME_LENGTH = 80
+MAX_COMPANY_LENGTH = 120
 
 INVALID_CREDENTIALS_MESSAGE = "El correo, la contraseña o la organización no son correctos"
 INVALID_PLATFORM_CREDENTIALS_MESSAGE = "El correo o la contraseña no son correctos"

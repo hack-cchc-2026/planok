@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
-from src.core.guards.require_permission_guard import require_permission
+from src.core.guards.require_project_permission_guard import require_project_permission_by_query
 from src.modules.stored_file.repositories.list_stored_files_repository import (
     ListStoredFilesRepository,
 )
@@ -22,7 +22,7 @@ router = APIRouter(tags=["documents"])
 async def list_documents(
     # Con projectId, solo los documentos de ese proyecto; sin él, todos los de la organización.
     project_id: str | None = Query(default=None, alias="projectId", max_length=50),
-    principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.READ)),
+    principal: TenantPrincipalSchema = Depends(require_project_permission_by_query(Module.PLAN, PermissionAction.READ)),
     session: AsyncSession = Depends(get_session),
 ) -> list[StoredFileSchema]:
     now = datetime.now(timezone.utc)

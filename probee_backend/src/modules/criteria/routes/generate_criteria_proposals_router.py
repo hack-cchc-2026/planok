@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.clients.storage_client import get_storage_client
 from src.core.clients.tenant_llm_factory import get_llm_client_for_tenant, is_tenant_llm_ready
 from src.core.database import get_session
-from src.core.guards.require_permission_guard import require_permission
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.modules.criteria.repositories.list_criteria_proposals_repository import ListCriteriaProposalsRepository
 from src.modules.criteria.repositories.save_criteria_changes_repository import SaveCriteriaChangesRepository
 from src.modules.criteria.services.generate_criteria_proposals_service import GenerateCriteriaProposalsService
@@ -32,7 +32,7 @@ router = APIRouter(tags=["criteria"])
 async def generate_criteria_proposals(
     project_id: str,
     request: GenerateCriteriaSchema,
-    principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.WRITE)),
+    principal: TenantPrincipalSchema = Depends(require_project_permission(Module.PLAN, PermissionAction.WRITE)),
     session: AsyncSession = Depends(get_session),
 ) -> GenerateCriteriaResultSchema:
     tenant = await FindTenantRepository(session).execute(principal.tenant_id)

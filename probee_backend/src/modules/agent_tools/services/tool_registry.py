@@ -61,6 +61,7 @@ from src.modules.payment.services.get_payment_statement_service import GetPaymen
 from src.modules.payment.services.list_payment_statements_service import ListPaymentStatementsService
 from src.modules.criteria.repositories.list_criteria_proposals_repository import ListCriteriaProposalsRepository
 from src.modules.criteria.services.list_criteria_proposals_service import ListCriteriaProposalsService
+from src.shared.constants.project_constants import PROJECT_NOT_FOUND_MESSAGE
 from src.shared.enums.criteria_proposal_status_enum import CriteriaProposalStatus
 from src.shared.enums.criterion_discipline_enum import CriterionDiscipline
 from src.modules.payment.repositories.list_budget_chapters_repository import ListBudgetChaptersRepository
@@ -82,6 +83,7 @@ from src.modules.project.services.create_project_service import CreateProjectSer
 from src.modules.project.services.get_project_overview_service import GetProjectOverviewService
 from src.shared.helpers.project.hide_contract_amounts_helper import can_see_amounts
 from src.modules.project.services.resolve_default_project_service import ResolveDefaultProjectService
+from src.shared.helpers.project.filter_visible_projects_helper import filter_visible_projects
 from src.modules.report.services.get_report_service import GetReportService
 from src.modules.stored_file.repositories.find_stored_file_repository import (
     FindStoredFileRepository,
@@ -190,9 +192,24 @@ class ToolDefinition:
     annotations: dict = field(default_factory=dict)
     # Metadatos extra del descriptor MCP (por ejemplo, openai/fileParams para que ChatGPT entregue archivos).
     meta: dict = field(default_factory=dict)
+    # No basta tener el permiso en un proyecto: crear un proyecto es de la organización.
+    organization_only: bool = False
 
     def is_allowed_for(self, principal: TenantPrincipalSchema) -> bool:
         return not self.any_of or any(principal.has_permission(module, action) for module, action in self.any_of)
+
+    def is_offered_to(self, principal: TenantPrincipalSchema) -> bool:
+        """Se ofrece si el usuario la puede usar en la organización o en alguno de sus proyectos. Las de la
+        organización (crear un proyecto) piden el permiso de la organización, como en la web."""
+        if self.organization_only:
+            return self.is_allowed_for(principal)
+        return not self.any_of or any(
+            principal.has_permission_in_some_project(module, action) for module, action in self.any_of
+        )
+
+    @property
+    def takes_project(self) -> bool:
+        return "project_id" in self.input_model.model_fields
 
     def input_schema(self) -> dict:
         schema = self.input_model.model_json_schema(by_alias=True)
@@ -480,17 +497,24 @@ async def _resolve_project(context: ToolContext, args: BaseModel) -> tuple[Proje
 
     if project_id:
         project = await FindProjectRepository(context.session).execute(tenant_id, project_id)
-        if project is None:
-            raise ToolError(f"No existe el proyecto {project_id}")
+        if project is None or not context.principal.can_see_project(project_id):
+            raise ToolError(f"{PROJECT_NOT_FOUND_MESSAGE}: {project_id}")
         return project, {"project": {"id": project.id, "name": project.name}}
 
-    project = await ResolveDefaultProjectService(ListProjectsRepository(context.session)).execute(tenant_id)
+    project = await resolve_default_tool_project(context)
     return project, {
         "project": {"id": project.id, "name": project.name},
         "projectNote": (
             f"No se indicó projectId: se usó el primer proyecto activo, «{project.name}» ({project.id})."
         ),
     }
+
+
+async def resolve_default_tool_project(context: ToolContext) -> Project:
+    """Primer proyecto activo entre los que el usuario puede abrir."""
+    return await ResolveDefaultProjectService(ListProjectsRepository(context.session)).execute(
+        context.principal.tenant_id, context.principal.visible_project_ids()
+    )
 
 
 # ---------- manejadores ----------
@@ -522,7 +546,10 @@ async def create_project(context: ToolContext, args: BaseModel) -> dict:
 
 
 async def list_projects(context: ToolContext, _: BaseModel) -> dict:
-    projects = await ListProjectsRepository(context.session).execute(context.principal.tenant_id)
+    projects = filter_visible_projects(
+        await ListProjectsRepository(context.session).execute(context.principal.tenant_id),
+        context.principal.visible_project_ids(),
+    )
     default_project = pick_default_project(projects)
     return {
         "projects": [
@@ -1086,8 +1113,11 @@ async def get_my_access(context: ToolContext, _: BaseModel) -> dict:
     return {
         "name": principal.name,
         "email": principal.email,
+        "company": principal.company,
         "organization": {"slug": principal.tenant_slug, "name": principal.tenant_name},
-        "permissions": principal.permissions,
+        # Los de la organización valen en todos los proyectos; los de projectPermissions se suman en cada uno.
+        "permissions": principal.base_permissions(),
+        "projectPermissions": principal.project_permissions,
     }
 
 
@@ -1114,8 +1144,8 @@ READ_ONLY = {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": Fa
 WRITE = {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False}
 
 TOOLS: list[ToolDefinition] = [
-    ToolDefinition("get_my_access", "Mis permisos", "Devuelve quién eres, tu organización y tus permisos por módulo.", NoInput, get_my_access, annotations=READ_ONLY),
-    ToolDefinition("create_project", "Crear proyecto", "Crea un proyecto (obra) en borrador con su nombre y, opcionalmente, dirección y fechas planificadas de inicio y término. Hazlo solo si la persona lo pidió. Las partidas, la geocerca y la activación se completan después en el portal.", CreateProjectToolInput, create_project, ((Module.PLAN, PermissionAction.WRITE),), is_write=True, module="plan", annotations=WRITE),
+    ToolDefinition("get_my_access", "Mis permisos", "Devuelve quién eres, tu empresa, tu organización y tus permisos por módulo: los de la organización valen en todos los proyectos y los de projectPermissions se suman en cada proyecto.", NoInput, get_my_access, annotations=READ_ONLY),
+    ToolDefinition("create_project", "Crear proyecto", "Crea un proyecto (obra) en borrador con su nombre y, opcionalmente, dirección y fechas planificadas de inicio y término. Hazlo solo si la persona lo pidió. Las partidas, la geocerca y la activación se completan después en el portal.", CreateProjectToolInput, create_project, ((Module.PLAN, PermissionAction.WRITE),), is_write=True, module="plan", annotations=WRITE, organization_only=True),
     ToolDefinition("list_projects", "Listar proyectos", "Proyectos de la organización con id, nombre, estado (borrador, activo, archivado), fecha de corte, fecha de trabajo (today) y cuál se usa si no indicas projectId (isDefault).", NoInput, list_projects, PROJECT_VIEW_PERMISSIONS, module="plan", annotations=READ_ONLY),
     ToolDefinition("get_project_overview", "Proyecto y partidas", "Proyecto con recintos y partidas: peso en centésimas de punto (weightBp, 10.000 = 100%), fecha del plan, criterios, estado calculado y etiquetas secundarias (statusNotes: en_revision, observada). Acepta projectId.", ProjectInput, get_project_overview, PROJECT_VIEW_PERMISSIONS, module="plan", annotations=READ_ONLY),
     ToolDefinition("get_dashboard", "Panel de avance", "Avance real, avance del plan, desviación en puntos y días, partidas atrasadas, estado de cada partida y sus etiquetas secundarias (statusNotes: en_revision, observada). Una partida atrasada puede estar además en revisión u observada. Acepta projectId.", ProjectInput, get_dashboard, DASHBOARD_VIEW_PERMISSIONS, module="dashboard", annotations=READ_ONLY),
@@ -1151,7 +1181,7 @@ TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
 
 
 def available_tools(principal: TenantPrincipalSchema, allow_write: bool) -> list[ToolDefinition]:
-    return [tool for tool in TOOLS if tool.is_allowed_for(principal) and (allow_write or not tool.is_write)]
+    return [tool for tool in TOOLS if tool.is_offered_to(principal) and (allow_write or not tool.is_write)]
 
 
 def parse_tool_input(tool: ToolDefinition, raw: dict) -> BaseModel:

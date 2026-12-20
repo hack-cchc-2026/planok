@@ -1,22 +1,23 @@
 import type {
-  ListTenantLlmModelsInput,
-  TenantLlmModels,
-  TenantLlmSettings,
-  TenantLlmTestResult,
-  UpdateTenantLlmInput,
   ActivityEntry,
-  McpInfo,
-  PlatformIntegrations,
   CreatePlatformAdminInput,
   CreateTenantInput,
   CreateTenantUserInput,
+  ListTenantLlmModelsInput,
+  McpInfo,
   ModuleCatalogItem,
   Permissions,
   PlatformAdmin,
   PlatformAdminProfile,
+  PlatformIntegrations,
   Tenant,
+  TenantLlmModels,
+  TenantLlmSettings,
+  TenantLlmTestResult,
+  TenantProject,
   TenantUser,
   UpdateTenantInput,
+  UpdateTenantLlmInput,
   UpdateTenantUserInput,
 } from "@/types/platform";
 import { requestJson, type RequestOptions } from "./request-json";
@@ -98,6 +99,10 @@ export class PlatformApi {
       `/tenants/${encodeURIComponent(tenantId)}/users/${encodeURIComponent(userId)}/permissions`,
       { method: "PUT", body: { permissions } },
     );
+  }
+
+  listTenantProjects(tenantId: string): Promise<TenantProject[]> {
+    return this.request(`/tenants/${encodeURIComponent(tenantId)}/projects`);
   }
 
   getIntegrations(): Promise<PlatformIntegrations> {

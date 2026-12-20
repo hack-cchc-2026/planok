@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.core.guards.require_permission_guard import require_permission
 from src.modules.dashboard.services.get_dashboard_service import GetDashboardService
 from src.modules.evidence.repositories.list_evidences_repository import (
@@ -52,7 +53,7 @@ def build_get_report_service(session: AsyncSession) -> GetReportService:
 )
 async def get_report(
     project_id: str,
-    actor: TenantPrincipalSchema = Depends(require_permission(Module.REPORT, PermissionAction.READ)),
+    actor: TenantPrincipalSchema = Depends(require_project_permission(Module.REPORT, PermissionAction.READ)),
     session: AsyncSession = Depends(get_session),
 ) -> ReportSchema:
     return await build_get_report_service(session).execute(actor.tenant_id, project_id, actor.name)

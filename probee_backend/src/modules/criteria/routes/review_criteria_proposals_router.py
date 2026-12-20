@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
-from src.core.guards.require_permission_guard import require_permission
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.modules.criteria.routes.criteria_dependencies import review_service, update_service
 from src.shared.enums.module_enum import Module
 from src.shared.enums.permission_action_enum import PermissionAction
@@ -18,7 +18,7 @@ from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 
 router = APIRouter(tags=["criteria"])
 
-CAN_WRITE = require_permission(Module.PLAN, PermissionAction.WRITE)
+CAN_WRITE = require_project_permission(Module.PLAN, PermissionAction.WRITE)
 BASE = "/projects/{project_id}/criteria-proposals"
 
 

@@ -4,7 +4,7 @@ import {
   EVIDENCE_STATUS_TONES,
   RESULT_LABELS,
 } from "@/shared/lib/constants";
-import { formatDateTime, formatDecimal } from "@/shared/lib/format";
+import { formatDateTime, formatDecimal, formatPerson } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui";
 import {
   EvidenceFlagList,
@@ -25,7 +25,7 @@ export function EvidenceCard({ evidence, geofence, workItemName }: EvidenceCardP
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm">
           <UserRound className="h-4 w-4 text-content-muted" aria-hidden />
-          <span className="font-semibold text-content-strong">{evidence.auditor}</span>
+          <span className="font-semibold text-content-strong">{formatPerson(evidence.auditor, evidence.auditorCompany)}</span>
           <span className="text-content-muted">{`· ${formatDateTime(evidence.registeredAt)}`}</span>
         </div>
         <div className="flex items-center gap-2">

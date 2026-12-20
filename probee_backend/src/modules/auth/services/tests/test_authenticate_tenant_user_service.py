@@ -27,8 +27,13 @@ def build_user(is_active: bool = True, tenant_is_active: bool = True) -> SimpleN
         tenant=tenant,
         name="Dani",
         email="dani@demo.probee.cl",
+        company="Constructora Andes",
         is_active=is_active,
         granted_permissions=lambda: [("plan", "read"), ("review", "approve")],
+        granted_project_permissions=lambda: {
+            "p2": [("dashboard", "read"), ("users", "read"), ("review", "read")],
+            "p3": [("report", "read")],
+        },
     )
 
 
@@ -59,6 +64,9 @@ class TestAuthenticateTenantUserService:
         repository.execute.assert_awaited_once_with("t1", "u1")
         assert principal.tenant_slug == "demo"
         assert principal.permissions == {"plan": ["read"]}
+        assert principal.company == "Constructora Andes"
+        # En cada proyecto solo cuentan los módulos de proyecto habilitados en la organización.
+        assert principal.project_permissions == {"p2": {"dashboard": ["read"]}}
 
     @pytest.mark.unit
     async def test_missing_token_is_unauthorized(self):

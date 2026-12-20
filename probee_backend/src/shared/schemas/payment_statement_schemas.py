@@ -77,10 +77,14 @@ class PaymentStatementSummarySchema(ApiSchema):
     totals_clp: PaymentStatementClpTotalsSchema | None = None
     prepared_at: datetime
     prepared_by: str
+    # Empresa de cada persona, como era en ese momento.
+    prepared_by_company: str | None = None
     submitted_at: datetime | None = None
     submitted_by: str | None = None
+    submitted_by_company: str | None = None
     reviewed_at: datetime | None = None
     reviewed_by: str | None = None
+    reviewed_by_company: str | None = None
     review_comment: str | None = None
 
 

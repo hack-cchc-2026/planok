@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
-from src.core.guards.require_permission_guard import require_permission
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.modules.payment.repositories.find_payment_statement_repository import (
     FindPaymentStatementRepository,
 )
@@ -34,7 +34,7 @@ router = APIRouter(tags=["payments"])
 )
 async def list_payment_statements(
     project_id: str,
-    principal: TenantPrincipalSchema = Depends(require_permission(Module.BUDGET, PermissionAction.READ)),
+    principal: TenantPrincipalSchema = Depends(require_project_permission(Module.BUDGET, PermissionAction.READ)),
     session: AsyncSession = Depends(get_session),
 ) -> list[PaymentStatementSummarySchema]:
     return await ListPaymentStatementsService(
@@ -51,7 +51,7 @@ async def list_payment_statements(
 async def get_payment_statement(
     project_id: str,
     number: int,
-    principal: TenantPrincipalSchema = Depends(require_permission(Module.BUDGET, PermissionAction.READ)),
+    principal: TenantPrincipalSchema = Depends(require_project_permission(Module.BUDGET, PermissionAction.READ)),
     session: AsyncSession = Depends(get_session),
 ) -> PaymentStatementSchema:
     return await GetPaymentStatementService(

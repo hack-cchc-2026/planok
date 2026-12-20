@@ -57,6 +57,8 @@ class ReviewEvidenceService:
             resolve_project_today(build_project_schema(project_model), now),
             now,
         )
+        if evidence_review.reviewed_by is not None:
+            evidence_review.reviewed_by_company = actor.company
         if evidence_review.status == EvidenceStatus.VERIFIED:
             evidence_review.progress_pct = resolve_evidence_progress(project_model.payment_mode, review.progress_pct)
         updated_evidence = await self.update_evidence_review_repository.execute(

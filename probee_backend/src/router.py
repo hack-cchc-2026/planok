@@ -104,6 +104,10 @@ from src.modules.tenant_user.routes.platform_update_tenant_user_router import (
 from src.modules.tenant_user.routes.replace_user_permissions_router import (
     router as replace_user_permissions_router,
 )
+from src.modules.tenant_user.routes.project_members_router import router as project_members_router
+from src.modules.project.routes.platform_list_tenant_projects_router import (
+    router as platform_list_tenant_projects_router,
+)
 from src.modules.tenant_user.routes.update_user_router import router as update_user_router
 
 api_router = APIRouter()
@@ -146,6 +150,7 @@ api_router.include_router(list_users_router)
 api_router.include_router(create_user_router)
 api_router.include_router(update_user_router)
 api_router.include_router(replace_user_permissions_router)
+api_router.include_router(project_members_router)
 api_router.include_router(reset_seed_router)
 api_router.include_router(list_activity_router)
 api_router.include_router(upload_document_router)
@@ -169,6 +174,7 @@ api_router.include_router(platform_list_tenant_users_router)
 api_router.include_router(platform_create_tenant_user_router)
 api_router.include_router(platform_update_tenant_user_router)
 api_router.include_router(platform_replace_tenant_user_permissions_router)
+api_router.include_router(platform_list_tenant_projects_router)
 api_router.include_router(list_platform_admins_router)
 api_router.include_router(create_platform_admin_router)
 api_router.include_router(update_platform_admin_router)

@@ -114,6 +114,7 @@ export function UserMenu({ variant = "footer", collapsed = false }: UserMenuProp
           <div className="border-b border-line/10 px-3.5 py-3">
             <p className="truncate text-sm font-semibold text-content-strong">{user.name}</p>
             <p className="truncate text-xs text-content-muted">{user.email}</p>
+            {user.company && <p className="truncate text-xs text-content-muted">{`Empresa: ${user.company}`}</p>}
             <p className="mt-1 truncate text-xs text-content-muted">
               {`Organización: ${tenantName} (${user.tenant.slug})`}
             </p>

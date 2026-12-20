@@ -1,5 +1,6 @@
 import json
 import logging
+from dataclasses import replace
 
 from src.modules.activity.services.record_activity_service import record_activity
 from src.modules.agent_tools.services.tool_registry import (
@@ -8,7 +9,9 @@ from src.modules.agent_tools.services.tool_registry import (
     ToolContext,
     ToolError,
     parse_tool_input,
+    resolve_default_tool_project,
 )
+from src.shared.constants.project_constants import PROJECT_NOT_FOUND_MESSAGE
 from src.shared.enums.activity_channel_enum import ActivityChannel
 from src.shared.enums.activity_status_enum import ActivityStatus
 from src.shared.schemas.activity_schemas import ActivityEntrySchema
@@ -38,10 +41,20 @@ async def execute_tool(
     try:
         if tool is None:
             raise ToolError(f"La herramienta {name} no existe")
-        if not tool.is_allowed_for(context.principal) or (tool.is_write and not allow_write):
+        if not tool.is_offered_to(context.principal) or (tool.is_write and not allow_write):
             status = ActivityStatus.DENIED
             raise ToolError("No tienes permiso para esta acción")
         args = parse_tool_input(tool, raw_input)
+        if tool.takes_project:
+            # Valen los permisos de la organización más los del proyecto de la herramienta.
+            project_id = args.project_id or (await resolve_default_tool_project(context)).id
+            # Sin ningún permiso en el proyecto, el proyecto no existe para la persona (como el 404 de la web).
+            if not context.principal.can_see_project(project_id):
+                raise ToolError(f"{PROJECT_NOT_FOUND_MESSAGE}: {project_id}")
+            context = replace(context, principal=context.principal.for_project(project_id))
+            if not tool.is_allowed_for(context.principal):
+                status = ActivityStatus.DENIED
+                raise ToolError("No tienes permiso para esta acción en este proyecto")
         result = ToolResult(await tool.handler(context, args))
     except ToolError as error:
         status = status if status == ActivityStatus.DENIED else ActivityStatus.ERROR

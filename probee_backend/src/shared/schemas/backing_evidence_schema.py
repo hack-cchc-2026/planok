@@ -10,4 +10,5 @@ class BackingEvidenceSchema(ApiSchema):
     zone_id: str | None = None
     photo_url: str
     reviewed_by: str | None = None
+    reviewed_by_company: str | None = None
     verified_at: datetime

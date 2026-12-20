@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { resolveHomePath } from "@/core/layout/build-navigation-items";
 import { ApiError, UNEXPECTED_ERROR_MESSAGE } from "@/shared/lib/api";
+import { permissionsInAnyProject } from "@/shared/lib/permissions";
 import { useSession } from "@/shared/lib/session";
 import { BrandMark, Button, PageSkeleton } from "@/shared/ui";
 import {
@@ -27,7 +28,8 @@ export function LoginView() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const homePath = user ? resolveHomePath(user.permissions) : null;
+  // Quien solo tiene permisos en algunos proyectos también entra; el menú se ajusta al proyecto elegido.
+  const homePath = user ? resolveHomePath(permissionsInAnyProject(user)) : null;
 
   useEffect(() => {
     if (homePath)
