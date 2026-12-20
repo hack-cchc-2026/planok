@@ -196,7 +196,7 @@ flowchart TB
 | Backoffice | Next.js 15, React 19, TypeScript, Tailwind CSS, Vitest |
 | Datos | PostgreSQL con pgvector. Archivos en disco (`STORAGE_BACKEND=local`) o en S3 (`STORAGE_BACKEND=s3`; LocalStack en local) |
 | Modelos | Asistente por organización: Amazon Bedrock, Anthropic, OpenAI o compatible, o Gemini |
-| Infraestructura | Docker Compose por repositorio, EC2 con Caddy y HTTPS automático |
+| Infraestructura | Docker Compose por repositorio, una instancia de Amazon Lightsail con Caddy (HTTPS automático con Let's Encrypt) y dominio de sslip.io |
 
 ### Estructura del repositorio
 
@@ -347,7 +347,7 @@ Al 20 de diciembre de 2026 pasan **673 pruebas del backend**, **319 del frontend
 | Bloque 6 | Presupuesto y Gantt en PDF leídos por el modelo | Listo |
 | Bloque 7 | Permisos por proyecto, empresas, 404 en obras ajenas y pantalla Personas | Listo |
 | PR del equipo | Enlace de captura por MCP (#16, #18, #19), `create_project` por MCP y asistente (#22), revisión con otro resultado (#25), geocerca desde la dirección (#26), plano, especialidades y criterios con IA al cargar el proyecto (#27) | Listo |
-| Despliegue | EC2 con Caddy y HTTPS automático | Listo |
+| Despliegue | Amazon Lightsail con Caddy y HTTPS automático, dominio de sslip.io | Listo |
 | Bloque 8 | Programa propuesto cuando no hay Gantt: el modelo propone actividades y rendimientos y el código calcula las fechas | Pendiente |
 | Integraciones | Cuentas de servicio o API keys por organización, y webhooks para avisar a otros sistemas | Pendiente |
 
@@ -419,15 +419,16 @@ Para registrar una evidencia, `POST /api/v1/projects/{id}/evidences` recibe un f
 
 ## Despliegue
 
-El backend, el frontend y el backoffice se instalan en una instancia EC2 y cada uno se levanta con su propio `docker-compose.yml`.
+El backend, el frontend y el backoffice se instalan en una instancia de Amazon Lightsail y cada uno se levanta con su propio `docker-compose.yml`.
 
-- **Perfiles de Compose** con `COMPOSE_PROFILES`: `local` levanta LocalStack (S3 de desarrollo) y `prod` levanta Caddy con HTTPS automático.
+- **Perfiles de Compose** con `COMPOSE_PROFILES`: `local` levanta LocalStack (S3 de desarrollo) y `prod` levanta Caddy.
+- **HTTPS:** lo hace Caddy dentro de la misma instancia. Pide y renueva solo el certificado de Let's Encrypt para `PUBLIC_DOMAIN`. No hay balanceador ni certificado de AWS; el firewall de Lightsail solo debe abrir los puertos 80 y 443.
 - En producción solo Caddy publica puertos (80 y 443) y apunta únicamente al frontend. Backend y base de datos no se exponen; la API llega por el frontend en `/api/...`, y `/mcp`, `/oauth` y `/.well-known` se reenvían al backend.
 - Los archivos (fotos, videos, audios, documentos y planos) se guardan en disco, en el volumen `probee_storage_data` (`STORAGE_BACKEND=local`), o en un bucket S3 con `STORAGE_BACKEND=s3` y el rol de IAM de la instancia, sin llaves en el `.env`.
-- La demo usa el dominio `18-207-124-240.sslip.io`, que apunta a la IP de la instancia.
+- **Dominio:** la demo usa `18-207-124-240.sslip.io`. sslip.io es un servicio de DNS que responde con la IP escrita en el nombre, así que no hay que registrar un dominio ni configurar DNS: basta con la IP pública de la instancia de Lightsail.
 
 ### Cómo desplegar a la demo
-Servidor: EC2 Ubuntu en `18.207.124.240`, usuario `ubuntu`, llave `~/.ssh/dde-probee-stg.pem` (la llave no está en el repo; hay que pedirla al equipo). Se despliega siempre desde `main`, ya mergeado y subido.
+Servidor: Lightsail con Ubuntu en `18.207.124.240`, usuario `ubuntu`, llave `~/.ssh/dde-probee-stg.pem` (la llave no está en el repo; hay que pedirla al equipo). Se despliega siempre desde `main`, ya mergeado y subido.
 
 ```bash
 git checkout main && git pull
