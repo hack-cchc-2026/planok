@@ -43,6 +43,8 @@ class BudgetReadSchema(ApiSchema):
     direct_cost: float
     parameters: BudgetParametersSchema
     warnings: list[str]
+    # Transcrito por el modelo desde un PDF (y no leído de una planilla).
+    read_by_model: bool = False
 
 
 class GanttActivityReadSchema(ApiSchema):
@@ -71,3 +73,4 @@ class GanttReadSchema(ApiSchema):
     activities: list[GanttActivityReadSchema]
     cutoff_date: date | None = None
     warnings: list[str]
+    read_by_model: bool = False

@@ -23,6 +23,10 @@ def classify_project_document(
         if "presupuesto" in name or "itemizado" in name:
             return ProjectDocumentType.BUDGET
         return ProjectDocumentType.OTHER
+    if kind == FileKind.PDF and ("presupuesto" in name or "itemizado" in name):
+        return ProjectDocumentType.BUDGET
+    if kind == FileKind.PDF and ("gantt" in name or "programa" in name or "carta" in name):
+        return ProjectDocumentType.GANTT
     if kind in DRAWING_KINDS or "plano" in name or "planta" in name:
         return ProjectDocumentType.PLAN
     if kind == FileKind.PDF and ("especialidad" in name or "eett" in name or "especificacion" in name):
