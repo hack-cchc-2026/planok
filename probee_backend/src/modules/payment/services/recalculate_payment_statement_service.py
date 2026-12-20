@@ -54,6 +54,7 @@ class RecalculatePaymentStatementService:
         )
         statement.prepared_at = now
         statement.prepared_by = principal.name
+        statement.prepared_by_company = principal.company
         saved = await self.save_payment_statement_repository.execute(
             statement,
             build_payment_statement_line_models(principal.tenant_id, project_id, statement.id, calculated.lines),

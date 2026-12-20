@@ -12,6 +12,8 @@ class EvidenceSchema(ApiSchema):
     id: str
     work_item_id: str
     auditor: str
+    # Empresa de quien registró y de quien revisó, como era en ese momento.
+    auditor_company: str | None = None
     photos: list[PhotoSchema]
     media: list[EvidenceMediaSchema] = []
 
@@ -23,6 +25,7 @@ class EvidenceSchema(ApiSchema):
     status: EvidenceStatus
     registered_at: datetime
     reviewed_by: str | None = None
+    reviewed_by_company: str | None = None
     reviewed_at: datetime | None = None
     rejection_reason: str | None = None
     # Solo en proyectos que se pagan por avance parcial.

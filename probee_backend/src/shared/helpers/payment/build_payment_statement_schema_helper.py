@@ -64,10 +64,13 @@ def _summary_fields(statement: PaymentStatement) -> dict:
         "totals_clp": build_clp_totals_schema(statement),
         "prepared_at": statement.prepared_at,
         "prepared_by": statement.prepared_by,
+        "prepared_by_company": getattr(statement, "prepared_by_company", None),
         "submitted_at": statement.submitted_at,
         "submitted_by": statement.submitted_by,
+        "submitted_by_company": getattr(statement, "submitted_by_company", None),
         "reviewed_at": statement.reviewed_at,
         "reviewed_by": statement.reviewed_by,
+        "reviewed_by_company": getattr(statement, "reviewed_by_company", None),
         "review_comment": statement.review_comment,
     }
 

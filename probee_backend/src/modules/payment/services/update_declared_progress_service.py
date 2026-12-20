@@ -59,5 +59,6 @@ class UpdateDeclaredProgressService:
         apply_payment_statement_calculation(statement, contract, totals, totals_clp, list(statement.warnings or []))
         statement.prepared_at = now
         statement.prepared_by = principal.name
+        statement.prepared_by_company = principal.company
         saved = await self.save_payment_statement_repository.execute(statement)
         return build_payment_statement_schema(saved, context.project_info)

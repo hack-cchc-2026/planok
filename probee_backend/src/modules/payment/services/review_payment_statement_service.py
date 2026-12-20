@@ -49,5 +49,6 @@ class ReviewPaymentStatementService:
         statement.review_comment = comment
         statement.reviewed_at = now
         statement.reviewed_by = principal.name
+        statement.reviewed_by_company = principal.company
         saved = await self.save_payment_statement_repository.execute(statement)
         return build_payment_statement_schema(saved, context.project_info)
