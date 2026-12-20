@@ -17,6 +17,7 @@ from src.modules.plan_sheet.repositories.save_work_item_repository import SaveWo
 from src.modules.plan_sheet.routes.plan_sheet_dependencies import editable_project, sheet_image_store
 from src.modules.plan_sheet.services.create_plan_sheet_service import CreatePlanSheetService
 from src.modules.plan_sheet.services.replace_sheet_zones_service import ReplaceSheetZonesService
+from src.modules.plan_sheet.services.add_sheet_layer_service import AddSheetLayerService
 from src.modules.project.repositories.list_work_items_repository import ListWorkItemsRepository
 from src.modules.project.repositories.list_zones_repository import ListZonesRepository
 from src.modules.project_import.repositories.list_project_documents_repository import ListProjectDocumentsRepository
@@ -67,6 +68,14 @@ async def arrange_plan_after_import(
             ListSheetLayersRepository(session),
         ),
         SaveWorkItemRepository(session),
+        AddSheetLayerService(
+            editable_project(session),
+            FindPlanSheetRepository(session),
+            ListSheetLayersRepository(session),
+            sheet_image_store(session),
+            SavePlanEntityRepository(session),
+        ),
+        ListSheetLayersRepository(session),
         storage,
         lambda: get_llm_client_for_tenant(tenant) if has_assistant else None,
     ).execute(principal, project_id, datetime.now(timezone.utc))

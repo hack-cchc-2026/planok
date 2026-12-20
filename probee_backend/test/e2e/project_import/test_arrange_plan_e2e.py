@@ -143,3 +143,27 @@ class TestArrangePlanAfterImport:
         assert items["A2"]["criteria"] == ["Fijas al cielo", "Sin luminarias quebradas"]
         assert items["A2"]["criteriaSources"] == {"Fijas al cielo": "Sugerido por IA", "Sin luminarias quebradas": "Sugerido por IA"}
         assert "Trazado y niveles" in llm.requests[0]
+
+
+class TestSpecialtyLayers:
+    @pytest.mark.e2e
+    async def test_adds_the_uploaded_specialty_drawings_as_layers_once(self, two_projects, monkeypatch):
+        monkeypatch.setattr(arrange_plan_router, "is_tenant_llm_ready", lambda tenant: False)
+        project_id = await draft_with_work_items(two_projects)
+        await call(
+            two_projects,
+            "POST",
+            f"/projects/{project_id}/imports",
+            WRITER,
+            files=[("files", ("ELE-01 Instalación eléctrica.dxf", build_event_center_dxf(), "application/octet-stream"))],
+            data={"docTypes": ["especialidad"]},
+        )
+
+        first = await call(two_projects, "POST", f"/projects/{project_id}/imports/arrange-plan", WRITER)
+        second = await call(two_projects, "POST", f"/projects/{project_id}/imports/arrange-plan", WRITER)
+        sheets = (await call(two_projects, "GET", f"/projects/{project_id}/sheets", WRITER)).json()
+
+        assert (first.json()["layers"], second.json()["layers"]) == (1, 0)
+        assert [(layer["name"], layer["discipline"]) for layer in sheets[0]["layers"]] == [
+            ("ELE-01 Instalación eléctrica", "electrica")
+        ]

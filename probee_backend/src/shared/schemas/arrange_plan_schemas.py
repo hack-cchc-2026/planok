@@ -6,6 +6,8 @@ class ArrangePlanResultSchema(ApiSchema):
 
     sheet_id: str | None = None
     zones: int = 0
+    # Capas de especialidad que se agregaron a la lámina desde los documentos cargados.
+    layers: int = 0
     work_items: int = 0
     # Partidas que quedaron con recinto (por reglas o por el modelo) y cuántas fueron por el modelo.
     assigned: int = 0

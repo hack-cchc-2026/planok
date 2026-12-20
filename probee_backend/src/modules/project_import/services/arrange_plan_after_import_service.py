@@ -8,6 +8,8 @@ from src.core.exceptions.bad_request_exception import BadRequestException
 from src.core.exceptions.conflict_exception import ConflictException
 from src.core.exceptions.not_found_exception import NotFoundException
 from src.modules.criteria.services.add_quality_criteria_with_model_service import AddQualityCriteriaWithModelService
+from src.modules.plan_sheet.repositories.list_sheet_layers_repository import ListSheetLayersRepository
+from src.modules.plan_sheet.services.add_sheet_layer_service import AddSheetLayerService
 from src.modules.plan_sheet.repositories.list_plan_sheets_repository import ListPlanSheetsRepository
 from src.modules.plan_sheet.repositories.save_work_item_repository import SaveWorkItemRepository
 from src.modules.plan_sheet.services.create_plan_sheet_service import CreatePlanSheetService
@@ -19,6 +21,7 @@ from src.modules.project.repositories.list_zones_repository import ListZonesRepo
 from src.modules.project_import.repositories.list_project_documents_repository import ListProjectDocumentsRepository
 from src.shared.constants.arrange_plan_constants import (
     MAX_ARRANGE_MODEL_TOKENS,
+    LAYER_FAILED_MESSAGE,
     MODEL_BATCH_SIZE,
     MODEL_FAILED_MESSAGE,
     NO_ASSISTANT_MESSAGE,
@@ -30,6 +33,7 @@ from src.shared.enums.project_document_type_enum import ProjectDocumentType
 from src.shared.enums.work_item_kind_enum import WorkItemKind
 from src.shared.enums.zone_match_confidence_enum import ZoneMatchConfidence
 from src.shared.helpers.imports.pick_latest_documents_helper import pick_latest_documents
+from src.shared.helpers.plans.infer_layer_discipline_helper import infer_layer_discipline
 from src.shared.helpers.plans.suggest_zone_assignments_helper import (
     SuggestionWorkItem,
     SuggestionZone,
@@ -69,6 +73,8 @@ class ArrangePlanAfterImportService:
         create_plan_sheet_service: CreatePlanSheetService,
         replace_sheet_zones_service: ReplaceSheetZonesService,
         save_work_item_repository: SaveWorkItemRepository,
+        add_sheet_layer_service: AddSheetLayerService,
+        list_sheet_layers_repository: ListSheetLayersRepository,
         storage: StorageClient,
         get_llm: Callable[[], LlmClient | None],
     ):
@@ -80,6 +86,8 @@ class ArrangePlanAfterImportService:
         self.create_plan_sheet_service = create_plan_sheet_service
         self.replace_sheet_zones_service = replace_sheet_zones_service
         self.save_work_item_repository = save_work_item_repository
+        self.add_sheet_layer_service = add_sheet_layer_service
+        self.list_sheet_layers_repository = list_sheet_layers_repository
         self.storage = storage
         self.get_llm = get_llm
 
@@ -96,6 +104,8 @@ class ArrangePlanAfterImportService:
             warnings.append(NO_ASSISTANT_MESSAGE)
 
         result.sheet_id = await self._ensure_sheet(principal, project_id, warnings, now)
+        if result.sheet_id:
+            result.layers = await self._add_specialty_layers(principal, project_id, result.sheet_id, warnings, now)
         zones = [zone for zone in await self.list_zones_repository.execute(tenant_id, project_id) if zone.sheet_id]
         result.zones = len(zones)
         if result.sheet_id and not zones:
@@ -154,6 +164,34 @@ class ArrangePlanAfterImportService:
             warnings.append(UNREADABLE_PLAN_MESSAGE.format(error=str(error)))
             return None
         return sheet.id
+
+    async def _add_specialty_layers(
+        self, principal: TenantPrincipalSchema, project_id: str, sheet_id: str, warnings: list[str], now: datetime
+    ) -> int:
+        """Agrega como capas los documentos de especialidad cargados que aún no son capa de la lámina."""
+        tenant_id = principal.tenant_id
+        existing = {layer.name for layer in await self.list_sheet_layers_repository.execute(tenant_id, project_id) if layer.sheet_id == sheet_id}
+        rows = await self.list_project_documents_repository.execute(tenant_id, project_id)
+        added = 0
+        seen: set[str] = set()
+        # Del más nuevo al más antiguo: de cada nombre de archivo se usa la última versión.
+        for document, stored_file in rows:
+            if document.doc_type != ProjectDocumentType.SPECIALTY.value:
+                continue
+            name = PurePath(stored_file.filename).stem[:100] or "Especialidad"
+            if name in existing or name in seen:
+                continue
+            seen.add(name)
+            try:
+                data = await self.storage.load(stored_file.storage_key)
+                await self.add_sheet_layer_service.execute(
+                    principal, project_id, sheet_id, data, stored_file.filename, name,
+                    infer_layer_discipline(stored_file.filename), None, now,
+                )
+                added += 1
+            except (BadRequestException, ConflictException, NotFoundException, ValueError) as error:
+                warnings.append(LAYER_FAILED_MESSAGE.format(name=name, error=str(error)))
+        return added
 
     async def _assign_zones(self, work_items, zones, llm, result, changed, warnings) -> None:
         # Los hitos y actividades de control no se ubican en un recinto: no tienen peso ni evidencia propia.
