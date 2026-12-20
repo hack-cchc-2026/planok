@@ -1,4 +1,5 @@
 import { Loader2 } from "lucide-react";
+import { RESULT_LABELS } from "@/shared/lib/constants";
 import { Button } from "@/shared/ui";
 import type { ReviewDecision } from "../hooks";
 
@@ -25,10 +26,16 @@ export function ReviewActions({ decision }: ReviewActionsProps) {
         </Button>
       )}
 
+      {evidence.status !== "verificada" && evidence.result !== "cumple" && (
+        <Button variant="secondary" disabled={isSaving} onClick={() => requestConfirm("cumple")}>
+          Confirmar como «Cumple»
+        </Button>
+      )}
+
       {evidence.status !== "verificada" && (
-        <Button disabled={isSaving} onClick={requestConfirm}>
+        <Button disabled={isSaving} onClick={() => requestConfirm()}>
           {isSaving && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
-          Confirmar
+          {evidence.result === "cumple" ? "Confirmar" : `Confirmar como «${RESULT_LABELS[evidence.result]}»`}
         </Button>
       )}
     </div>
