@@ -18,6 +18,8 @@ class EvidenceSchema(ApiSchema):
     media: list[EvidenceMediaSchema] = []
 
     result: Result
+    # Lo que declaró el auditor, si quien revisó confirmó con otro resultado.
+    declared_result: Result | None = None
     criteria_met: list[str]
     comment: str
     flags: list[Flag]

@@ -337,6 +337,7 @@ class ReviewEvidenceToolInput(ProjectInput):
     decision: str = Field(pattern="^(confirmar|rechazar)$", description="confirmar o rechazar")
     rejection_reason: str | None = Field(default=None, alias="rejectionReason", max_length=500, description="Obligatorio al rechazar")
     progress_pct: float | None = Field(default=None, alias="progressPct", ge=0, le=100, description="Opcional al confirmar, solo si el proyecto paga por avance parcial: % de la partida que se ve ejecutado")
+    result: str | None = Field(default=None, pattern="^(cumple|observado|no_ejecutado)$", description="Opcional y solo al confirmar: resultado final de la partida si no coincide con el que declaró el auditor (por ejemplo cumple, para cerrar una observación sin una auditoría nueva). Queda registrado lo que declaró el auditor")
 
 
 class PaymentStatementInput(ProjectInput):
@@ -873,13 +874,19 @@ async def review_evidence(context: ToolContext, args: BaseModel) -> dict:
         FindEvidenceByIdRepository(context.session),
         FindProjectRepository(context.session),
         UpdateEvidenceReviewRepository(context.session),
+        FindWorkItemByIdRepository(context.session),
     ).execute(
         project.id,
         args.evidence_id,
         context.principal,
-        ReviewEvidenceSchema(status=decision, rejection_reason=args.rejection_reason, progress_pct=args.progress_pct),
+        ReviewEvidenceSchema(
+            status=decision,
+            rejection_reason=args.rejection_reason,
+            progress_pct=args.progress_pct,
+            result=Result(args.result) if args.result else None,
+        ),
     )
-    return {**project_info, "id": evidence.id, "status": evidence.status.value, "reviewedBy": evidence.reviewed_by}
+    return {**project_info, "id": evidence.id, "status": evidence.status.value, "result": evidence.result.value, "reviewedBy": evidence.reviewed_by}
 
 
 async def update_evidence(context: ToolContext, args: BaseModel) -> dict:
@@ -1158,7 +1165,7 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("update_evidence", "Corregir evidencia", "Corrige el resultado, los criterios cumplidos o el comentario de una evidencia que sigue pendiente. No cambia fotos ni banderas. Solo quien la registró o quien puede revisar. Acepta projectId.", UpdateEvidenceToolInput, update_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("upload_media", "Subir foto, video o audio", "Guarda una foto, un video (MP4, MOV, WEBM) o un audio (M4A, MP3, WAV, OGG) adjunto en el chat (parámetro file) y devuelve su fileId y los metadatos que traiga (ubicación GPS y fecha de captura) para georreferenciar la evidencia. Máximo 10 MB por foto, 40 MB por video y 15 MB por audio.", UploadMediaToolInput, upload_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE, meta={"openai/fileParams": ["file"]}),
     ToolDefinition("attach_evidence_media", "Adjuntar video o audio", "Agrega hasta 5 videos o audios a una evidencia pendiente. Solo quien la registró o quien puede revisar. Acepta projectId.", AttachEvidenceMediaToolInput, attach_evidence_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
-    ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Hazlo solo si la persona lo pidió explícitamente. Para revisar, abre la evidencia con get_evidence y revisa fotos, banderas, videos y audios.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
+    ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Al confirmar se puede indicar result (por ejemplo cumple) si el resultado final no coincide con el que declaró el auditor. Hazlo solo si la persona lo pidió explícitamente. Para revisar, abre la evidencia con get_evidence y revisa fotos, banderas, videos y audios.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
     ToolDefinition("list_criteria_proposals", "Listar criterios propuestos", "Criterios de revisión propuestos desde las especialidades (eléctrica, sanitaria, estructura), los planos de referencia y la memoria, para partidas existentes: texto, partida, piso, disciplina, origen (por ejemplo ELE-01 · EL-TABL), método (reglas o modelo) y estado (propuesto, aceptado o descartado). Filtra por piso, disciplina y estado. Proponer, aceptar, editar o descartar se hace en la web. Acepta projectId.", CriteriaProposalsInput, list_criteria_proposals, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
     ToolDefinition("list_payment_statements", "Listar estados de pago", "Estados de pago del proyecto con número, fecha de corte, estado (borrador, enviado, aprobado, observado) y totales en UF y en pesos. Se paga lo verificado con evidencias aprobadas. Acepta projectId.", ProjectInput, list_payment_statements, ((Module.BUDGET, PermissionAction.READ),), module="budget", annotations=READ_ONLY),
     ToolDefinition("get_payment_statement", "Ver estado de pago", "Detalle de un estado de pago por número: por partida, monto contratado, avance declarado y verificado, monto por verificar, acumulado, anterior y del período, con las evidencias aprobadas que lo respaldan; y el resumen con gastos generales, utilidades, neto, retención, IVA y total a pagar. Acepta projectId.", PaymentStatementInput, get_payment_statement, ((Module.BUDGET, PermissionAction.READ),), module="budget", annotations=READ_ONLY),

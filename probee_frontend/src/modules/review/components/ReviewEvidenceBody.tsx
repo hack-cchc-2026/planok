@@ -16,7 +16,7 @@ interface ReviewEvidenceBodyProps {
 }
 
 export function ReviewEvidenceBody({ evidence, workItem, geofence }: ReviewEvidenceBodyProps) {
-  const hasReviewData = evidence.reviewedBy !== null || evidence.rejectionReason !== null;
+  const hasReviewData = evidence.reviewedBy !== null || evidence.rejectionReason !== null || Boolean(evidence.declaredResult);
 
   return (
     <div className="flex flex-col gap-6">

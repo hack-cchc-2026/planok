@@ -191,6 +191,8 @@ export interface Evidence {
   /** Videos y audios que adjuntó un agente MCP o el asistente. Puede faltar en datos antiguos. */
   media?: EvidenceMedia[];
   result: Result;
+  /** Lo que declaró el auditor, si quien revisó confirmó con otro resultado. */
+  declaredResult?: Result | null;
   criteriaMet: string[];
   comment: string;
   flags: Flag[];
@@ -310,4 +312,6 @@ export interface EvidenceReviewRequest {
   rejectionReason?: string;
   /** Al confirmar en un proyecto que paga por avance parcial: % de la partida (0 a 100). */
   progressPct?: number | null;
+  /** Al confirmar: el resultado final si no coincide con el que declaró el auditor. */
+  result?: Result;
 }

@@ -327,7 +327,7 @@ export class HttpDataSource implements DataSource {
       this.projectPath(`/evidences/${encodeURIComponent(request.evidenceId)}`),
       {
         method: "PATCH",
-        json: { status: request.status, rejectionReason: request.rejectionReason, progressPct: request.progressPct ?? undefined },
+        json: { status: request.status, rejectionReason: request.rejectionReason, progressPct: request.progressPct ?? undefined, result: request.result },
       },
     );
 
