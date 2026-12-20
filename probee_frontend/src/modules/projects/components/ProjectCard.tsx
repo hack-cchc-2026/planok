@@ -45,8 +45,8 @@ export function ProjectCard({
       role="group"
       className={cn("flex h-full flex-col gap-4 p-5", isSelected && "ring-2 ring-brand-600/40")}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
+        <div className="flex w-full min-w-0 flex-col gap-1 sm:w-auto">
           <h2 className="truncate text-lg font-semibold text-content-strong">{project.name}</h2>
           {project.address && (
             <p className="flex items-center gap-1.5 text-sm text-content-muted">
