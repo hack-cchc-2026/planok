@@ -37,6 +37,13 @@ export interface GenerateCriteriaRequest {
   useModel?: boolean;
 }
 
+/** Criterios de calidad que redactó el asistente para partidas sin criterios (se aceptan de una vez). */
+export interface QualityCriteriaResult {
+  workItemsWithNewCriteria: number;
+  usedModel: boolean;
+  warnings: string[];
+}
+
 export interface GenerateCriteriaResult {
   created: number;
   byRules: number;

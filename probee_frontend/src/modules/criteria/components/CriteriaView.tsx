@@ -25,6 +25,7 @@ import {
 } from "../lib";
 import { CriteriaProposalsTable } from "./CriteriaProposalsTable";
 import { EditCriterionModal } from "./EditCriterionModal";
+import { GenerateQualityCriteriaButton } from "./GenerateQualityCriteriaButton";
 import { ProposeCriteriaButton } from "./ProposeCriteriaButton";
 
 const SELECT = "h-10 min-w-40 rounded-lg border border-line/20 bg-surface px-2 text-sm text-content-strong";
@@ -127,8 +128,13 @@ function CriteriaContent() {
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-5 p-4 md:p-8">
       <PageHeader
         title="Criterios propuestos"
-        description="Criterios de revisión leídos de las especialidades (eléctrica, sanitaria y estructura), los planos de referencia y la memoria. Se agregan a partidas que ya existen: no crean partidas ni cambian pesos."
-        action={canEdit ? <ProposeCriteriaButton variant="primary" showReviewLink={false} /> : null}
+        description="Criterios de revisión leídos de las especialidades (eléctrica, sanitaria y estructura), los planos de referencia y la memoria. Se agregan a partidas que ya existen: no crean partidas ni cambian pesos. «Criterios de calidad con IA» no necesita planos."
+        action={canEdit ? (
+          <div className="flex flex-wrap gap-2">
+            <GenerateQualityCriteriaButton />
+            <ProposeCriteriaButton variant="primary" showReviewLink={false} />
+          </div>
+        ) : null}
       />
 
       {proposals.length === 0

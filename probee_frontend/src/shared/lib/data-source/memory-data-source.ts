@@ -1,5 +1,6 @@
 import type {
   ArrangePlanResult,
+  QualityCriteriaResult,
   CriteriaProposal,
   Dashboard,
   Evidence,
@@ -183,6 +184,10 @@ export class MemoryDataSource implements DataSource {
   }
 
   async generateCriteriaProposals(): Promise<GenerateCriteriaResult> {
+    throw new Error(MEMORY_CRITERIA_MESSAGE);
+  }
+
+  async generateQualityCriteria(): Promise<QualityCriteriaResult> {
     throw new Error(MEMORY_CRITERIA_MESSAGE);
   }
 

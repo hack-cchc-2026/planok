@@ -10,6 +10,7 @@ import type {
   EvidenceReviewRequest,
   GenerateCriteriaRequest,
   GenerateCriteriaResult,
+  QualityCriteriaResult,
   ImportProposal,
   LayerDraft,
   OrganizationUser,
@@ -78,6 +79,8 @@ export interface DataSource {
   listCriteriaProposals: (filters?: CriteriaFilters) => Promise<CriteriaProposal[]>;
   /** Propone criterios desde una lámina, o desde todo el proyecto sin sheetId. */
   generateCriteriaProposals: (request: GenerateCriteriaRequest) => Promise<GenerateCriteriaResult>;
+  /** El asistente redacta criterios de calidad para las partidas sin criterios; no necesita planos. */
+  generateQualityCriteria: () => Promise<QualityCriteriaResult>;
   acceptCriteriaProposals: (ids: string[]) => Promise<ReviewCriteriaResult>;
   discardCriteriaProposals: (ids: string[]) => Promise<ReviewCriteriaResult>;
   updateCriteriaProposal: (id: string, text: string) => Promise<CriteriaProposal>;

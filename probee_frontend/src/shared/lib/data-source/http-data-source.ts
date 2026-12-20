@@ -10,6 +10,7 @@ import type {
   EvidenceReviewRequest,
   GenerateCriteriaRequest,
   GenerateCriteriaResult,
+  QualityCriteriaResult,
   ImportProposal,
   LayerDraft,
   OrganizationUser,
@@ -256,6 +257,10 @@ export class HttpDataSource implements DataSource {
         json: { sheetId: request.sheetId ?? null, useModel: request.useModel ?? true },
       }),
     );
+  }
+
+  generateQualityCriteria(): Promise<QualityCriteriaResult> {
+    return this.changed(this.request<QualityCriteriaResult>(this.projectPath("/quality-criteria"), { method: "POST" }));
   }
 
   acceptCriteriaProposals(ids: string[]): Promise<ReviewCriteriaResult> {
