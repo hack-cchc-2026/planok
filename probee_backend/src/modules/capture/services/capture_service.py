@@ -192,7 +192,11 @@ class CaptureService:
         if user is None or not user.is_active or not user.tenant.is_active:
             raise NotFoundException(INVALID_LINK_MESSAGE)
         principal = build_tenant_principal(user)
-        # Los permisos se vuelven a revisar al usar el enlace: si se los quitaron, ya no sirve.
+        # Los permisos (de la organización y del proyecto del enlace) se vuelven a revisar al usarlo: si se
+        # los quitaron, ya no sirve.
+        if not principal.can_see_project(capture.project_id):
+            raise NotFoundException(INVALID_LINK_MESSAGE)
+        principal = principal.for_project(capture.project_id)
         if not principal.has_permission(Module.EVIDENCE, PermissionAction.WRITE):
             raise ForbiddenException("Ya no tienes permiso para registrar evidencias")
         return capture, principal

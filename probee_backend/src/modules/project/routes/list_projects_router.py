@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
-from src.core.guards.require_permission_guard import require_any_permission
+from src.core.guards.require_project_permission_guard import require_any_permission_in_some_project
 from src.modules.evidence.repositories.list_evidences_repository import ListEvidencesRepository
 from src.modules.project.repositories.list_projects_repository import ListProjectsRepository
 from src.modules.project.repositories.list_work_items_repository import ListWorkItemsRepository
@@ -20,11 +20,11 @@ router = APIRouter(tags=["project"])
     status_code=status.HTTP_200_OK,
 )
 async def list_projects(
-    principal: TenantPrincipalSchema = Depends(require_any_permission(*PROJECT_VIEW_PERMISSIONS)),
+    principal: TenantPrincipalSchema = Depends(require_any_permission_in_some_project(*PROJECT_VIEW_PERMISSIONS)),
     session: AsyncSession = Depends(get_session),
 ) -> list[ProjectSummarySchema]:
     return await ListProjectsService(
         ListProjectsRepository(session),
         ListWorkItemsRepository(session),
         ListEvidencesRepository(session),
-    ).execute(principal.tenant_id)
+    ).execute(principal.tenant_id, visible_project_ids=principal.visible_project_ids())

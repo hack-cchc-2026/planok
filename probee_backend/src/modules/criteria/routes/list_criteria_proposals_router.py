@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
-from src.core.guards.require_permission_guard import require_permission
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.modules.criteria.repositories.list_criteria_proposals_repository import ListCriteriaProposalsRepository
 from src.modules.criteria.services.list_criteria_proposals_service import ListCriteriaProposalsService
 from src.modules.project.repositories.find_project_repository import FindProjectRepository
@@ -26,7 +26,7 @@ async def list_criteria_proposals(
     level: int | None = Query(default=None),
     discipline: CriterionDiscipline | None = Query(default=None),
     status_filter: CriteriaProposalStatus | None = Query(default=None, alias="status"),
-    principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.READ)),
+    principal: TenantPrincipalSchema = Depends(require_project_permission(Module.PLAN, PermissionAction.READ)),
     session: AsyncSession = Depends(get_session),
 ) -> list[CriteriaProposalSchema]:
     return await ListCriteriaProposalsService(

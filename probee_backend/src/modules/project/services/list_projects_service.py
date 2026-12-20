@@ -8,6 +8,7 @@ from src.shared.enums.project_status_enum import ProjectStatus
 from src.shared.helpers.evidence.get_utc_now_helper import get_utc_now
 from src.shared.helpers.project.basis_points_to_percent_helper import basis_points_to_percent
 from src.shared.helpers.project.build_project_schema_helper import build_project_schema
+from src.shared.helpers.project.filter_visible_projects_helper import filter_visible_projects
 from src.shared.helpers.project.calculate_project_progress_helper import calculate_project_progress
 from src.shared.helpers.project.resolve_project_today_helper import resolve_project_today
 from src.shared.schemas.evidence_schema import EvidenceSchema
@@ -28,11 +29,17 @@ class ListProjectsService:
         self.list_work_items_repository = list_work_items_repository
         self.list_evidences_repository = list_evidences_repository
 
-    async def execute(self, tenant_id: str, now: datetime | None = None) -> list[ProjectSummarySchema]:
+    async def execute(
+        self,
+        tenant_id: str,
+        now: datetime | None = None,
+        visible_project_ids: set[str] | None = None,
+    ) -> list[ProjectSummarySchema]:
         current_time = now or get_utc_now()
         summaries = []
+        projects = filter_visible_projects(await self.list_projects_repository.execute(tenant_id), visible_project_ids)
 
-        for project_model in await self.list_projects_repository.execute(tenant_id):
+        for project_model in projects:
             project = build_project_schema(project_model)
             today = resolve_project_today(project, current_time)
             work_items = [

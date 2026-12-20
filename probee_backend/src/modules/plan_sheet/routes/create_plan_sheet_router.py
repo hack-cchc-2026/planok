@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
-from src.core.guards.require_permission_guard import require_permission
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.shared.enums.module_enum import Module
 from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
@@ -29,7 +29,7 @@ async def create_plan_sheet(
     levels: str = Form(default="", max_length=2000),
     # Página del PDF, desde 1; se ignora en imágenes y DXF.
     page: int | None = Form(default=None, ge=1, le=500),
-    principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.WRITE)),
+    principal: TenantPrincipalSchema = Depends(require_project_permission(Module.PLAN, PermissionAction.WRITE)),
     session: AsyncSession = Depends(get_session),
 ) -> PlanSheetSchema:
     data = await file.read(MAX_DOCUMENT_BYTES + 1)

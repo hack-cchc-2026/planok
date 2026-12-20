@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
+from src.core.guards.require_project_permission_guard import require_any_project_permission
 from src.core.guards.require_permission_guard import require_any_permission
 from src.modules.project.repositories.find_project_repository import (
     FindProjectRepository,
@@ -58,7 +59,7 @@ async def get_current_project_overview(
 )
 async def get_project_overview(
     project_id: str,
-    principal: TenantPrincipalSchema = Depends(require_any_permission(*PROJECT_VIEW_PERMISSIONS)),
+    principal: TenantPrincipalSchema = Depends(require_any_project_permission(*PROJECT_VIEW_PERMISSIONS)),
     session: AsyncSession = Depends(get_session),
 ) -> ProjectOverviewSchema:
     return await build_get_project_overview_service(session).execute(

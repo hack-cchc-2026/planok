@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
-from src.core.guards.require_permission_guard import require_permission
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.shared.enums.module_enum import Module
 from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
@@ -21,7 +21,7 @@ router = APIRouter(tags=["plan-sheets"])
 @router.get("/projects/{project_id}/sheets", response_model=list[PlanSheetSchema], status_code=status.HTTP_200_OK)
 async def list_plan_sheets(
     project_id: str,
-    principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.READ)),
+    principal: TenantPrincipalSchema = Depends(require_project_permission(Module.PLAN, PermissionAction.READ)),
     session: AsyncSession = Depends(get_session),
 ) -> list[PlanSheetSchema]:
     return await ListPlanSheetsService(
