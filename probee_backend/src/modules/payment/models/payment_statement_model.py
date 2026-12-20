@@ -62,10 +62,13 @@ class PaymentStatement(BaseModel):
     review_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     prepared_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     prepared_by: Mapped[str] = mapped_column(String(80))
+    prepared_by_company: Mapped[str | None] = mapped_column(String(120), nullable=True, default=None)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     submitted_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    submitted_by_company: Mapped[str | None] = mapped_column(String(120), nullable=True, default=None)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     reviewed_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    reviewed_by_company: Mapped[str | None] = mapped_column(String(120), nullable=True, default=None)
 
     lines: Mapped[list[PaymentStatementLine]] = relationship(
         order_by=PaymentStatementLine.position,

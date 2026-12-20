@@ -28,6 +28,8 @@ class Evidence(BaseModel):
     id: Mapped[str] = mapped_column(String(50), primary_key=True)
     work_item_id: Mapped[str] = mapped_column(String(50), index=True)
     auditor: Mapped[str] = mapped_column(String(80))
+    # Empresa de quien registró y de quien revisó, como era en ese momento.
+    auditor_company: Mapped[str | None] = mapped_column(String(120), nullable=True, default=None)
     result: Mapped[str] = mapped_column(String(20))
     criteria_met: Mapped[list] = mapped_column(JSONB)
     comment: Mapped[str] = mapped_column(String(200), default="")
@@ -35,6 +37,7 @@ class Evidence(BaseModel):
     status: Mapped[str] = mapped_column(String(20), index=True)
     registered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     reviewed_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    reviewed_by_company: Mapped[str | None] = mapped_column(String(120), nullable=True, default=None)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Porcentaje de avance que registra el auditor cuando el proyecto se paga por avance parcial.
