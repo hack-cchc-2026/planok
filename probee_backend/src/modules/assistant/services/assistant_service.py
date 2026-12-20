@@ -34,6 +34,7 @@ from src.modules.stored_file.repositories.find_stored_file_repository import (
     FindStoredFileRepository,
 )
 from src.modules.tenant.repositories.find_tenant_repository import FindTenantRepository
+from src.shared.helpers.project.filter_visible_projects_helper import filter_visible_projects
 from src.shared.constants.file_constants import (
     IMAGE_KINDS,
     MAX_MODEL_DOCUMENT_BYTES,
@@ -224,10 +225,13 @@ class AssistantService:
         return model_messages
 
     async def _visible_projects(self, principal: TenantPrincipalSchema, now: datetime) -> list[AssistantProjectSchema]:
-        if not any(principal.has_permission(module, action) for module, action in PROJECT_VIEW_PERMISSIONS):
+        if not any(principal.has_permission_in_some_project(module, action) for module, action in PROJECT_VIEW_PERMISSIONS):
             return []
 
-        projects = await ListProjectsRepository(self.session).execute(principal.tenant_id)
+        projects = filter_visible_projects(
+            await ListProjectsRepository(self.session).execute(principal.tenant_id),
+            principal.visible_project_ids(),
+        )
         default_project = pick_default_project(projects)
         return [
             AssistantProjectSchema(
