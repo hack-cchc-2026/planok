@@ -1,6 +1,6 @@
 "use client";
 
-import { Layers, Minus, Pencil, PencilRuler, Plus, Trash2, Upload, X } from "lucide-react";
+import { Layers, Minus, Pencil, PencilRuler, Plus, ScanSearch, Trash2, Upload, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { ProposeCriteriaButton } from "@/modules/criteria/components";
@@ -11,9 +11,15 @@ import { ActionMenu, Button, Card, Modal } from "@/shared/ui";
 import { ChevronUpDownIcon } from "@/shared/ui/icons";
 import type { PlanSheet, SheetLayer, WorkItem, WorkItemStatus, WorkItemStatusNote } from "@/types";
 
+import type { PlanDimension } from "../../lib";
+
 import { describeLevels, listFloorWorkItems, pickInitialLevel, summarizeZonesOnFloor } from "../../lib/sheets";
 import { LAYER_DISCIPLINE_COLORS } from "./layer-colors";
+import { PlanDimensionToggle } from "../plan-toolbar/PlanDimensionToggle";
+import { ProposedZoneOverlay } from "./ProposedZoneOverlay";
 import { SheetCanvas } from "./SheetCanvas";
+import type { SheetZone3D } from "./SheetPlan3D";
+import { SheetPlan3DLoader } from "./SheetPlan3DLoader";
 import { SheetFormModal, type SheetFormMode } from "./SheetFormModal";
 import { SheetZoneButton } from "./SheetZoneButton";
 import { SheetWorkItemsPanel } from "./SheetWorkItemsPanel";
@@ -56,6 +62,7 @@ export function SheetPlanView({
   const [levelBySheet, setLevelBySheet] = useState<Record<string, number | null>>({});
   const [visibleLayerIds, setVisibleLayerIds] = useState<Set<string>>(new Set());
   const [zoom, setZoom] = useState(1);
+  const [dimension, setDimension] = useState<PlanDimension>("flat");
   const [editingSheetId, setEditingSheetId] = useState<string | null>(initialEditingSheetId);
   const [formMode, setFormMode] = useState<SheetFormMode | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
@@ -91,6 +98,22 @@ export function SheetPlanView({
     (!selectedZone || workItem.zoneId === selectedZone.id)
     && (!visibleWorkItemIds || visibleWorkItemIds.has(workItem.id)));
   const isEditing = editingSheetId === sheet.id;
+  const showsProposedZones = sheet.zones.length === 0 && sheet.proposedZones.length > 0;
+  const zones3D: SheetZone3D[] = showsProposedZones
+    ? sheet.proposedZones.map((zone, index) => ({
+        id: `proposed-${index}`,
+        name: zone.name,
+        floorPlan: zone.floorPlan,
+        tone: "gray",
+        isInteractive: false,
+      }))
+    : sheet.zones.map((zone) => ({
+        id: zone.id,
+        name: zone.name,
+        floorPlan: zone.floorPlan,
+        tone: summaries[zone.id]?.tone ?? "gray",
+        isInteractive: true,
+      }));
   const noZonesMessage = canEdit
     ? sheet.proposedZones.length > 0
       ? `Esta lámina aún no tiene recintos. En «Editar recintos» puedes usar los ${sheet.proposedZones.length} que se leyeron del DXF.`
@@ -250,29 +273,49 @@ export function SheetPlanView({
               })}
             </div>
           )}
-          <div className="ml-auto flex items-center rounded-full border border-line/15 bg-elevated p-0.5 shadow-sm" aria-label="Zoom">
-            <button
-              type="button"
-              aria-label="Alejar"
-              disabled={zoom === ZOOM_STEPS[0]}
-              onClick={() => setZoom(ZOOM_STEPS[Math.max(0, ZOOM_STEPS.indexOf(zoom) - 1)] ?? 1)}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-content-muted outline-none hover:bg-hover/[0.06] hover:text-content-strong focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
-            >
-              <Minus className="h-4 w-4" aria-hidden />
-            </button>
-            <span className="tabular w-14 text-center text-sm font-medium text-content-strong">{`${Math.round(zoom * 100)} %`}</span>
-            <button
-              type="button"
-              aria-label="Acercar"
-              disabled={zoom === ZOOM_STEPS[ZOOM_STEPS.length - 1]}
-              onClick={() => setZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, ZOOM_STEPS.indexOf(zoom) + 1)] ?? 1)}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-content-muted outline-none hover:bg-hover/[0.06] hover:text-content-strong focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
-            >
-              <Plus className="h-4 w-4" aria-hidden />
-            </button>
+          <div className="ml-auto flex items-center gap-2">
+            {!isEditing && <PlanDimensionToggle dimension={dimension} onChange={setDimension} />}
+            {(isEditing || dimension === "flat") && (
+              <div className="flex items-center rounded-full border border-line/15 bg-elevated p-0.5 shadow-sm" aria-label="Zoom">
+                <button
+                  type="button"
+                  aria-label="Alejar"
+                  disabled={zoom === ZOOM_STEPS[0]}
+                  onClick={() => setZoom(ZOOM_STEPS[Math.max(0, ZOOM_STEPS.indexOf(zoom) - 1)] ?? 1)}
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-content-muted outline-none hover:bg-hover/[0.06] hover:text-content-strong focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                >
+                  <Minus className="h-4 w-4" aria-hidden />
+                </button>
+                <span className="tabular w-14 text-center text-sm font-medium text-content-strong">{`${Math.round(zoom * 100)} %`}</span>
+                <button
+                  type="button"
+                  aria-label="Acercar"
+                  disabled={zoom === ZOOM_STEPS[ZOOM_STEPS.length - 1]}
+                  onClick={() => setZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, ZOOM_STEPS.indexOf(zoom) + 1)] ?? 1)}
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-content-muted outline-none hover:bg-hover/[0.06] hover:text-content-strong focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                >
+                  <Plus className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </Card>
+      {showsProposedZones && !isEditing && (
+        <div role="status" className="flex flex-col gap-3 rounded-2xl bg-brand-50/70 px-4 py-3 ring-1 ring-inset ring-brand-600/15 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-start gap-2.5 text-base text-content md:text-sm">
+            <ScanSearch className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
+            {canEdit
+              ? `Se detectaron ${sheet.proposedZones.length} recintos en el plano. Confírmalos para asignarles partidas y ver su avance.`
+              : `Se detectaron ${sheet.proposedZones.length} recintos en el plano. Quien edita el plan debe confirmarlos para ver su avance.`}
+          </p>
+          {canEdit && (
+            <Button size="sm" className="shrink-0" onClick={() => setEditingSheetId(sheet.id)}>
+              Confirmar recintos
+            </Button>
+          )}
+        </div>
+      )}
       {isEditing
         ? (
             <SheetZoneEditor
@@ -285,17 +328,29 @@ export function SheetPlanView({
           )
         : (
             <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
-              <SheetCanvas sheet={sheet} visibleLayerIds={visibleLayerIds} zoom={zoom}>
-                {sheet.zones.map((zone) => (
-                  <SheetZoneButton
-                    key={zone.id}
-                    zone={zone}
-                    summary={summaries[zone.id] ?? { tone: "gray", itemCount: 0, completedCount: 0 }}
-                    isSelected={zone.id === selectedZoneId}
-                    onSelect={(zoneId) => onSelectZone(zoneId === selectedZoneId ? null : zoneId)}
-                  />
-                ))}
-              </SheetCanvas>
+              {dimension === "3d"
+                ? (
+                    <SheetPlan3DLoader
+                      sheet={sheet}
+                      zones={zones3D}
+                      selectedZoneId={selectedZoneId}
+                      onSelectZone={(zoneId) => onSelectZone(zoneId === selectedZoneId ? null : zoneId)}
+                    />
+                  )
+                : (
+                    <SheetCanvas sheet={sheet} visibleLayerIds={visibleLayerIds} zoom={zoom}>
+                      {showsProposedZones && sheet.proposedZones.map((zone) => <ProposedZoneOverlay key={zone.name} zone={zone} />)}
+                      {sheet.zones.map((zone) => (
+                        <SheetZoneButton
+                          key={zone.id}
+                          zone={zone}
+                          summary={summaries[zone.id] ?? { tone: "gray", itemCount: 0, completedCount: 0 }}
+                          isSelected={zone.id === selectedZoneId}
+                          onSelect={(zoneId) => onSelectZone(zoneId === selectedZoneId ? null : zoneId)}
+                        />
+                      ))}
+                    </SheetCanvas>
+                  )}
               <SheetWorkItemsPanel
                 level={level}
                 floorCount={floorWorkItems.length}
