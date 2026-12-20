@@ -128,7 +128,8 @@ describe("ProjectsView", () => {
   it("edits the name and data with plan:write, sending only what changed", async () => {
     const value = renderView();
 
-    fireEvent.click(screen.getByRole("button", { name: "Editar Teatro Norte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones de Teatro Norte" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Editar Teatro Norte" }));
     fireEvent.change(screen.getByLabelText("Nombre del proyecto"), { target: { value: "Teatro Sur" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
@@ -139,7 +140,7 @@ describe("ProjectsView", () => {
     renderView({ canCreateProject: false, canChangeProjectStatus: false });
 
     expect(screen.queryByRole("button", { name: "Nuevo proyecto" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Editar/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Más acciones/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Activar/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Archivar/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Cargar documentos/ })).toBeNull();
@@ -150,7 +151,7 @@ describe("ProjectsView", () => {
     renderView({ canChangeProjectStatus: false });
 
     expect(screen.getByRole("button", { name: "Nuevo proyecto" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /^Editar/ })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^Más acciones/ })).toHaveLength(2);
     expect(screen.queryByRole("button", { name: /^Activar/ })).toBeNull();
   });
 });
