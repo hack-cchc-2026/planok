@@ -31,9 +31,13 @@ class TenantUserProfileSchema(ApiSchema):
     id: str
     name: str
     email: str
+    company: str | None = None
     tenant: TenantSummarySchema
     enabled_modules: list[str]
+    # Los de la organización: valen en todos los proyectos.
     permissions: dict[str, list[str]]
+    # Los que se suman en cada proyecto, por id de proyecto.
+    project_permissions: dict[str, dict[str, list[str]]] = {}
 
 
 class TenantLoginResponseSchema(ApiSchema):
