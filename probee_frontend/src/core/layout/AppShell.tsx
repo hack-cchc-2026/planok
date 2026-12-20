@@ -147,6 +147,10 @@ export function AppShell({ children }: AppShellProps) {
               onCreate={canCreateProject ? projectSelection.openCreateProject : undefined}
             />
           )}
+          projects={projectSelection.projects}
+          selectedProjectId={projectSelection.selectedProject?.id ?? null}
+          onSelectProject={projectSelection.selectProject}
+          onCreateProject={canCreateProject ? projectSelection.openCreateProject : undefined}
           onSearchClick={() => setIsPaletteOpen(true)}
         />
 

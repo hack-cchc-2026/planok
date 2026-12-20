@@ -2,7 +2,7 @@
 
 import { ChevronsUpDown, LogOut } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { useSession } from "@/shared/lib/session";
@@ -15,9 +15,10 @@ interface UserMenuProps {
   collapsed?: boolean;
   links?: readonly NavItem[];
   activeHref?: string;
+  renderSection?: (close: () => void) => ReactNode;
 }
 
-export function UserMenu({ variant = "footer", collapsed = false, links = [], activeHref }: UserMenuProps) {
+export function UserMenu({ variant = "footer", collapsed = false, links = [], activeHref, renderSection }: UserMenuProps) {
   const { user, signOut } = useSession();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -124,6 +125,7 @@ export function UserMenu({ variant = "footer", collapsed = false, links = [], ac
             </p>
           </div>
 
+          {renderSection?.(() => setIsOpen(false))}
           {links.length > 0 && (
             <div className="border-b border-line/10 p-1.5">
               {links.map((link) => {

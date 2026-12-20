@@ -3,6 +3,8 @@
 import { Bell, Search } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
+import type { ProjectSummary } from "@/types";
+
 import { BrandMark } from "@/shared/ui";
 
 import { Breadcrumb } from "./Breadcrumb";
@@ -12,6 +14,7 @@ import { NotificationsSheet } from "./NotificationsSheet";
 import { TopbarIndicators, type DataMode } from "./TopbarIndicators";
 import type { NavItem } from "./nav-types";
 import { UserMenu } from "./UserMenu";
+import { UserMenuProjects } from "./UserMenuProjects";
 
 interface TopbarProps {
   crumbs: readonly Crumb[];
@@ -23,6 +26,10 @@ interface TopbarProps {
   today: string | null;
   hasCutoffDate: boolean;
   projectSelector: ReactNode;
+  projects: readonly ProjectSummary[];
+  selectedProjectId: string | null;
+  onSelectProject: (projectId: string) => void;
+  onCreateProject?: () => void;
   onSearchClick: () => void;
 }
 
@@ -39,8 +46,14 @@ export function Topbar({
   today,
   hasCutoffDate,
   projectSelector,
+  projects,
+  selectedProjectId,
+  onSelectProject,
+  onCreateProject,
   onSearchClick,
 }: TopbarProps) {
+  const pageLabel = crumbs[crumbs.length - 1]?.label ?? "Probee";
+
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const notificationsTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -54,9 +67,10 @@ export function Topbar({
             <BrandMark showName={false} className="[&_svg]:h-8 [&_svg]:w-8" />
           </div>
 
-          {projectSelector}
+          <span className="truncate text-lg font-semibold text-content-strong md:hidden">{pageLabel}</span>
+          <div className="hidden min-w-0 md:block">{projectSelector}</div>
 
-          <div className="hidden min-w-0 sm:block">
+          <div className="hidden min-w-0 md:block">
             <Breadcrumb crumbs={crumbs} />
           </div>
         </div>
@@ -99,7 +113,20 @@ export function Topbar({
           </div>
 
           <div className="flex items-center md:hidden">
-            <UserMenu variant="compact" links={menuItems} activeHref={activeHref} />
+            <UserMenu
+              variant="compact"
+              links={menuItems}
+              activeHref={activeHref}
+              renderSection={(close) => (
+                <UserMenuProjects
+                  projects={projects}
+                  selectedProjectId={selectedProjectId}
+                  onSelect={onSelectProject}
+                  onCreate={onCreateProject}
+                  onDone={close}
+                />
+              )}
+            />
           </div>
         </div>
       </div>
