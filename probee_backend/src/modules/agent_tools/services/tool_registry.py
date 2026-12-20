@@ -77,6 +77,8 @@ from src.shared.schemas.payment_statement_schemas import (
     PaymentStatementSchema,
     UpdateDeclaredProgressSchema,
 )
+from src.modules.project.repositories.save_project_repository import SaveProjectRepository
+from src.modules.project.services.create_project_service import CreateProjectService
 from src.modules.project.services.get_project_overview_service import GetProjectOverviewService
 from src.shared.helpers.project.hide_contract_amounts_helper import can_see_amounts
 from src.modules.project.services.resolve_default_project_service import ResolveDefaultProjectService
@@ -138,6 +140,8 @@ from src.shared.helpers.project.resolve_project_today_helper import resolve_proj
 from src.shared.schemas.evidence_command_schemas import CreateEvidenceInputSchema
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
+from src.shared.constants.project_constants import MAX_PROJECT_ADDRESS_LENGTH, MAX_PROJECT_NAME_LENGTH
+from src.shared.schemas.project_command_schemas import CreateProjectSchema
 from src.shared.schemas.tenant_user_schemas import UpdateTenantUserRequestSchema
 
 PermissionRequirement = tuple[Module, PermissionAction]
@@ -263,6 +267,13 @@ class RequestCaptureLinkToolInput(ProjectInput):
     comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
     progress_pct: float | None = Field(default=None, alias="progressPct", ge=0, le=100, description="Solo en proyectos pagados por avance parcial: % de la partida que se ve ejecutado")
     media_file_ids: list[str] = Field(default_factory=list, alias="mediaFileIds", max_length=MAX_MEDIA_PER_EVIDENCE, description="fileId de videos o audios ya subidos con upload_media, para incluirlos en la evidencia")
+
+
+class CreateProjectToolInput(BaseModel):
+    name: str = Field(min_length=1, max_length=MAX_PROJECT_NAME_LENGTH, description="Nombre del proyecto u obra")
+    address: str | None = Field(default=None, max_length=MAX_PROJECT_ADDRESS_LENGTH, description="Dirección de la obra (opcional)")
+    start_date: date | None = Field(default=None, alias="startDate", description="Inicio planificado, AAAA-MM-DD (opcional)")
+    end_date: date | None = Field(default=None, alias="endDate", description="Término planificado, AAAA-MM-DD (opcional)")
 
 
 class CaptureIdInput(BaseModel):
@@ -483,6 +494,31 @@ async def _resolve_project(context: ToolContext, args: BaseModel) -> tuple[Proje
 
 
 # ---------- manejadores ----------
+
+
+async def create_project(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, CreateProjectToolInput)
+    project = await CreateProjectService(SaveProjectRepository(context.session)).execute(
+        context.principal,
+        CreateProjectSchema(name=args.name, address=args.address, start_date=args.start_date, end_date=args.end_date),
+        context.now,
+    )
+    return {
+        "project": {
+            "id": project.id,
+            "name": project.name,
+            "status": project.status.value,
+            "address": project.address,
+            "startDate": project.start_date.isoformat() if project.start_date else None,
+            "endDate": project.end_date.isoformat() if project.end_date else None,
+        },
+        "note": (
+            "El proyecto quedó en borrador. Para usarlo falta, en el portal (Proyectos): cargar las partidas "
+            "(importando el presupuesto y la carta Gantt), ubicar la obra en el mapa (geocerca) y activarlo; "
+            "activarlo requiere permiso para aprobar el plan. Mientras esté en borrador no acepta evidencias. "
+            "Usa este projectId en las demás herramientas."
+        ),
+    }
 
 
 async def list_projects(context: ToolContext, _: BaseModel) -> dict:
@@ -1079,6 +1115,7 @@ WRITE = {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False
 
 TOOLS: list[ToolDefinition] = [
     ToolDefinition("get_my_access", "Mis permisos", "Devuelve quién eres, tu organización y tus permisos por módulo.", NoInput, get_my_access, annotations=READ_ONLY),
+    ToolDefinition("create_project", "Crear proyecto", "Crea un proyecto (obra) en borrador con su nombre y, opcionalmente, dirección y fechas planificadas de inicio y término. Hazlo solo si la persona lo pidió. Las partidas, la geocerca y la activación se completan después en el portal.", CreateProjectToolInput, create_project, ((Module.PLAN, PermissionAction.WRITE),), is_write=True, module="plan", annotations=WRITE),
     ToolDefinition("list_projects", "Listar proyectos", "Proyectos de la organización con id, nombre, estado (borrador, activo, archivado), fecha de corte, fecha de trabajo (today) y cuál se usa si no indicas projectId (isDefault).", NoInput, list_projects, PROJECT_VIEW_PERMISSIONS, module="plan", annotations=READ_ONLY),
     ToolDefinition("get_project_overview", "Proyecto y partidas", "Proyecto con recintos y partidas: peso en centésimas de punto (weightBp, 10.000 = 100%), fecha del plan, criterios, estado calculado y etiquetas secundarias (statusNotes: en_revision, observada). Acepta projectId.", ProjectInput, get_project_overview, PROJECT_VIEW_PERMISSIONS, module="plan", annotations=READ_ONLY),
     ToolDefinition("get_dashboard", "Panel de avance", "Avance real, avance del plan, desviación en puntos y días, partidas atrasadas, estado de cada partida y sus etiquetas secundarias (statusNotes: en_revision, observada). Una partida atrasada puede estar además en revisión u observada. Acepta projectId.", ProjectInput, get_dashboard, DASHBOARD_VIEW_PERMISSIONS, module="dashboard", annotations=READ_ONLY),
