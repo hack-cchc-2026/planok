@@ -1,6 +1,6 @@
 from collections.abc import Awaitable, Callable
 
-from fastapi import Depends
+from fastapi import Depends, Query
 
 from src.core.exceptions.forbidden_exception import ForbiddenException
 from src.core.exceptions.not_found_exception import NotFoundException
@@ -25,14 +25,42 @@ def require_any_project_permission(
         project_id: str,
         principal: TenantPrincipalSchema = Depends(get_current_tenant_user),
     ) -> TenantPrincipalSchema:
-        if not principal.can_see_project(project_id):
-            raise NotFoundException(PROJECT_NOT_FOUND_MESSAGE)
-        in_project = principal.for_project(project_id)
-        if not any(in_project.has_permission(module, action) for module, action in required):
-            raise ForbiddenException()
-        return in_project
+        return _check_in_project(principal, project_id, required)
 
     return check_project_permission
+
+
+def _check_in_project(
+    principal: TenantPrincipalSchema,
+    project_id: str,
+    required: tuple[tuple[Module, PermissionAction], ...],
+) -> TenantPrincipalSchema:
+    if not principal.can_see_project(project_id):
+        raise NotFoundException(PROJECT_NOT_FOUND_MESSAGE)
+    in_project = principal.for_project(project_id)
+    if not any(in_project.has_permission(module, action) for module, action in required):
+        raise ForbiddenException()
+    return in_project
+
+
+def require_project_permission_by_query(
+    module: Module,
+    action: PermissionAction,
+) -> Callable[..., Awaitable[TenantPrincipalSchema]]:
+    """Para rutas con ?projectId= opcional: con él, como /projects/{project_id}/... (404 o 403); sin él, los de la
+    organización."""
+
+    async def check_query_permission(
+        project_id: str | None = Query(default=None, alias="projectId", max_length=50),
+        principal: TenantPrincipalSchema = Depends(get_current_tenant_user),
+    ) -> TenantPrincipalSchema:
+        if project_id:
+            return _check_in_project(principal, project_id, ((module, action),))
+        if not principal.has_permission(module, action):
+            raise ForbiddenException()
+        return principal
+
+    return check_query_permission
 
 
 def require_project_permission(
