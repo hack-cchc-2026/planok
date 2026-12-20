@@ -9,7 +9,7 @@ describe("EvidenceReviewNote", () => {
   it("shows who reviewed and their company", () => {
     const evidence = {
       status: "verificada",
-      reviewedBy: "Inés Inspectora",
+      reviewedBy: "Iván Inspector",
       reviewedByCompany: "Inspección técnica demo",
       reviewedAt: "2026-12-19T09:00:00Z",
       rejectionReason: null,
@@ -17,6 +17,6 @@ describe("EvidenceReviewNote", () => {
 
     render(<EvidenceReviewNote evidence={evidence} />);
 
-    expect(screen.getByText(/por Inés Inspectora \(Inspección técnica demo\)/)).toBeTruthy();
+    expect(screen.getByText(/por Iván Inspector \(Inspección técnica demo\)/)).toBeTruthy();
   });
 });

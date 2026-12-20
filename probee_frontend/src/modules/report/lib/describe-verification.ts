@@ -1,4 +1,4 @@
-import { formatDateTime } from "@/shared/lib/format";
+import { formatDateTime, formatPerson } from "@/shared/lib/format";
 import type { BackingEvidence } from "@/types";
 
 export function describeVerification(backingEvidence: BackingEvidence): string {
@@ -7,5 +7,5 @@ export function describeVerification(backingEvidence: BackingEvidence): string {
   if (backingEvidence.reviewedBy === null)
     return `Verificada el ${when}`;
 
-  return `Verificada por ${backingEvidence.reviewedBy} el ${when}`;
+  return `Verificada por ${formatPerson(backingEvidence.reviewedBy, backingEvidence.reviewedByCompany)} el ${when}`;
 }

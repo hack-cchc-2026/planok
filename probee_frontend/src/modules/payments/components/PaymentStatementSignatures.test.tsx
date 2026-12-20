@@ -9,10 +9,10 @@ describe("PaymentStatementSignatures", () => {
   it("shows the company next to each name", () => {
     const statement = {
       status: "aprobado",
-      preparedBy: "Carlos Constructora",
+      preparedBy: "Carla Constructora",
       preparedByCompany: "Constructora demo",
       preparedAt: "2026-12-18T10:00:00Z",
-      submittedBy: "Carlos Constructora",
+      submittedBy: "Carla Constructora",
       submittedByCompany: "Constructora demo",
       submittedAt: "2026-12-18T11:00:00Z",
       reviewedBy: "Marta Mandante",
@@ -22,7 +22,7 @@ describe("PaymentStatementSignatures", () => {
 
     render(<PaymentStatementSignatures statement={statement} />);
 
-    expect(screen.getAllByText("Carlos Constructora (Constructora demo)")).toHaveLength(2);
+    expect(screen.getAllByText("Carla Constructora (Constructora demo)")).toHaveLength(2);
     expect(screen.getByText("Marta Mandante")).toBeTruthy();
   });
 });

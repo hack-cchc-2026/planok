@@ -8,7 +8,7 @@ import { buildNavigationItems } from "./build-navigation-items";
 // Persona de la constructora: sin permisos de organización, con presupuesto solo en el auditorio.
 const carlos: SessionUser = {
   id: "u-carlos",
-  name: "Carlos Constructora",
+  name: "Carla Constructora",
   email: "constructora@demo.probee.cl",
   company: "Constructora demo",
   tenant: { id: "t1", slug: "demo", name: "Demo" },

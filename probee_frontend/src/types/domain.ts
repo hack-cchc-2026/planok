@@ -263,6 +263,7 @@ export interface BackingEvidence {
   zoneId: string | null;
   photoUrl: string;
   reviewedBy: string | null;
+  reviewedByCompany?: string | null;
   verifiedAt: string;
 }
 

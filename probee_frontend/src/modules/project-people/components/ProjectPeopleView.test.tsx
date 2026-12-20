@@ -20,7 +20,7 @@ const ADMIN: ProjectMember = {
 };
 const CARLOS: ProjectMember = {
   userId: "u-carlos",
-  name: "Carlos Constructora",
+  name: "Carla Constructora",
   email: "constructora@demo.probee.cl",
   company: "Constructora demo",
   isActive: true,
@@ -32,7 +32,7 @@ const CARLOS: ProjectMember = {
 };
 const INES: OrganizationUser = {
   id: "u-ines",
-  name: "Inés Inspectora",
+  name: "Iván Inspector",
   email: "inspector@demo.probee.cl",
   company: "Inspección técnica demo",
   isActive: true,
@@ -68,7 +68,7 @@ describe("ProjectPeopleView", () => {
     vi.clearAllMocks();
     sessionState.permissions = { users: ["read", "write"] };
     dataSource.listProjectMembers.mockResolvedValue([ADMIN, CARLOS]);
-    dataSource.listOrganizationUsers.mockResolvedValue([INES, { ...INES, id: "u-carlos", name: "Carlos Constructora" }]);
+    dataSource.listOrganizationUsers.mockResolvedValue([INES, { ...INES, id: "u-carlos", name: "Carla Constructora" }]);
     dataSource.saveProjectMember.mockResolvedValue(null);
     dataSource.removeProjectMember.mockResolvedValue(undefined);
   });
@@ -77,12 +77,12 @@ describe("ProjectPeopleView", () => {
     render(<ProjectPeopleView />);
 
     const list = await screen.findByRole("list", { name: "Personas del proyecto" });
-    const carlos = within(list).getByText("Carlos Constructora").closest("li") as HTMLElement;
+    const carlos = within(list).getByText("Carla Constructora").closest("li") as HTMLElement;
 
     expect(within(carlos).getByText("Constructora demo · constructora@demo.probee.cl")).toBeTruthy();
     expect(within(carlos).getByText("En este proyecto: Auditar: ver, registrar · Presupuesto y pagos: ver, registrar")).toBeTruthy();
     expect(within(list).getByText("Organización: Plano: ver, registrar · Panel: ver")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Quitar a Carlos Constructora del proyecto" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Quitar a Carla Constructora del proyecto" })).toBeTruthy();
     // Los permisos de organización no se quitan desde el proyecto.
     expect(screen.queryByRole("button", { name: "Quitar a Ana Admin del proyecto" })).toBeNull();
   });
@@ -106,7 +106,7 @@ describe("ProjectPeopleView", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<ProjectPeopleView />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Quitar a Carlos Constructora del proyecto" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Quitar a Carla Constructora del proyecto" }));
 
     await waitFor(() => expect(dataSource.removeProjectMember).toHaveBeenCalledWith("auditorium", "u-carlos"));
   });
