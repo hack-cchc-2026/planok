@@ -9,7 +9,8 @@ export type Flag =
   | "foto_repetida"
   | "fuera_de_zona"
   | "foto_antigua"
-  | "sin_ubicacion";
+  | "sin_ubicacion"
+  | "sin_geocerca";
 
 export type WorkItemStatus =
   | "cumplida"
@@ -45,9 +46,14 @@ export interface SessionUser {
   id: string;
   name: string;
   email: string;
+  /** Empresa de la persona (mandante, constructora, ITO...). */
+  company?: string | null;
   tenant: TenantSummary;
   enabledModules: ModuleKey[];
+  /** Permisos de la organización (todos los proyectos), o los del proyecto elegido ya sumados en la sesión. */
   permissions: Permissions;
+  /** Permisos que se suman en cada proyecto, por id de proyecto. */
+  projectPermissions?: Record<string, Permissions>;
 }
 
 export interface Session {
@@ -76,6 +82,12 @@ export interface ProjectSummary {
   endDate?: string | null;
   /** Cómo se pagan las partidas en los estados de pago. */
   paymentMode?: PaymentMode;
+  /** La obra está ubicada (geocerca con centro real). */
+  hasGeofence?: boolean;
+  /** "address": ubicada desde su dirección; "manual": a mano. */
+  geofenceSource?: string | null;
+  /** Lugar del mapa al que corresponde la dirección. */
+  geofenceLabel?: string | null;
 }
 
 /** Proyecto en la lista de la organización, con lo que muestra su tarjeta. */
@@ -180,16 +192,21 @@ export interface Evidence {
   id: string;
   workItemId: string;
   auditor: string;
+  /** Empresa de quien registró, como era en ese momento. */
+  auditorCompany?: string | null;
   photos: Photo[];
   /** Videos y audios que adjuntó un agente MCP o el asistente. Puede faltar en datos antiguos. */
   media?: EvidenceMedia[];
   result: Result;
+  /** Lo que declaró el auditor, si quien revisó confirmó con otro resultado. */
+  declaredResult?: Result | null;
   criteriaMet: string[];
   comment: string;
   flags: Flag[];
   status: EvidenceStatus;
   registeredAt: string;
   reviewedBy: string | null;
+  reviewedByCompany?: string | null;
   reviewedAt: string | null;
   rejectionReason: string | null;
   /** % de la partida que se vio ejecutado; solo en proyectos que pagan por avance parcial. */
@@ -255,6 +272,7 @@ export interface BackingEvidence {
   zoneId: string | null;
   photoUrl: string;
   reviewedBy: string | null;
+  reviewedByCompany?: string | null;
   verifiedAt: string;
 }
 
@@ -301,4 +319,6 @@ export interface EvidenceReviewRequest {
   rejectionReason?: string;
   /** Al confirmar en un proyecto que paga por avance parcial: % de la partida (0 a 100). */
   progressPct?: number | null;
+  /** Al confirmar: el resultado final si no coincide con el que declaró el auditor. */
+  result?: Result;
 }

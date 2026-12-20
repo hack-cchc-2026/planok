@@ -35,6 +35,7 @@ from src.modules.stored_file.repositories.find_stored_file_repository import Fin
 from src.modules.stored_file.repositories.save_stored_file_repository import SaveStoredFileRepository
 from src.modules.stored_file.services.store_file_service import StoreFileService
 from src.modules.tenant_user.repositories.find_tenant_user_repository import FindTenantUserRepository
+from src.shared.constants.project_constants import PROJECT_NOT_FOUND_MESSAGE
 from src.shared.constants.evidence_constants import MAX_COMMENT_LENGTH
 from src.shared.constants.file_constants import (
     MAX_AUDIO_BYTES,
@@ -119,6 +120,9 @@ class CaptureService:
         progress_pct: float | None = None,
         media_file_ids: list[str] | None = None,
     ) -> tuple[CaptureRequest, str]:
+        if not principal.can_see_project(project_id):
+            raise NotFoundException(PROJECT_NOT_FOUND_MESSAGE)
+        principal = principal.for_project(project_id)
         if not principal.has_permission(Module.EVIDENCE, PermissionAction.WRITE):
             raise ForbiddenException("No tienes permiso para registrar evidencias")
         project = await FindProjectRepository(self.session).execute(principal.tenant_id, project_id)
@@ -192,7 +196,11 @@ class CaptureService:
         if user is None or not user.is_active or not user.tenant.is_active:
             raise NotFoundException(INVALID_LINK_MESSAGE)
         principal = build_tenant_principal(user)
-        # Los permisos se vuelven a revisar al usar el enlace: si se los quitaron, ya no sirve.
+        # Los permisos (de la organización y del proyecto del enlace) se vuelven a revisar al usarlo: si se
+        # los quitaron, ya no sirve.
+        if not principal.can_see_project(capture.project_id):
+            raise NotFoundException(PROJECT_NOT_FOUND_MESSAGE)
+        principal = principal.for_project(capture.project_id)
         if not principal.has_permission(Module.EVIDENCE, PermissionAction.WRITE):
             raise ForbiddenException("Ya no tienes permiso para registrar evidencias")
         return capture, principal

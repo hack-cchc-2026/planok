@@ -97,6 +97,20 @@ export interface ImportProposal {
   controlItemCount: number;
 }
 
+/** Qué se hizo con el plano y las partidas al guardar la importación. */
+export interface ArrangePlanResult {
+  sheetId: string | null;
+  zones: number;
+  layers: number;
+  workItems: number;
+  assigned: number;
+  assignedByModel: number;
+  unassigned: number;
+  workItemsWithNewCriteria: number;
+  usedModel: boolean;
+  warnings: string[];
+}
+
 export interface ApplyImportRequest {
   project: ImportProject;
   workItems: ImportWorkItem[];

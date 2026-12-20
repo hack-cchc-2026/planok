@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, CheckCircle2, FileUp, MoreVertical, Pencil, type LucideIcon } from "lucide-react";
+import { Archive, CheckCircle2, FileUp, MoreVertical, Pencil, Users, type LucideIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { usePopover } from "@/shared/lib/hooks";
@@ -12,6 +12,8 @@ export interface ProjectMenuAction {
   accessibleLabel: string;
   icon: LucideIcon;
   tone?: "default" | "danger";
+  disabled?: boolean;
+  title?: string;
   onSelect: () => void;
 }
 
@@ -20,6 +22,7 @@ export const PROJECT_ACTION_ICONS = {
   import: FileUp,
   activate: CheckCircle2,
   archive: Archive,
+  people: Users,
 } as const;
 
 interface ProjectCardMenuProps {
@@ -71,7 +74,8 @@ export function ProjectCardMenu({ projectName, isBusy, actions }: ProjectCardMen
                   ref={index === 0 ? firstItemRef : undefined}
                   type="button"
                   role="menuitem"
-                  disabled={isBusy}
+                  disabled={isBusy || action.disabled}
+                  title={action.title}
                   aria-label={action.accessibleLabel}
                   onClick={() => {
                     close();

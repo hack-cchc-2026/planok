@@ -30,5 +30,6 @@ class SubmitPaymentStatementService:
         statement.status = PaymentStatementStatus.SUBMITTED.value
         statement.submitted_at = now
         statement.submitted_by = principal.name
+        statement.submitted_by_company = principal.company
         saved = await self.save_payment_statement_repository.execute(statement)
         return build_payment_statement_schema(saved, context.project_info)

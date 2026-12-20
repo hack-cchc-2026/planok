@@ -1,4 +1,4 @@
-import { CalendarDays, MapPin } from "lucide-react";
+import { CalendarDays, MapPin, MapPinOff } from "lucide-react";
 
 import { formatDecimal, formatLongDate } from "@/shared/lib/format";
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_TONES } from "@/shared/lib/project-selection";
@@ -17,10 +17,13 @@ interface ProjectCardProps {
   isBusy: boolean;
   canEdit: boolean;
   canChangeStatus: boolean;
+  /** Quien ve usuarios puede ver las personas del proyecto. */
+  canSeePeople?: boolean;
   onOpen: () => void;
   onEdit: () => void;
   onImport: () => void;
   onChangeStatus: (status: ProjectStatus) => void;
+  onPeople?: () => void;
 }
 
 function formatPercent(value: number): string {
@@ -33,14 +36,21 @@ export function ProjectCard({
   isBusy,
   canEdit,
   canChangeStatus,
+  canSeePeople = false,
   onOpen,
   onEdit,
   onImport,
   onChangeStatus,
+  onPeople,
 }: ProjectCardProps) {
   const hasWorkItems = project.workItemCount > 0;
+  // Sin el dato (respuestas antiguas) se asume ubicada, para no bloquear de más.
+  const isLocated = project.hasGeofence ?? true;
   const isBehind = project.actualProgress < project.plannedProgress;
   const menuActions: ProjectMenuAction[] = [
+    ...(canSeePeople && onPeople
+      ? [{ key: "people", label: "Personas", accessibleLabel: `Personas de ${project.name}`, icon: PROJECT_ACTION_ICONS.people, onSelect: onPeople }]
+      : []),
     ...(canEdit
       ? [{ key: "edit", label: "Editar proyecto", accessibleLabel: `Editar ${project.name}`, icon: PROJECT_ACTION_ICONS.edit, onSelect: onEdit }]
       : []),
@@ -48,7 +58,15 @@ export function ProjectCard({
       ? [{ key: "import", label: "Cargar documentos", accessibleLabel: `Cargar documentos de ${project.name}`, icon: PROJECT_ACTION_ICONS.import, onSelect: onImport }]
       : []),
     ...(canChangeStatus && project.status !== "activo"
-      ? [{ key: "activate", label: "Activar", accessibleLabel: `Activar ${project.name}`, icon: PROJECT_ACTION_ICONS.activate, onSelect: () => onChangeStatus("activo") }]
+      ? [{
+          key: "activate",
+          label: "Activar",
+          accessibleLabel: `Activar ${project.name}`,
+          icon: PROJECT_ACTION_ICONS.activate,
+          disabled: !isLocated,
+          title: isLocated ? undefined : "Ubica la obra con su dirección para activarla",
+          onSelect: () => onChangeStatus("activo"),
+        }]
       : []),
     ...(canChangeStatus && project.status !== "archivado"
       ? [{
@@ -89,6 +107,22 @@ export function ProjectCard({
               <span className="truncate">{project.address}</span>
             </p>
           )}
+          {isLocated
+            ? project.geofenceLabel && (
+              <p className="text-sm text-content-muted" title={project.geofenceLabel}>
+                <span className="line-clamp-2">{`Ubicada en el mapa: ${project.geofenceLabel}`}</span>
+              </p>
+            )
+            : (
+                <p role="status" className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2 py-1 text-sm text-amber-800">
+                  <MapPinOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  <span>
+                    {project.address
+                      ? "No encontramos la dirección en el mapa. Edítala con calle, número y comuna."
+                      : "Obra sin ubicar: agrega su dirección (calle, número y comuna)."}
+                  </span>
+                </p>
+              )}
         </div>
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
           {isSelected && <Badge tone="brand">Abierto</Badge>}

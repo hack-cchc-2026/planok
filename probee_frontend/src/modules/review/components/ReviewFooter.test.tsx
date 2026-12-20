@@ -73,6 +73,23 @@ describe("ReviewFooter", () => {
     expect(screen.queryByRole("button", { name: "Reabrir" })).not.toBeInTheDocument();
   });
 
+  it("lets the reviewer confirm an observed evidence as «Cumple»", () => {
+    const decision = buildDecision({ evidence: buildEvidence({ result: "observado" }) });
+
+    render(<ReviewFooter decision={decision} />);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar como «Cumple»" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar como «Observado»" }));
+
+    expect(decision.requestConfirm).toHaveBeenNthCalledWith(1, "cumple");
+    expect(decision.requestConfirm).toHaveBeenNthCalledWith(2);
+  });
+
+  it("does not offer a different result when the auditor already declared «Cumple»", () => {
+    render(<ReviewFooter decision={buildDecision()} />);
+
+    expect(screen.queryByRole("button", { name: /Confirmar como/ })).not.toBeInTheDocument();
+  });
+
   it("offers reopen and the opposite decision for a reviewed evidence", () => {
     const verified = buildDecision({ evidence: buildEvidence({ status: "verificada" }) });
 

@@ -25,10 +25,11 @@ from src.modules.seed.repositories.replace_seed_data_repository import (
 )
 from src.modules.seed.services.load_seed_if_empty_service import LoadSeedIfEmptyService
 from src.modules.seed.services.load_seed_service import LoadSeedService
-from src.modules.tenant.repositories.count_tenant_users_repository import (
-    CountTenantUsersRepository,
-)
+from src.modules.project.repositories.find_project_repository import FindProjectRepository
 from src.modules.tenant.repositories.find_tenant_repository import FindTenantRepository
+from src.modules.tenant_user.repositories.find_tenant_user_by_email_repository import (
+    FindTenantUserByEmailRepository,
+)
 from src.modules.tenant_user.repositories.save_tenant_user_repository import (
     SaveTenantUserRepository,
 )
@@ -36,6 +37,7 @@ from src.modules.tenant_user.services.bootstrap_demo_users_service import (
     BootstrapDemoUsersService,
 )
 from src.shared.constants.tenant_constants import DEMO_TENANT_ID
+from src.shared.helpers.seed.load_seed_data_helper import load_seed_data
 
 logger = logging.getLogger(__name__)
 
@@ -55,13 +57,14 @@ async def bootstrap_data() -> None:
 
             bootstrap_demo_users_service = BootstrapDemoUsersService(
                 FindTenantRepository(session),
-                CountTenantUsersRepository(session),
+                FindTenantUserByEmailRepository(session),
+                FindProjectRepository(session),
                 SaveTenantUserRepository(session),
             )
             were_created = await bootstrap_demo_users_service.execute(
-                DEMO_TENANT_ID, settings.demo_user_password, now
+                DEMO_TENANT_ID, settings.demo_user_password, now, load_seed_data().project.id
             )
-            logger.info("Demo users created: %s", were_created)
+            logger.info("Demo users created or updated: %s", were_created)
 
     async with async_session_factory() as session:
         bootstrap_platform_admin_service = BootstrapPlatformAdminService(

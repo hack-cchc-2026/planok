@@ -85,6 +85,7 @@ class CreatePaymentStatementService:
             payment_mode=calculated.payment_mode.value,
             prepared_at=now,
             prepared_by=principal.name,
+            prepared_by_company=principal.company,
         )
         apply_payment_statement_calculation(
             statement, calculated.contract, calculated.totals, calculated.totals_clp, calculated.warnings

@@ -25,6 +25,7 @@ def list_backing_evidences(
                 zone_id=work_item.zone_id,
                 photo_url=evidence.photos[0].url,
                 reviewed_by=evidence.reviewed_by,
+                reviewed_by_company=getattr(evidence, "reviewed_by_company", None),
                 verified_at=evidence.reviewed_at or get_evidence_captured_at(evidence),
             )
         )

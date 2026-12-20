@@ -12,7 +12,12 @@ def build_tenant_user_schema(user: TenantUser) -> TenantUserSchema:
         id=user.id,
         name=user.name,
         email=user.email,
+        company=user.company,
         is_active=user.is_active,
         created_at=user.created_at,
         permissions=resolve_effective_permissions(user.granted_permissions(), all_modules),
+        project_permissions={
+            project_id: resolve_effective_permissions(granted, {module for module, _ in granted})
+            for project_id, granted in sorted(user.granted_project_permissions().items())
+        },
     )

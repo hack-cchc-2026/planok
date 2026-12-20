@@ -67,20 +67,33 @@ export interface TenantUser {
   id: string;
   name: string;
   email: string;
+  /** Empresa de la persona (mandante, constructora, ITO...). */
+  company?: string | null;
   isActive: boolean;
   createdAt: string;
+  /** Valen en todos los proyectos de la organización. */
   permissions: Permissions;
+  /** Se suman en cada proyecto, por id de proyecto. */
+  projectPermissions?: Record<string, Permissions>;
+}
+
+export interface TenantProject {
+  id: string;
+  name: string;
+  status: "borrador" | "activo" | "archivado";
 }
 
 export interface CreateTenantUserInput {
   name: string;
   email: string;
+  company?: string | null;
   password: string;
   permissions: Permissions;
 }
 
 export interface UpdateTenantUserInput {
   name?: string;
+  company?: string | null;
   isActive?: boolean;
   password?: string;
 }

@@ -61,6 +61,7 @@ from src.modules.payment.services.get_payment_statement_service import GetPaymen
 from src.modules.payment.services.list_payment_statements_service import ListPaymentStatementsService
 from src.modules.criteria.repositories.list_criteria_proposals_repository import ListCriteriaProposalsRepository
 from src.modules.criteria.services.list_criteria_proposals_service import ListCriteriaProposalsService
+from src.shared.constants.project_constants import PROJECT_NOT_FOUND_MESSAGE
 from src.shared.enums.criteria_proposal_status_enum import CriteriaProposalStatus
 from src.shared.enums.criterion_discipline_enum import CriterionDiscipline
 from src.modules.payment.repositories.list_budget_chapters_repository import ListBudgetChaptersRepository
@@ -77,9 +78,12 @@ from src.shared.schemas.payment_statement_schemas import (
     PaymentStatementSchema,
     UpdateDeclaredProgressSchema,
 )
+from src.modules.project.repositories.save_project_repository import SaveProjectRepository
+from src.modules.project.services.create_project_service import CreateProjectService
 from src.modules.project.services.get_project_overview_service import GetProjectOverviewService
 from src.shared.helpers.project.hide_contract_amounts_helper import can_see_amounts
 from src.modules.project.services.resolve_default_project_service import ResolveDefaultProjectService
+from src.shared.helpers.project.filter_visible_projects_helper import filter_visible_projects
 from src.modules.report.services.get_report_service import GetReportService
 from src.modules.stored_file.repositories.find_stored_file_repository import (
     FindStoredFileRepository,
@@ -138,6 +142,8 @@ from src.shared.helpers.project.resolve_project_today_helper import resolve_proj
 from src.shared.schemas.evidence_command_schemas import CreateEvidenceInputSchema
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
+from src.shared.constants.project_constants import MAX_PROJECT_ADDRESS_LENGTH, MAX_PROJECT_NAME_LENGTH
+from src.shared.schemas.project_command_schemas import CreateProjectSchema
 from src.shared.schemas.tenant_user_schemas import UpdateTenantUserRequestSchema
 
 PermissionRequirement = tuple[Module, PermissionAction]
@@ -186,9 +192,24 @@ class ToolDefinition:
     annotations: dict = field(default_factory=dict)
     # Metadatos extra del descriptor MCP (por ejemplo, openai/fileParams para que ChatGPT entregue archivos).
     meta: dict = field(default_factory=dict)
+    # No basta tener el permiso en un proyecto: crear un proyecto es de la organización.
+    organization_only: bool = False
 
     def is_allowed_for(self, principal: TenantPrincipalSchema) -> bool:
         return not self.any_of or any(principal.has_permission(module, action) for module, action in self.any_of)
+
+    def is_offered_to(self, principal: TenantPrincipalSchema) -> bool:
+        """Se ofrece si el usuario la puede usar en la organización o en alguno de sus proyectos. Las de la
+        organización (crear un proyecto) piden el permiso de la organización, como en la web."""
+        if self.organization_only:
+            return self.is_allowed_for(principal)
+        return not self.any_of or any(
+            principal.has_permission_in_some_project(module, action) for module, action in self.any_of
+        )
+
+    @property
+    def takes_project(self) -> bool:
+        return "project_id" in self.input_model.model_fields
 
     def input_schema(self) -> dict:
         schema = self.input_model.model_json_schema(by_alias=True)
@@ -265,6 +286,13 @@ class RequestCaptureLinkToolInput(ProjectInput):
     media_file_ids: list[str] = Field(default_factory=list, alias="mediaFileIds", max_length=MAX_MEDIA_PER_EVIDENCE, description="fileId de videos o audios ya subidos con upload_media, para incluirlos en la evidencia")
 
 
+class CreateProjectToolInput(BaseModel):
+    name: str = Field(min_length=1, max_length=MAX_PROJECT_NAME_LENGTH, description="Nombre del proyecto u obra")
+    address: str | None = Field(default=None, max_length=MAX_PROJECT_ADDRESS_LENGTH, description="Dirección de la obra con calle, número y comuna. Con ella se ubica la obra (geocerca) y es necesaria para activarla")
+    start_date: date | None = Field(default=None, alias="startDate", description="Inicio planificado, AAAA-MM-DD (opcional)")
+    end_date: date | None = Field(default=None, alias="endDate", description="Término planificado, AAAA-MM-DD (opcional)")
+
+
 class CaptureIdInput(BaseModel):
     capture_id: str = Field(alias="captureId", min_length=1, max_length=36)
 
@@ -309,6 +337,7 @@ class ReviewEvidenceToolInput(ProjectInput):
     decision: str = Field(pattern="^(confirmar|rechazar)$", description="confirmar o rechazar")
     rejection_reason: str | None = Field(default=None, alias="rejectionReason", max_length=500, description="Obligatorio al rechazar")
     progress_pct: float | None = Field(default=None, alias="progressPct", ge=0, le=100, description="Opcional al confirmar, solo si el proyecto paga por avance parcial: % de la partida que se ve ejecutado")
+    result: str | None = Field(default=None, pattern="^(cumple|observado|no_ejecutado)$", description="Opcional y solo al confirmar: resultado final de la partida si no coincide con el que declaró el auditor (por ejemplo cumple, para cerrar una observación sin una auditoría nueva). Queda registrado lo que declaró el auditor")
 
 
 class PaymentStatementInput(ProjectInput):
@@ -469,11 +498,11 @@ async def _resolve_project(context: ToolContext, args: BaseModel) -> tuple[Proje
 
     if project_id:
         project = await FindProjectRepository(context.session).execute(tenant_id, project_id)
-        if project is None:
-            raise ToolError(f"No existe el proyecto {project_id}")
+        if project is None or not context.principal.can_see_project(project_id):
+            raise ToolError(f"{PROJECT_NOT_FOUND_MESSAGE}: {project_id}")
         return project, {"project": {"id": project.id, "name": project.name}}
 
-    project = await ResolveDefaultProjectService(ListProjectsRepository(context.session)).execute(tenant_id)
+    project = await resolve_default_tool_project(context)
     return project, {
         "project": {"id": project.id, "name": project.name},
         "projectNote": (
@@ -482,11 +511,53 @@ async def _resolve_project(context: ToolContext, args: BaseModel) -> tuple[Proje
     }
 
 
+async def resolve_default_tool_project(context: ToolContext) -> Project:
+    """Primer proyecto activo entre los que el usuario puede abrir."""
+    return await ResolveDefaultProjectService(ListProjectsRepository(context.session)).execute(
+        context.principal.tenant_id, context.principal.visible_project_ids()
+    )
+
+
 # ---------- manejadores ----------
 
 
+async def create_project(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, CreateProjectToolInput)
+    project = await CreateProjectService(SaveProjectRepository(context.session)).execute(
+        context.principal,
+        CreateProjectSchema(name=args.name, address=args.address, start_date=args.start_date, end_date=args.end_date),
+        context.now,
+    )
+    return {
+        "project": {
+            "id": project.id,
+            "name": project.name,
+            "status": project.status.value,
+            "address": project.address,
+            "startDate": project.start_date.isoformat() if project.start_date else None,
+            "endDate": project.end_date.isoformat() if project.end_date else None,
+            "located": project.has_geofence,
+            "locatedAt": project.geofence_label,
+        },
+        "note": (
+            "El proyecto quedó en borrador. "
+            + (
+                f"La obra quedó ubicada según su dirección ({project.geofence_label}); confirma con la persona que sea el lugar correcto. "
+                if project.has_geofence
+                else "La obra no quedó ubicada: falta la dirección o no se encontró. Pide a la persona la dirección con calle, número y comuna y corrígela en el portal; sin ubicar no se puede activar. "
+            )
+            + "Para usarlo falta, en el portal (Proyectos): cargar las partidas (importando el presupuesto y la "
+            "carta Gantt) y activarlo; activarlo requiere permiso para aprobar el plan. Mientras esté en borrador "
+            "no acepta evidencias. Usa este projectId en las demás herramientas."
+        ),
+    }
+
+
 async def list_projects(context: ToolContext, _: BaseModel) -> dict:
-    projects = await ListProjectsRepository(context.session).execute(context.principal.tenant_id)
+    projects = filter_visible_projects(
+        await ListProjectsRepository(context.session).execute(context.principal.tenant_id),
+        context.principal.visible_project_ids(),
+    )
     default_project = pick_default_project(projects)
     return {
         "projects": [
@@ -810,13 +881,19 @@ async def review_evidence(context: ToolContext, args: BaseModel) -> dict:
         FindEvidenceByIdRepository(context.session),
         FindProjectRepository(context.session),
         UpdateEvidenceReviewRepository(context.session),
+        FindWorkItemByIdRepository(context.session),
     ).execute(
         project.id,
         args.evidence_id,
         context.principal,
-        ReviewEvidenceSchema(status=decision, rejection_reason=args.rejection_reason, progress_pct=args.progress_pct),
+        ReviewEvidenceSchema(
+            status=decision,
+            rejection_reason=args.rejection_reason,
+            progress_pct=args.progress_pct,
+            result=Result(args.result) if args.result else None,
+        ),
     )
-    return {**project_info, "id": evidence.id, "status": evidence.status.value, "reviewedBy": evidence.reviewed_by}
+    return {**project_info, "id": evidence.id, "status": evidence.status.value, "result": evidence.result.value, "reviewedBy": evidence.reviewed_by}
 
 
 async def update_evidence(context: ToolContext, args: BaseModel) -> dict:
@@ -1050,8 +1127,11 @@ async def get_my_access(context: ToolContext, _: BaseModel) -> dict:
     return {
         "name": principal.name,
         "email": principal.email,
+        "company": principal.company,
         "organization": {"slug": principal.tenant_slug, "name": principal.tenant_name},
-        "permissions": principal.permissions,
+        # Los de la organización valen en todos los proyectos; los de projectPermissions se suman en cada uno.
+        "permissions": principal.base_permissions(),
+        "projectPermissions": principal.project_permissions,
     }
 
 
@@ -1078,7 +1158,8 @@ READ_ONLY = {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": Fa
 WRITE = {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False}
 
 TOOLS: list[ToolDefinition] = [
-    ToolDefinition("get_my_access", "Mis permisos", "Devuelve quién eres, tu organización y tus permisos por módulo.", NoInput, get_my_access, annotations=READ_ONLY),
+    ToolDefinition("get_my_access", "Mis permisos", "Devuelve quién eres, tu empresa, tu organización y tus permisos por módulo: los de la organización valen en todos los proyectos y los de projectPermissions se suman en cada proyecto.", NoInput, get_my_access, annotations=READ_ONLY),
+    ToolDefinition("create_project", "Crear proyecto", "Crea un proyecto (obra) en borrador con su nombre y, opcionalmente, dirección y fechas planificadas de inicio y término. Hazlo solo si la persona lo pidió. Las partidas, la geocerca y la activación se completan después en el portal.", CreateProjectToolInput, create_project, ((Module.PLAN, PermissionAction.WRITE),), is_write=True, module="plan", annotations=WRITE, organization_only=True),
     ToolDefinition("list_projects", "Listar proyectos", "Proyectos de la organización con id, nombre, estado (borrador, activo, archivado), fecha de corte, fecha de trabajo (today) y cuál se usa si no indicas projectId (isDefault).", NoInput, list_projects, PROJECT_VIEW_PERMISSIONS, module="plan", annotations=READ_ONLY),
     ToolDefinition("get_project_overview", "Proyecto y partidas", "Proyecto con recintos y partidas: peso en centésimas de punto (weightBp, 10.000 = 100%), fecha del plan, criterios, estado calculado y etiquetas secundarias (statusNotes: en_revision, observada). Acepta projectId.", ProjectInput, get_project_overview, PROJECT_VIEW_PERMISSIONS, module="plan", annotations=READ_ONLY),
     ToolDefinition("get_dashboard", "Panel de avance", "Avance real, avance del plan, desviación en puntos y días, partidas atrasadas, estado de cada partida y sus etiquetas secundarias (statusNotes: en_revision, observada). Una partida atrasada puede estar además en revisión u observada. Acepta projectId.", ProjectInput, get_dashboard, DASHBOARD_VIEW_PERMISSIONS, module="dashboard", annotations=READ_ONLY),
@@ -1091,7 +1172,7 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("update_evidence", "Corregir evidencia", "Corrige el resultado, los criterios cumplidos o el comentario de una evidencia que sigue pendiente. No cambia fotos ni banderas. Solo quien la registró o quien puede revisar. Acepta projectId.", UpdateEvidenceToolInput, update_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("upload_media", "Subir foto, video o audio", "Guarda una foto, un video (MP4, MOV, WEBM) o un audio (M4A, MP3, WAV, OGG) adjunto en el chat (parámetro file) y devuelve su fileId y los metadatos que traiga (ubicación GPS y fecha de captura) para georreferenciar la evidencia. Máximo 10 MB por foto, 40 MB por video y 15 MB por audio.", UploadMediaToolInput, upload_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE, meta={"openai/fileParams": ["file"]}),
     ToolDefinition("attach_evidence_media", "Adjuntar video o audio", "Agrega hasta 5 videos o audios a una evidencia pendiente. Solo quien la registró o quien puede revisar. Acepta projectId.", AttachEvidenceMediaToolInput, attach_evidence_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
-    ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Hazlo solo si la persona lo pidió explícitamente. Para revisar, abre la evidencia con get_evidence y revisa fotos, banderas, videos y audios.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
+    ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Al confirmar se puede indicar result (por ejemplo cumple) si el resultado final no coincide con el que declaró el auditor. Hazlo solo si la persona lo pidió explícitamente. Para revisar, abre la evidencia con get_evidence y revisa fotos, banderas, videos y audios.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
     ToolDefinition("list_criteria_proposals", "Listar criterios propuestos", "Criterios de revisión propuestos desde las especialidades (eléctrica, sanitaria, estructura), los planos de referencia y la memoria, para partidas existentes: texto, partida, piso, disciplina, origen (por ejemplo ELE-01 · EL-TABL), método (reglas o modelo) y estado (propuesto, aceptado o descartado). Filtra por piso, disciplina y estado. Proponer, aceptar, editar o descartar se hace en la web. Acepta projectId.", CriteriaProposalsInput, list_criteria_proposals, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
     ToolDefinition("list_payment_statements", "Listar estados de pago", "Estados de pago del proyecto con número, fecha de corte, estado (borrador, enviado, aprobado, observado) y totales en UF y en pesos. Se paga lo verificado con evidencias aprobadas. Acepta projectId.", ProjectInput, list_payment_statements, ((Module.BUDGET, PermissionAction.READ),), module="budget", annotations=READ_ONLY),
     ToolDefinition("get_payment_statement", "Ver estado de pago", "Detalle de un estado de pago por número: por partida, monto contratado, avance declarado y verificado, monto por verificar, acumulado, anterior y del período, con las evidencias aprobadas que lo respaldan; y el resumen con gastos generales, utilidades, neto, retención, IVA y total a pagar. Acepta projectId.", PaymentStatementInput, get_payment_statement, ((Module.BUDGET, PermissionAction.READ),), module="budget", annotations=READ_ONLY),
@@ -1114,7 +1195,7 @@ TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
 
 
 def available_tools(principal: TenantPrincipalSchema, allow_write: bool) -> list[ToolDefinition]:
-    return [tool for tool in TOOLS if tool.is_allowed_for(principal) and (allow_write or not tool.is_write)]
+    return [tool for tool in TOOLS if tool.is_offered_to(principal) and (allow_write or not tool.is_write)]
 
 
 def parse_tool_input(tool: ToolDefinition, raw: dict) -> BaseModel:

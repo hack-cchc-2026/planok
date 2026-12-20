@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
-from src.core.guards.require_permission_guard import require_permission
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.modules.payment.repositories.list_payment_statements_repository import ListPaymentStatementsRepository
 from src.modules.payment.repositories.save_payment_statement_repository import SavePaymentStatementRepository
 from src.modules.payment.routes.payment_dependencies import (
@@ -28,7 +28,7 @@ from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 router = APIRouter(tags=["payments"])
 
 # Preparar, recalcular, editar lo declarado y enviar los hace quien prepara los pagos (budget:write).
-CAN_PREPARE = require_permission(Module.BUDGET, PermissionAction.WRITE)
+CAN_PREPARE = require_project_permission(Module.BUDGET, PermissionAction.WRITE)
 BASE = "/projects/{project_id}/payment-statements"
 
 

@@ -1,5 +1,6 @@
 import type {
   ApplyImportRequest,
+  ArrangePlanResult,
   CriteriaFilters,
   CriteriaProposal,
   Dashboard,
@@ -9,17 +10,21 @@ import type {
   EvidenceReviewRequest,
   GenerateCriteriaRequest,
   GenerateCriteriaResult,
+  QualityCriteriaResult,
   ImportProposal,
   LayerDraft,
+  OrganizationUser,
   PaymentStatement,
   PaymentStatementReview,
   PaymentStatementSummary,
+  Permissions,
   PlanSheet,
   ProjectCard,
   ProjectChanges,
   ProjectDocument,
   ProjectDocumentUpload,
   ProjectDraft,
+  ProjectMember,
   ProjectOverview,
   ProjectSummary,
   Report,
@@ -46,6 +51,8 @@ export interface DataSource {
   uploadProjectDocuments: (projectId: string, uploads: ProjectDocumentUpload[]) => Promise<ProjectDocument[]>;
   getImportProposal: (projectId: string) => Promise<ImportProposal>;
   applyImport: (projectId: string, request: ApplyImportRequest) => Promise<ProjectSummary>;
+  /** Con las partidas guardadas: arma la lámina con el plano cargado, ubica las partidas y redacta criterios. */
+  arrangePlanAfterImport: (projectId: string) => Promise<ArrangePlanResult>;
   /** Láminas del proyecto elegido, con sus capas y recintos. */
   listSheets: () => Promise<PlanSheet[]>;
   createSheet: (draft: SheetDraft) => Promise<PlanSheet>;
@@ -72,7 +79,16 @@ export interface DataSource {
   listCriteriaProposals: (filters?: CriteriaFilters) => Promise<CriteriaProposal[]>;
   /** Propone criterios desde una lámina, o desde todo el proyecto sin sheetId. */
   generateCriteriaProposals: (request: GenerateCriteriaRequest) => Promise<GenerateCriteriaResult>;
+  /** El asistente redacta criterios de calidad para las partidas sin criterios; no necesita planos. */
+  generateQualityCriteria: () => Promise<QualityCriteriaResult>;
   acceptCriteriaProposals: (ids: string[]) => Promise<ReviewCriteriaResult>;
   discardCriteriaProposals: (ids: string[]) => Promise<ReviewCriteriaResult>;
   updateCriteriaProposal: (id: string, text: string) => Promise<CriteriaProposal>;
+  /** Personas de la organización (necesita usuarios:ver). */
+  listOrganizationUsers: () => Promise<OrganizationUser[]>;
+  /** Personas de un proyecto, con su empresa y permisos (no tiene que ser el elegido). */
+  listProjectMembers: (projectId: string) => Promise<ProjectMember[]>;
+  /** Agrega a la persona al proyecto o cambia sus permisos ahí; sin permisos, la quita. */
+  saveProjectMember: (projectId: string, userId: string, permissions: Permissions) => Promise<ProjectMember | null>;
+  removeProjectMember: (projectId: string, userId: string) => Promise<void>;
 }

@@ -21,3 +21,6 @@ export const MEMORY_PAYMENT_MESSAGE
 
 export const MEMORY_CRITERIA_MESSAGE
   = "Proponer y revisar criterios requiere conexión con el servidor.";
+
+export const MEMORY_MEMBERS_MESSAGE
+  = "Ver y cambiar las personas de un proyecto requiere conexión con el servidor.";

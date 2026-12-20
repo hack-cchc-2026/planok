@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useDataSource } from "@/shared/lib/data-source";
-import type { Evidence } from "@/types";
+import type { Evidence, Result } from "@/types";
 import { isRejectionReasonValid, normalizeRejectionReason } from "../lib";
 
 export type ReviewMode = "idle" | "confirming_flags" | "rejecting";
@@ -22,9 +22,10 @@ export function useReviewDecision(evidence: Evidence, asksProgress = false) {
   const [progressPct, setProgressPct] = useState(
     evidence.progressPct == null ? "" : String(evidence.progressPct).replace(".", ","),
   );
+  const [pendingResult, setPendingResult] = useState<Result | undefined>(undefined);
   const currentEvidence = savedEvidence ?? evidence;
 
-  async function submit(status: Evidence["status"], rejectionReason?: string) {
+  async function submit(status: Evidence["status"], rejectionReason?: string, result?: Result) {
     const progress = status === "verificada" && asksProgress ? readProgress(progressPct) : null;
     if (progress === undefined) {
       setError(PROGRESS_INVALID_MESSAGE);
@@ -37,7 +38,7 @@ export function useReviewDecision(evidence: Evidence, asksProgress = false) {
 
     try {
       setSavedEvidence(
-        await dataSource.reviewEvidence({ evidenceId: evidence.id, status, rejectionReason, progressPct: progress }),
+        await dataSource.reviewEvidence({ evidenceId: evidence.id, status, rejectionReason, progressPct: progress, result }),
       );
       setMode("idle");
       setReason("");
@@ -48,8 +49,10 @@ export function useReviewDecision(evidence: Evidence, asksProgress = false) {
     }
   }
 
-  function requestConfirm() {
+  /** Con `result`, la revisión deja ese resultado final (por ejemplo «cumple» sobre una observación). */
+  function requestConfirm(result?: Result) {
     setError(null);
+    setPendingResult(result);
 
     if (currentEvidence.flags.length > 0) {
       setMode("confirming_flags");
@@ -57,7 +60,7 @@ export function useReviewDecision(evidence: Evidence, asksProgress = false) {
       return;
     }
 
-    void submit("verificada");
+    void submit("verificada", undefined, result);
   }
 
   function requestReject() {
@@ -71,7 +74,7 @@ export function useReviewDecision(evidence: Evidence, asksProgress = false) {
   }
 
   function confirmWithFlags() {
-    void submit("verificada");
+    void submit("verificada", undefined, pendingResult);
   }
 
   function submitRejection() {

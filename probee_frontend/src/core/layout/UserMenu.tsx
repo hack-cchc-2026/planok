@@ -120,6 +120,7 @@ export function UserMenu({ variant = "footer", collapsed = false, links = [], ac
           <div className="border-b border-line/10 px-3.5 py-3">
             <p className="truncate text-sm font-semibold text-content-strong">{user.name}</p>
             <p className="truncate text-sm text-content-muted">{user.email}</p>
+            {user.company && <p className="truncate text-sm text-content-muted">{`Empresa: ${user.company}`}</p>}
             <p className="mt-1 truncate text-sm text-content-muted">
               {`Organización: ${tenantName} (${user.tenant.slug})`}
             </p>

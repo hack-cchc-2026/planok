@@ -62,6 +62,10 @@ class Settings(BaseSettings):
 
     # Orígenes de navegador aceptados por el servidor MCP (además de public_base_url), separados por coma.
     mcp_allowed_origins_raw: str = Field(alias="MCP_ALLOWED_ORIGINS")
+    # Geocodificador para ubicar la obra desde su dirección (Nominatim/OpenStreetMap). Vacío lo apaga.
+    geocoder_url: str = "https://nominatim.openstreetmap.org"
+    geocoder_user_agent: str = ""
+    geocoder_country_codes: str = "cl"
 
     @computed_field
     @property

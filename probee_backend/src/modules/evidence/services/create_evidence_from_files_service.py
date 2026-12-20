@@ -121,6 +121,7 @@ class CreateEvidenceFromFilesService:
                 id=next_evidence_id([item.id for item in existing]),
                 work_item_id=work_item.id,
                 auditor=principal.name,
+                auditor_company=principal.company,
                 result=request.result.value,
                 criteria_met=list(dict.fromkeys(request.criteria_met)),
                 comment=request.comment.strip(),

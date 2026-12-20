@@ -245,6 +245,12 @@ describe("describeVerification", () => {
     expect(text).toMatch(/^Verificada por Dani el 14 dic/);
   });
 
+  it("adds the reviewer's company when it is known", () => {
+    const text = describeVerification({ ...buildBacking("P05", "2026-12-14T15:00:00Z"), reviewedByCompany: "Inspección técnica demo" });
+
+    expect(text).toMatch(/^Verificada por Dani \(Inspección técnica demo\) el 14 dic/);
+  });
+
   it("omits the reviewer when there is none", () => {
     const text = describeVerification({ ...buildBacking("P05", "2026-12-14T15:00:00Z"), reviewedBy: null });
 

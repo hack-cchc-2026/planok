@@ -121,6 +121,7 @@ class CreateEvidenceService:
             id=f"E-{uuid4().hex[:8]}",
             work_item_id=work_item.id,
             auditor=actor.name,
+            auditor_company=actor.company,
             photos=photos,
             result=upload.result,
             criteria_met=upload.criteria_met,

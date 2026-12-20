@@ -16,6 +16,7 @@ from src.modules.project.models.plan_sheet_model import PlanSheet  # noqa: F401
 from src.modules.project.models.sheet_layer_model import SheetLayer  # noqa: F401
 from src.modules.project.models.zone_model import Zone  # noqa: F401
 from src.modules.tenant.models.tenant_model import Tenant  # noqa: F401
+from src.modules.tenant_user.models.project_permission_model import ProjectPermission  # noqa: F401
 from src.modules.tenant_user.models.tenant_user_model import TenantUser  # noqa: F401
 from src.modules.tenant_user.models.tenant_user_permission_model import (  # noqa: F401
     TenantUserPermission,

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
+from src.core.guards.require_project_permission_guard import require_any_project_permission
 from src.core.guards.require_permission_guard import require_any_permission
 from src.modules.evidence.repositories.list_evidences_repository import (
     ListEvidencesRepository,
@@ -33,7 +34,7 @@ async def list_evidences(
     project_id: str,
     status_filter: EvidenceStatus | None = Query(default=None, alias="status"),
     work_item_id: str | None = Query(default=None, alias="workItemId"),
-    principal: TenantPrincipalSchema = Depends(require_any_permission(*PROJECT_VIEW_PERMISSIONS)),
+    principal: TenantPrincipalSchema = Depends(require_any_project_permission(*PROJECT_VIEW_PERMISSIONS)),
     session: AsyncSession = Depends(get_session),
 ) -> list[EvidenceSchema]:
     return await build_list_evidences_service(session).execute(

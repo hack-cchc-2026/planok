@@ -22,6 +22,7 @@ import { CriteriaBulkBar } from "./CriteriaBulkBar";
 import { CriteriaProposalsTable } from "./CriteriaProposalsTable";
 import { CriteriaToolbar } from "./CriteriaToolbar";
 import { EditCriterionModal } from "./EditCriterionModal";
+import { GenerateQualityCriteriaButton } from "./GenerateQualityCriteriaButton";
 import { ProposeCriteriaButton } from "./ProposeCriteriaButton";
 
 
@@ -119,12 +120,19 @@ function CriteriaContent() {
     });
   }
 
+  const actions = (
+    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row [&>button]:w-full sm:[&>button]:w-auto">
+      <GenerateQualityCriteriaButton />
+      <ProposeCriteriaButton variant="primary" showReviewLink={false} />
+    </div>
+  );
+
   return (
     <div className="flex w-full flex-col gap-4 px-4 py-4 md:px-6 md:py-6">
       {proposals.length === 0
         ? (
             <div className="flex flex-col gap-4">
-              {canEdit && <div className="flex justify-end"><ProposeCriteriaButton variant="primary" showReviewLink={false} /></div>}
+              {canEdit && <div className="flex justify-end">{actions}</div>}
               <EmptyState
                 icon={ListChecks}
                 title="Aún no hay criterios propuestos"
@@ -141,7 +149,7 @@ function CriteriaContent() {
                 levels={levels}
                 hasProjectWide={proposals.some((proposal) => proposal.level === null)}
                 summary={`${visible.length} de ${proposals.length} criterios · ${pending} por revisar`}
-                action={canEdit ? <ProposeCriteriaButton variant="primary" showReviewLink={false} /> : null}
+                action={canEdit ? actions : null}
                 onChange={setFilters}
               />
               {canEdit && (

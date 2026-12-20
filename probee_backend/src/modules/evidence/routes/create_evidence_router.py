@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
+from src.core.guards.require_project_permission_guard import require_project_permission
 from src.core.guards.require_permission_guard import require_permission
 from src.modules.evidence.repositories.create_evidence_repository import (
     CreateEvidenceRepository,
@@ -48,7 +49,7 @@ async def create_evidence(
     project_id: str,
     request: Request,
     # El permiso va antes del formulario: sin permiso responde 403 sin leer las fotos.
-    actor: TenantPrincipalSchema = Depends(require_permission(Module.EVIDENCE, PermissionAction.WRITE)),
+    actor: TenantPrincipalSchema = Depends(require_project_permission(Module.EVIDENCE, PermissionAction.WRITE)),
     upload: EvidenceUploadSchema = Depends(read_evidence_upload),
     session: AsyncSession = Depends(get_session),
 ) -> EvidenceSchema:

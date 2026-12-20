@@ -19,3 +19,7 @@ class ProjectSchema(ApiSchema):
     geofence: GeofenceSchema
     contract: ProjectContractSchema = ProjectContractSchema()
     payment_mode: PaymentMode = PaymentMode.MILESTONE
+    # La obra está ubicada (geocerca con centro real) y desde dónde: "address" (su dirección) o "manual".
+    has_geofence: bool = False
+    geofence_source: str | None = None
+    geofence_label: str | None = None

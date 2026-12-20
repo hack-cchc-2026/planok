@@ -46,6 +46,7 @@ class UpdateTenantUserService:
             and user.id == grantor.user_id
             and request.is_active is None
             and request.password is None
+            and "company" not in request.model_fields_set
         )
         if not only_renames_self:
             current_permissions = build_tenant_user_schema(user).permissions
@@ -53,6 +54,8 @@ class UpdateTenantUserService:
 
         if request.name is not None:
             user.name = request.name
+        if "company" in request.model_fields_set:
+            user.company = request.company
         if request.is_active is not None:
             user.is_active = request.is_active
         if request.password is not None:

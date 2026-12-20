@@ -9,6 +9,11 @@ from src.modules.seed.repositories.replace_seed_data_repository import (
 )
 from src.modules.seed.services.load_seed_service import LoadSeedService
 from src.modules.seed.services.reset_seed_service import ResetSeedService
+from src.modules.project.repositories.find_project_repository import FindProjectRepository
+from src.modules.tenant.repositories.find_tenant_repository import FindTenantRepository
+from src.modules.tenant_user.repositories.find_tenant_user_by_email_repository import FindTenantUserByEmailRepository
+from src.modules.tenant_user.repositories.save_tenant_user_repository import SaveTenantUserRepository
+from src.modules.tenant_user.services.bootstrap_demo_users_service import BootstrapDemoUsersService
 from src.shared.enums.module_enum import Module
 from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
@@ -28,6 +33,12 @@ async def reset_seed(
     session: AsyncSession = Depends(get_session),
 ) -> None:
     reset_seed_service = ResetSeedService(
-        LoadSeedService(ReplaceSeedDataRepository(session))
+        LoadSeedService(ReplaceSeedDataRepository(session)),
+        BootstrapDemoUsersService(
+            FindTenantRepository(session),
+            FindTenantUserByEmailRepository(session),
+            FindProjectRepository(session),
+            SaveTenantUserRepository(session),
+        ),
     )
     await reset_seed_service.execute(principal.tenant_id)

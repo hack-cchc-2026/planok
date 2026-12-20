@@ -1,5 +1,5 @@
 import { MessageSquareText, UserRound } from "lucide-react";
-import { formatDateTime, formatDecimal } from "@/shared/lib/format";
+import { formatDateTime, formatDecimal, formatPerson } from "@/shared/lib/format";
 import {
   CriteriaList,
   EvidenceFlagList,
@@ -16,13 +16,13 @@ interface ReviewEvidenceBodyProps {
 }
 
 export function ReviewEvidenceBody({ evidence, workItem, geofence }: ReviewEvidenceBodyProps) {
-  const hasReviewData = evidence.reviewedBy !== null || evidence.rejectionReason !== null;
+  const hasReviewData = evidence.reviewedBy !== null || evidence.rejectionReason !== null || Boolean(evidence.declaredResult);
 
   return (
     <div className="flex flex-col gap-6">
       <p className="flex flex-wrap items-center gap-x-2 text-base md:text-sm">
         <UserRound className="h-4 w-4 text-content-muted" aria-hidden />
-        <span className="font-semibold text-content-strong">{evidence.auditor}</span>
+        <span className="font-semibold text-content-strong">{formatPerson(evidence.auditor, evidence.auditorCompany)}</span>
         <span className="text-content-muted">{`· ${formatDateTime(evidence.registeredAt)}`}</span>
       </p>
 

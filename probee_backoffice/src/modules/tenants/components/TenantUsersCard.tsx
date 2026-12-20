@@ -3,7 +3,7 @@
 import { Plus, Users } from "lucide-react";
 import { useState } from "react";
 import { ApiError, type PlatformApi, UNEXPECTED_ERROR_MESSAGE } from "@/shared/lib/api";
-import { limitToEnabledModules } from "@/shared/lib/permissions";
+import { countPermissions, limitToEnabledModules } from "@/shared/lib/permissions";
 import { Badge, Button, Card, EmptyState, FormError } from "@/shared/ui";
 import type { ModuleCatalogItem, Tenant, TenantUser } from "@/types/platform";
 import { TenantUserModal } from "./TenantUserModal";
@@ -56,6 +56,7 @@ export function TenantUsersCard({ api, tenant, catalog, users, onUsersChange }: 
           {users.map((user) => {
             const effective = limitToEnabledModules(user.permissions, tenant.enabledModules);
             const modules = Object.keys(effective);
+            const projectCount = Object.values(user.projectPermissions ?? {}).filter((permissions) => countPermissions(permissions) > 0).length;
             return (
               <li key={user.id} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
@@ -63,14 +64,19 @@ export function TenantUsersCard({ api, tenant, catalog, users, onUsersChange }: 
                     {user.name}
                     {!user.isActive && <Badge tone="danger">Desactivado</Badge>}
                   </p>
-                  <p className="truncate text-sm text-content-muted">{user.email}</p>
+                  <p className="truncate text-sm text-content-muted">
+                    {user.company ? `${user.email} · ${user.company}` : user.email}
+                  </p>
                   <div className="mt-1.5 flex flex-wrap gap-1">
-                    {modules.length === 0 && <span className="text-xs text-content-faint">Sin permisos</span>}
+                    {modules.length === 0 && projectCount === 0 && <span className="text-xs text-content-faint">Sin permisos</span>}
                     {modules.map((module) => (
                       <Badge key={module} tone="brand">
                         {`${moduleLabels.get(module as keyof typeof effective) ?? module}: ${effective[module as keyof typeof effective]?.join(", ")}`}
                       </Badge>
                     ))}
+                    {projectCount > 0 && (
+                      <Badge tone="neutral">{projectCount === 1 ? "Permisos en 1 proyecto" : `Permisos en ${projectCount} proyectos`}</Badge>
+                    )}
                   </div>
                 </div>
                 <div className="flex gap-2">

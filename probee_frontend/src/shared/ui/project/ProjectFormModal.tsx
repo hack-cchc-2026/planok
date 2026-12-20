@@ -122,8 +122,13 @@ export function ProjectFormModal({ isOpen, project, onClose, onSubmit, canChoose
             disabled={isSaving}
             placeholder="Calle, número y comuna"
             onChange={(event) => update("address", event.target.value)}
+            aria-describedby="project-address-hint"
             className={INPUT_CLASS}
           />
+          <p id="project-address-hint" className="text-sm text-content-muted">
+            Con la dirección se ubica la obra en el mapa: las fotos de evidencia se comparan con un radio de 150 m.
+            Es necesaria para activar el proyecto.
+          </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

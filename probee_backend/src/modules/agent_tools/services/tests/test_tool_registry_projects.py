@@ -90,7 +90,7 @@ class TestProjectTools:
     @pytest.mark.unit
     async def test_an_unknown_project_id_is_a_tool_error(self):
         with patch(f"{REGISTRY}.FindProjectRepository", repository_returning(None)):
-            with pytest.raises(ToolError, match="No existe el proyecto otro"):
+            with pytest.raises(ToolError, match="No se encontró el proyecto: otro"):
                 await get_dashboard(build_context(), ProjectInput(projectId="otro"))
 
     @pytest.mark.unit

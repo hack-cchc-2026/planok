@@ -1,4 +1,4 @@
-import { formatDateTime } from "@/shared/lib/format";
+import { formatDateTime, formatPerson } from "@/shared/lib/format";
 import type { PaymentStatement } from "@/types";
 
 interface PaymentStatementSignaturesProps {
@@ -8,9 +8,9 @@ interface PaymentStatementSignaturesProps {
 export function PaymentStatementSignatures({ statement }: PaymentStatementSignaturesProps) {
   const reviewLabel = statement.status === "observado" ? "Observado por" : "Aprobado por (mandante)";
   const entries = [
-    ["Preparado por (constructora)", statement.preparedBy, statement.preparedAt],
-    ["Enviado por", statement.submittedBy, statement.submittedAt],
-    [reviewLabel, statement.reviewedBy, statement.reviewedAt],
+    ["Preparado por", statement.preparedBy && formatPerson(statement.preparedBy, statement.preparedByCompany), statement.preparedAt],
+    ["Enviado por", statement.submittedBy && formatPerson(statement.submittedBy, statement.submittedByCompany), statement.submittedAt],
+    [reviewLabel, statement.reviewedBy && formatPerson(statement.reviewedBy, statement.reviewedByCompany), statement.reviewedAt],
   ] as const;
 
   return (

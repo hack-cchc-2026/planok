@@ -246,11 +246,16 @@ class TestCriteriaProposals:
             await call(two_projects, "PATCH", path(project_id, f"/{first}"), READER, json={"text": "Otro texto"}),
         ]
         listed = await call(two_projects, "GET", path(project_id), READER)
-        no_plan = await call(two_projects, "GET", path(project_id), principal_for("auditor").model_copy(update={"permissions": {}}))
+        no_plan = await call(
+            two_projects, "GET", path(project_id), principal_for("auditor").model_copy(update={"permissions": {"dashboard": ["read"]}})
+        )
+        # Sin ningún permiso en el proyecto, el proyecto no existe para la persona.
+        nothing = await call(two_projects, "GET", path(project_id), principal_for("auditor").model_copy(update={"permissions": {}}))
 
         assert [attempt.status_code for attempt in attempts] == [403, 403, 403, 403]
         assert (listed.status_code, len(listed.json())) == (200, created["created"])
         assert no_plan.status_code == 403
+        assert nothing.status_code == 404
 
     @pytest.mark.e2e
     async def test_an_archived_project_keeps_its_criteria(self, two_projects):

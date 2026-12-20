@@ -1,5 +1,6 @@
 import type {
   ApplyImportRequest,
+  ArrangePlanResult,
   CriteriaFilters,
   CriteriaProposal,
   Dashboard,
@@ -9,17 +10,21 @@ import type {
   EvidenceReviewRequest,
   GenerateCriteriaRequest,
   GenerateCriteriaResult,
+  QualityCriteriaResult,
   ImportProposal,
   LayerDraft,
+  OrganizationUser,
   PaymentStatement,
   PaymentStatementReview,
   PaymentStatementSummary,
+  Permissions,
   PlanSheet,
   ProjectCard,
   ProjectChanges,
   ProjectDocument,
   ProjectDocumentUpload,
   ProjectDraft,
+  ProjectMember,
   ProjectOverview,
   ProjectSummary,
   Report,
@@ -117,6 +122,17 @@ export class HttpDataSource implements DataSource {
     notifyDataChanged();
 
     return project;
+  }
+
+  async arrangePlanAfterImport(projectId: string): Promise<ArrangePlanResult> {
+    const result = await this.request<ArrangePlanResult>(
+      `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/imports/arrange-plan`,
+      { method: "POST" },
+    );
+
+    notifyDataChanged();
+
+    return result;
   }
 
   listSheets(): Promise<PlanSheet[]> {
@@ -243,6 +259,10 @@ export class HttpDataSource implements DataSource {
     );
   }
 
+  generateQualityCriteria(): Promise<QualityCriteriaResult> {
+    return this.changed(this.request<QualityCriteriaResult>(this.projectPath("/quality-criteria"), { method: "POST" }));
+  }
+
   acceptCriteriaProposals(ids: string[]): Promise<ReviewCriteriaResult> {
     return this.changed(
       this.request<ReviewCriteriaResult>(this.projectPath("/criteria-proposals/accept"), { method: "POST", json: { ids } }),
@@ -324,12 +344,34 @@ export class HttpDataSource implements DataSource {
       this.projectPath(`/evidences/${encodeURIComponent(request.evidenceId)}`),
       {
         method: "PATCH",
-        json: { status: request.status, rejectionReason: request.rejectionReason, progressPct: request.progressPct ?? undefined },
+        json: { status: request.status, rejectionReason: request.rejectionReason, progressPct: request.progressPct ?? undefined, result: request.result },
       },
     );
 
     notifyDataChanged();
 
     return evidence;
+  }
+
+  listOrganizationUsers(): Promise<OrganizationUser[]> {
+    return this.request(`${API_BASE_PATH}/users`);
+  }
+
+  listProjectMembers(projectId: string): Promise<ProjectMember[]> {
+    return this.request(`${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/members`);
+  }
+
+  saveProjectMember(projectId: string, userId: string, permissions: Permissions): Promise<ProjectMember | null> {
+    return this.request(
+      `${API_BASE_PATH}/users/${encodeURIComponent(userId)}/projects/${encodeURIComponent(projectId)}/permissions`,
+      { method: "PUT", json: { permissions } },
+    );
+  }
+
+  async removeProjectMember(projectId: string, userId: string): Promise<void> {
+    await this.request<void>(
+      `${API_BASE_PATH}/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`,
+      { method: "DELETE" },
+    );
   }
 }
