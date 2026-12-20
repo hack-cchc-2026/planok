@@ -192,12 +192,17 @@ class ToolDefinition:
     annotations: dict = field(default_factory=dict)
     # Metadatos extra del descriptor MCP (por ejemplo, openai/fileParams para que ChatGPT entregue archivos).
     meta: dict = field(default_factory=dict)
+    # No basta tener el permiso en un proyecto: crear un proyecto es de la organización.
+    organization_only: bool = False
 
     def is_allowed_for(self, principal: TenantPrincipalSchema) -> bool:
         return not self.any_of or any(principal.has_permission(module, action) for module, action in self.any_of)
 
     def is_offered_to(self, principal: TenantPrincipalSchema) -> bool:
-        """Se ofrece si el usuario la puede usar en la organización o en alguno de sus proyectos."""
+        """Se ofrece si el usuario la puede usar en la organización o en alguno de sus proyectos. Las de la
+        organización (crear un proyecto) piden el permiso de la organización, como en la web."""
+        if self.organization_only:
+            return self.is_allowed_for(principal)
         return not self.any_of or any(
             principal.has_permission_in_some_project(module, action) for module, action in self.any_of
         )
@@ -1140,7 +1145,7 @@ WRITE = {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False
 
 TOOLS: list[ToolDefinition] = [
     ToolDefinition("get_my_access", "Mis permisos", "Devuelve quién eres, tu empresa, tu organización y tus permisos por módulo: los de la organización valen en todos los proyectos y los de projectPermissions se suman en cada proyecto.", NoInput, get_my_access, annotations=READ_ONLY),
-    ToolDefinition("create_project", "Crear proyecto", "Crea un proyecto (obra) en borrador con su nombre y, opcionalmente, dirección y fechas planificadas de inicio y término. Hazlo solo si la persona lo pidió. Las partidas, la geocerca y la activación se completan después en el portal.", CreateProjectToolInput, create_project, ((Module.PLAN, PermissionAction.WRITE),), is_write=True, module="plan", annotations=WRITE),
+    ToolDefinition("create_project", "Crear proyecto", "Crea un proyecto (obra) en borrador con su nombre y, opcionalmente, dirección y fechas planificadas de inicio y término. Hazlo solo si la persona lo pidió. Las partidas, la geocerca y la activación se completan después en el portal.", CreateProjectToolInput, create_project, ((Module.PLAN, PermissionAction.WRITE),), is_write=True, module="plan", annotations=WRITE, organization_only=True),
     ToolDefinition("list_projects", "Listar proyectos", "Proyectos de la organización con id, nombre, estado (borrador, activo, archivado), fecha de corte, fecha de trabajo (today) y cuál se usa si no indicas projectId (isDefault).", NoInput, list_projects, PROJECT_VIEW_PERMISSIONS, module="plan", annotations=READ_ONLY),
     ToolDefinition("get_project_overview", "Proyecto y partidas", "Proyecto con recintos y partidas: peso en centésimas de punto (weightBp, 10.000 = 100%), fecha del plan, criterios, estado calculado y etiquetas secundarias (statusNotes: en_revision, observada). Acepta projectId.", ProjectInput, get_project_overview, PROJECT_VIEW_PERMISSIONS, module="plan", annotations=READ_ONLY),
     ToolDefinition("get_dashboard", "Panel de avance", "Avance real, avance del plan, desviación en puntos y días, partidas atrasadas, estado de cada partida y sus etiquetas secundarias (statusNotes: en_revision, observada). Una partida atrasada puede estar además en revisión u observada. Acepta projectId.", ProjectInput, get_dashboard, DASHBOARD_VIEW_PERMISSIONS, module="dashboard", annotations=READ_ONLY),

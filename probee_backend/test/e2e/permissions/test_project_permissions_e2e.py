@@ -177,6 +177,17 @@ class TestToolsIsolation:
         assert access["projectPermissions"] == {SEED_PROJECT_ID: {"evidence": ["read"]}}
 
 
+    @pytest.mark.e2e
+    async def test_creating_a_project_needs_plan_write_in_the_organization(self, two_projects):
+        carla = only_in_project({SEED_PROJECT_ID: {"plan": ["read", "write"]}})
+
+        denied = await run_tool(two_projects, carla, "create_project", {"name": "Obra de Carla"}, ActivityChannel.MCP)
+
+        assert denied == {"error": "No tienes permiso para esta acción"}
+        assert "create_project" not in {tool.name for tool in available_tools(carla, allow_write=True)}
+        assert "create_project" in {tool.name for tool in available_tools(ADMIN.model_copy(update={"permissions": {"plan": ["read", "write"]}}), allow_write=True)}
+
+
 class TestProjectMembers:
     @pytest.mark.e2e
     async def test_admin_adds_changes_and_removes_a_person_from_a_project(self, demo_people):
