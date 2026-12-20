@@ -194,7 +194,7 @@ flowchart TB
 | Frontend | Next.js 15, React 19, TypeScript estricto, Tailwind CSS, Recharts, Three.js con React Three Fiber, `react-zoom-pan-pinch`, Vitest |
 | Backend | FastAPI, Pydantic 2, SQLAlchemy 2 async, asyncpg, Alembic, pytest |
 | Backoffice | Next.js 15, React 19, TypeScript, Tailwind CSS, Vitest |
-| Datos | PostgreSQL con pgvector. Archivos en disco (`STORAGE_BACKEND=local`) o en S3 (`STORAGE_BACKEND=s3`; LocalStack en local) |
+| Datos | PostgreSQL con pgvector. Archivos en disco (`STORAGE_BACKEND=local`, lo que usa la demo); el backend también admite S3 (`STORAGE_BACKEND=s3`; LocalStack en local) |
 | Modelos | Asistente por organización: Amazon Bedrock, Anthropic, OpenAI o compatible, o Gemini |
 | Infraestructura | Docker Compose por repositorio, una instancia de Amazon Lightsail con Caddy (HTTPS automático con Let's Encrypt) y dominio de sslip.io |
 
@@ -424,7 +424,7 @@ El backend, el frontend y el backoffice se instalan en una instancia de Amazon L
 - **Perfiles de Compose** con `COMPOSE_PROFILES`: `local` levanta LocalStack (S3 de desarrollo) y `prod` levanta Caddy.
 - **HTTPS:** lo hace Caddy dentro de la misma instancia. Pide y renueva solo el certificado de Let's Encrypt para `PUBLIC_DOMAIN`. No hay balanceador ni certificado de AWS; el firewall de Lightsail solo debe abrir los puertos 80 y 443.
 - En producción solo Caddy publica puertos (80 y 443) y apunta únicamente al frontend. Backend y base de datos no se exponen; la API llega por el frontend en `/api/...`, y `/mcp`, `/oauth` y `/.well-known` se reenvían al backend.
-- Los archivos (fotos, videos, audios, documentos y planos) se guardan en disco, en el volumen `probee_storage_data` (`STORAGE_BACKEND=local`), o en un bucket S3 con `STORAGE_BACKEND=s3` y el rol de IAM de la instancia, sin llaves en el `.env`.
+- **Archivos:** la demo guarda las fotos, videos, audios, documentos y planos en el disco de la instancia, en el volumen de Docker `probee_storage_data` (`STORAGE_BACKEND=local`). El backend también puede usar un bucket S3 (`STORAGE_BACKEND=s3`, con el rol de IAM de la instancia y sin llaves en el `.env`), pero hoy no se usa. Los respaldos de `scripts/deploy.sh` incluyen la base de datos, no los archivos.
 - **Dominio:** la demo usa `18-207-124-240.sslip.io`. sslip.io es un servicio de DNS que responde con la IP escrita en el nombre, así que no hay que registrar un dominio ni configurar DNS: basta con la IP pública de la instancia de Lightsail.
 
 ### Cómo desplegar a la demo
