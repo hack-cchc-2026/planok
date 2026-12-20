@@ -6,13 +6,14 @@ import { useEffect, useState } from "react";
 
 import { useDataSource } from "@/shared/lib/data-source";
 import { useProjectSelectionContext } from "@/shared/lib/project-selection";
-import { cn } from "@/shared/lib/utils";
 import { Button, Card, EmptyState, PageSkeleton } from "@/shared/ui";
 import type { ImportProposal, ImportWorkItem, ProjectDocumentUpload } from "@/types";
 
 import { findWorkItemProblems, readsPdfWithModel, updateWorkItem } from "../lib/import-work-items";
+import { ImportStepper } from "./ImportStepper";
 import { ImportWorkItemsTable } from "./ImportWorkItemsTable";
 import { ProjectStep } from "./ProjectStep";
+import { StepCard } from "./StepCard";
 import { UploadStep } from "./UploadStep";
 import { WarningsStep } from "./WarningsStep";
 
@@ -125,30 +126,16 @@ export function ProjectImportView() {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-8">
-      <ol className="flex flex-wrap gap-2" aria-label="Pasos">
-        {IMPORT_STEPS.map((label, index) => (
-          <li
-            key={label}
-            aria-current={index === step ? "step" : undefined}
-            className={cn(
-              "rounded-full px-3 py-1 text-sm",
-              index === step ? "bg-brand-600 text-white" : index < step ? "bg-brand-600/10 text-brand-700" : "bg-canvas text-content-muted",
-            )}
-          >
-            {`${index + 1}. ${label}`}
-          </li>
-        ))}
-      </ol>
-
+    <div className="flex w-full flex-col gap-5 px-4 pb-4 pt-4 md:gap-6 md:px-6 md:py-6">
+      <ImportStepper steps={IMPORT_STEPS} current={step} />
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-base text-red-800 ring-1 ring-inset ring-red-600/15 md:text-sm">{error}</p>
       )}
 
       {step === 0 && <UploadStep isBusy={isBusy} onContinue={readDocuments} />}
 
       {proposal && step > 0 && step < DONE_STEP && readsPdfWithModel(proposal) && (
-        <p role="status" className="flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p role="status" className="flex gap-3 rounded-xl bg-amber-50/80 px-4 py-3 text-base text-amber-900 ring-1 ring-inset ring-amber-600/15 md:text-sm">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span>
             {"El asistente transcribió el presupuesto o la Gantt desde un PDF: esos datos van marcados «Asistente» con su página. Revísalos contra el documento antes de aplicar."}
@@ -170,35 +157,33 @@ export function ProjectImportView() {
       )}
 
       {step === 2 && (
-        <Card className="flex flex-col gap-4 p-5">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold text-content-strong">3. Revisa las partidas</h2>
-            <p className="text-sm text-content-muted">
-              Las de pago suman el 100 % de la obra. Los hitos y las actividades sin capítulo en el presupuesto quedan de control,
-              sin peso. Una actividad por piso es una partida para todo ese piso.
-            </p>
-          </div>
+        <StepCard
+          title="3. Revisa las partidas"
+          description="Las de pago suman el 100 % de la obra. Los hitos y las actividades sin capítulo en el presupuesto quedan de control, sin peso. Una actividad por piso es una partida para todo ese piso."
+        >
           <ImportWorkItemsTable
             items={workItems}
             onChange={(id, changes) => setWorkItems((current) => updateWorkItem(current, id, changes))}
           />
-        </Card>
+        </StepCard>
       )}
 
       {proposal && step === 3 && <WarningsStep warnings={proposal.warnings} problems={problems} />}
 
       {step === DONE_STEP && (
-        <Card className="flex flex-col items-start gap-3 p-5">
-          <p className="flex items-center gap-2 text-lg font-semibold text-content-strong">
-            <CheckCircle2 className="h-6 w-6 text-emerald-600" aria-hidden />
+        <Card className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 px-6 py-8 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-600/20">
+            <CheckCircle2 className="h-7 w-7" aria-hidden />
+          </span>
+          <p className="text-lg font-semibold text-content-strong">
             {`Se guardaron ${workItems.length} partidas en el borrador.`}
           </p>
-          <p className="text-sm text-content-muted">
+          <p className="text-base text-content-muted md:text-sm">
             {selection.canChangeProjectStatus
               ? "Actívalo para que reciba evidencias y aparezca su avance en el panel y el informe."
               : "Quien aprueba el plan de tu organización debe activarlo para que reciba evidencias."}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
             {selection.canChangeProjectStatus && (
               <Button disabled={isBusy} onClick={activate}>
                 {isBusy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
@@ -211,7 +196,7 @@ export function ProjectImportView() {
       )}
 
       {step > 0 && step < DONE_STEP && (
-        <div className="flex flex-wrap justify-between gap-3">
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex justify-between gap-3 border-t border-line/[0.08] bg-panel/90 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
           <Button variant="secondary" disabled={isBusy} onClick={() => setStep(step - 1)}>
             <ArrowLeft className="h-5 w-5" aria-hidden />
             Atrás
