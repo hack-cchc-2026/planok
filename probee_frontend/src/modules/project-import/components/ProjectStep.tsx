@@ -4,6 +4,7 @@ import { useProjectSelectionContext } from "@/shared/lib/project-selection";
 import { Card } from "@/shared/ui";
 import type { ImportBudget, ImportProject } from "@/types";
 
+import { ModelOriginBadge } from "./ModelOriginBadge";
 import { INPUT_CLASS, LABEL_CLASS } from "./styles";
 
 type TextField = "name" | "address" | "ownerName" | "contractorName" | "contractMode" | "currency";
@@ -44,21 +45,25 @@ function formatAmount(amount: number | null): string {
 interface ProjectStepProps {
   project: ImportProject;
   sources: Record<string, string>;
+  /** Campos que leyó el asistente. */
+  modelFields?: string[];
   budget: ImportBudget | null;
   onChange: (project: ImportProject) => void;
 }
 
-function Source({ field, sources }: { field: string; sources: Record<string, string> }) {
+function Source({ field, sources, modelFields }: { field: string; sources: Record<string, string>; modelFields: string[] }) {
   const source = sources[field];
+  const page = source?.match(/página (\d+)/)?.[1];
 
   return (
-    <p className="truncate text-xs text-content-muted" title={source}>
-      {source ? `Origen: ${source}` : "Sin dato en los documentos"}
+    <p className="flex min-w-0 items-center gap-1.5 text-xs text-content-muted">
+      {modelFields.includes(field) && <ModelOriginBadge page={page ? Number(page) : null} source={source} />}
+      <span className="truncate" title={source}>{source ? `Origen: ${source}` : "Sin dato en los documentos"}</span>
     </p>
   );
 }
 
-export function ProjectStep({ project, sources, budget, onChange }: ProjectStepProps) {
+export function ProjectStep({ project, sources, modelFields = [], budget, onChange }: ProjectStepProps) {
   const canSeeAmounts = useProjectSelectionContext()?.canSeeAmounts ?? false;
   const numberFields = canSeeAmounts ? NUMBER_FIELDS : NUMBER_FIELDS.filter(([field]) => !AMOUNT_FIELDS.includes(field));
 
@@ -84,7 +89,7 @@ export function ProjectStep({ project, sources, budget, onChange }: ProjectStepP
                 onChange={(event) => update(field, event.target.value || null)}
                 className={INPUT_CLASS}
               />
-              <Source field={field} sources={sources} />
+              <Source field={field} sources={sources} modelFields={modelFields} />
             </div>
           ))}
           {DATE_FIELDS.map(([field, label]) => (
@@ -97,7 +102,7 @@ export function ProjectStep({ project, sources, budget, onChange }: ProjectStepP
                 onChange={(event) => update(field, event.target.value || null)}
                 className={INPUT_CLASS}
               />
-              <Source field={field} sources={sources} />
+              <Source field={field} sources={sources} modelFields={modelFields} />
             </div>
           ))}
           {numberFields.map(([field, label]) => (
@@ -112,7 +117,7 @@ export function ProjectStep({ project, sources, budget, onChange }: ProjectStepP
                 onChange={(event) => update(field, event.target.value === "" ? null : Number(event.target.value))}
                 className={INPUT_CLASS}
               />
-              <Source field={field} sources={sources} />
+              <Source field={field} sources={sources} modelFields={modelFields} />
             </div>
           ))}
         </div>
@@ -124,9 +129,10 @@ export function ProjectStep({ project, sources, budget, onChange }: ProjectStepP
           ? (
               <>
                 <p className="text-sm text-content-muted">
+                  {`${budget.readByModel ? `PDF transcrito por el asistente: ${budget.itemCount} líneas, revisa los montos contra el PDF.` : `Hoja ${budget.sheetName}: ${budget.itemCount} líneas.`} `}
                   {budget.directCost === null
-                    ? `Hoja ${budget.sheetName}: ${budget.itemCount} líneas. No tienes permiso para ver los montos del presupuesto; las partidas muestran su peso en porcentaje.`
-                    : `Hoja ${budget.sheetName}: ${budget.itemCount} líneas. Los montos solo se muestran en este paso; las partidas muestran su peso en porcentaje.`}
+                    ? "No tienes permiso para ver los montos del presupuesto; las partidas muestran su peso en porcentaje."
+                    : "Los montos solo se muestran en este paso; las partidas muestran su peso en porcentaje."}
                 </p>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[520px] text-left text-sm">
@@ -140,7 +146,10 @@ export function ProjectStep({ project, sources, budget, onChange }: ProjectStepP
                     <tbody>
                       {budget.chapters.map((chapter) => (
                         <tr key={chapter.code} className="border-t border-line/[0.06]">
-                          <td className="py-1.5 pr-3">{`${chapter.code}. ${chapter.name}`}</td>
+                          <td className="py-1.5 pr-3">
+                            {`${chapter.code}. ${chapter.name}`}
+                            {chapter.readByModel && <ModelOriginBadge page={chapter.page} source={chapter.source} className="ml-2" />}
+                          </td>
                           <td className="tabular py-1.5 pr-3 text-right">{formatAmount(chapter.directCost)}</td>
                           <td className="tabular py-1.5 text-right">{chapter.paymentItemCount}</td>
                         </tr>

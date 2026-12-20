@@ -224,4 +224,44 @@ describe("ProjectImportView", () => {
 
     expect(screen.getByText("No se pueden cargar documentos")).toBeTruthy();
   });
+
+  it("warns that a budget or Gantt in PDF is read by the assistant, and not for Excel", () => {
+    renderView();
+
+    fireEvent.change(screen.getByLabelText("Carta Gantt"), { target: { files: [new File(["x"], "02_Carta_Gantt.xlsx")] } });
+    expect(screen.queryByRole("note")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Presupuesto"), { target: { files: [new File(["%PDF"], "01_Presupuesto.pdf", { type: "application/pdf" })] } });
+    expect(screen.getByRole("note")).toHaveTextContent("Se leerá con el asistente; revisa los datos antes de aplicar.");
+    expect(screen.getByLabelText("Presupuesto").getAttribute("accept")).toContain(".pdf");
+  });
+
+  it("marks what the assistant read from a PDF with its page and points to the warnings", async () => {
+    getImportProposal.mockResolvedValue({
+      ...PROPOSAL,
+      sources: { cutoffDate: "02_Carta_Gantt.pdf · página 1 · modelo" },
+      modelFields: ["cutoffDate"],
+      budget: {
+        ...PROPOSAL.budget!,
+        readByModel: true,
+        chapters: [{ ...PROPOSAL.budget!.chapters[0], readByModel: true, page: 2, source: "01_Presupuesto.pdf · página 2 · modelo" }],
+      },
+      workItems: PROPOSAL.workItems.map((item) => ({ ...item, readByModel: true, page: 3, source: "02_Carta_Gantt.pdf · página 3 · modelo" })),
+    });
+    renderView();
+
+    fireEvent.click(screen.getByRole("button", { name: "Continuar con los ya cargados" }));
+    await screen.findByRole("heading", { name: "2. Revisa el proyecto y el contrato" });
+
+    expect(screen.getByRole("status")).toHaveTextContent("El asistente transcribió el presupuesto o la Gantt desde un PDF");
+    expect(screen.getByRole("status")).toHaveTextContent("Hay 1 advertencia en el paso 4.");
+    expect(screen.getByText("Asistente · pág. 1").closest("span")?.getAttribute("title")).toBe(
+      "Leído por el asistente: 02_Carta_Gantt.pdf · página 1 · modelo. Revísalo antes de aplicar.",
+    );
+    expect(screen.getByText("Asistente · pág. 2")).toBeTruthy();
+    expect(screen.getByText(/PDF transcrito por el asistente: 63 líneas/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
+    expect(screen.getAllByText("Asistente · pág. 3")).toHaveLength(3);
+  });
 });

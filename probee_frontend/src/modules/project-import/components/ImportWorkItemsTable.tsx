@@ -18,6 +18,7 @@ import {
 } from "@/shared/lib/work-item-filters";
 
 import { percentToBasisPoints, sumPaymentWeights, TOTAL_BASIS_POINTS } from "../lib/import-work-items";
+import { ModelOriginBadge } from "./ModelOriginBadge";
 import { CELL_INPUT_CLASS, LABEL_CLASS } from "./styles";
 
 interface ImportWorkItemsTableProps {
@@ -96,7 +97,12 @@ export function ImportWorkItemsTable({ items, onChange }: ImportWorkItemsTablePr
                     onChange={(event) => onChange(item.id, { name: event.target.value })}
                     className={cn(CELL_INPUT_CLASS, "min-w-64")}
                   />
-                  {item.chapter && <p className="mt-0.5 truncate text-xs text-content-muted">{item.chapter}</p>}
+                  {(item.chapter || item.readByModel) && (
+                    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-content-muted">
+                      {item.readByModel && <ModelOriginBadge page={item.page} source={item.source} />}
+                      {item.chapter && <span className="truncate">{item.chapter}</span>}
+                    </p>
+                  )}
                 </td>
                 <td className="w-28 px-2 py-1.5">
                   <input
