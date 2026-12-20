@@ -45,9 +45,14 @@ export interface SessionUser {
   id: string;
   name: string;
   email: string;
+  /** Empresa de la persona (mandante, constructora, ITO...). */
+  company?: string | null;
   tenant: TenantSummary;
   enabledModules: ModuleKey[];
+  /** Permisos de la organización (todos los proyectos), o los del proyecto elegido ya sumados en la sesión. */
   permissions: Permissions;
+  /** Permisos que se suman en cada proyecto, por id de proyecto. */
+  projectPermissions?: Record<string, Permissions>;
 }
 
 export interface Session {
@@ -180,6 +185,8 @@ export interface Evidence {
   id: string;
   workItemId: string;
   auditor: string;
+  /** Empresa de quien registró, como era en ese momento. */
+  auditorCompany?: string | null;
   photos: Photo[];
   /** Videos y audios que adjuntó un agente MCP o el asistente. Puede faltar en datos antiguos. */
   media?: EvidenceMedia[];
@@ -190,6 +197,7 @@ export interface Evidence {
   status: EvidenceStatus;
   registeredAt: string;
   reviewedBy: string | null;
+  reviewedByCompany?: string | null;
   reviewedAt: string | null;
   rejectionReason: string | null;
   /** % de la partida que se vio ejecutado; solo en proyectos que pagan por avance parcial. */
