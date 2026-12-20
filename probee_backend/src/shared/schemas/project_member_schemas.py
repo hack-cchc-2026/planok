@@ -1,7 +1,5 @@
 from datetime import datetime
 
-from pydantic import Field
-
 from src.shared.schemas.api_schema import ApiSchema
 
 
@@ -21,6 +19,5 @@ class ProjectMemberSchema(ApiSchema):
     granted_at: datetime | None = None
 
 
-class ReplaceProjectMemberRequestSchema(ApiSchema):
-    user_id: str = Field(min_length=1, max_length=36)
+class ReplaceProjectPermissionsRequestSchema(ApiSchema):
     permissions: dict[str, list[str]]

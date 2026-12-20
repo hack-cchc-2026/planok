@@ -12,7 +12,7 @@ from src.modules.tenant_user.services.project_members_service import ProjectMemb
 from src.shared.enums.module_enum import Module
 from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.helpers.evidence.get_utc_now_helper import get_utc_now
-from src.shared.schemas.project_member_schemas import ProjectMemberSchema, ReplaceProjectMemberRequestSchema
+from src.shared.schemas.project_member_schemas import ProjectMemberSchema, ReplaceProjectPermissionsRequestSchema
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 
 router = APIRouter(tags=["users"])
@@ -36,15 +36,20 @@ async def list_project_members(
     return await build_service(session).list_members(principal, project_id)
 
 
-@router.put(BASE, response_model=ProjectMemberSchema | None, status_code=status.HTTP_200_OK)
+@router.put(
+    "/users/{user_id}/projects/{project_id}/permissions",
+    response_model=ProjectMemberSchema | None,
+    status_code=status.HTTP_200_OK,
+)
 async def replace_project_member(
+    user_id: str,
     project_id: str,
-    request: ReplaceProjectMemberRequestSchema,
+    request: ReplaceProjectPermissionsRequestSchema,
     principal: TenantPrincipalSchema = Depends(require_project_permission(Module.USERS, PermissionAction.WRITE)),
     session: AsyncSession = Depends(get_session),
 ) -> ProjectMemberSchema | None:
-    """Agrega a una persona al proyecto o cambia sus permisos ahí. Sin permisos, la quita."""
-    return await build_service(session).replace(principal, project_id, request.user_id, request.permissions, get_utc_now())
+    """Agrega a una persona al proyecto o cambia sus permisos ahí. Sin permisos, la quita (responde null)."""
+    return await build_service(session).replace(principal, project_id, user_id, request.permissions, get_utc_now())
 
 
 @router.delete(f"{BASE}/{{user_id}}", status_code=status.HTTP_204_NO_CONTENT)
