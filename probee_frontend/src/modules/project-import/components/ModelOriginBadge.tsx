@@ -16,7 +16,7 @@ export function ModelOriginBadge({ page, source, className }: ModelOriginBadgePr
     <span
       title={`Leído por el asistente${source ? `: ${source}` : ""}. Revísalo antes de aplicar.`}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800 ring-1 ring-inset ring-brand-600/25",
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800 ring-1 ring-inset ring-brand-600/25",
         className,
       )}
     >
