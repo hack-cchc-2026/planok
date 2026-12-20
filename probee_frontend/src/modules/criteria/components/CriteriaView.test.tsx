@@ -123,7 +123,7 @@ describe("CriteriaView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Aceptar seleccionados" }));
 
     await waitFor(() => expect(dataSource.acceptCriteriaProposals).toHaveBeenCalledWith(["CP-1", "CP-2"]));
-    expect(await screen.findByText("Se aceptaron 2 criterios y quedó en su partida.")).toBeInTheDocument();
+    expect(await screen.findByText("Se aceptaron 2 criterios y quedaron en sus partidas.")).toBeInTheDocument();
   });
 
   it("selects every visible criterion and discards them in a batch", async () => {

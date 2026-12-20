@@ -86,7 +86,9 @@ function CriteriaContent() {
   function accept(ids: string[]) {
     void run(async () => {
       const result = await dataSource.acceptCriteriaProposals(ids);
-      return `${result.proposals.length === 1 ? "Se aceptó 1 criterio" : `Se aceptaron ${result.proposals.length} criterios`} y quedó en su partida.`;
+      return result.proposals.length === 1
+        ? "Se aceptó 1 criterio y quedó en su partida."
+        : `Se aceptaron ${result.proposals.length} criterios y quedaron en sus partidas.`;
     });
   }
 
