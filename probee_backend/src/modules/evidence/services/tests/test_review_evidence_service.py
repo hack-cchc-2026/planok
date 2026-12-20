@@ -9,6 +9,7 @@ from src.core.exceptions.conflict_exception import ConflictException
 from src.core.exceptions.not_found_exception import NotFoundException
 from src.modules.evidence.services.review_evidence_service import ReviewEvidenceService
 from src.shared.enums.evidence_status_enum import EvidenceStatus
+from src.shared.enums.result_enum import Result
 from src.shared.helpers.project.tests.project_support import build_project_model
 from src.core.guards.tests.role_headers_support import principal_for
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
@@ -32,6 +33,7 @@ def build_evidence_model(status: str = "pendiente") -> SimpleNamespace:
         reviewed_by=None,
         reviewed_at=None,
         rejection_reason=None,
+        declared_result=None,
     )
 
 
@@ -40,6 +42,11 @@ async def apply_review(evidence: SimpleNamespace, review) -> SimpleNamespace:
     evidence.reviewed_by = review.reviewed_by
     evidence.reviewed_at = review.reviewed_at
     evidence.rejection_reason = review.rejection_reason
+    if review.result is not None:
+        evidence.declared_result = evidence.declared_result or evidence.result
+        evidence.result = review.result.value
+    if review.criteria_met is not None:
+        evidence.criteria_met = review.criteria_met
 
     return evidence
 
@@ -51,10 +58,13 @@ def build_service(evidence: SimpleNamespace | None, project: SimpleNamespace | N
     find_project_repository.execute.return_value = project
     update_evidence_review_repository = AsyncMock()
     update_evidence_review_repository.execute.side_effect = apply_review
+    find_work_item_by_id_repository = AsyncMock()
+    find_work_item_by_id_repository.execute.return_value = SimpleNamespace(criteria=["Alineadas", "Cierre firme"])
     service = ReviewEvidenceService(
         find_evidence_by_id_repository,
         find_project_repository,
         update_evidence_review_repository,
+        find_work_item_by_id_repository,
     )
 
     return service, update_evidence_review_repository
@@ -110,5 +120,49 @@ class TestReviewEvidenceService:
 
         with pytest.raises(ConflictException):
             await service.execute("auditorium", "E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED))
+
+        update_evidence_review_repository.execute.assert_not_awaited()
+
+
+class TestReviewEvidenceResultOverride:
+    @pytest.mark.unit
+    async def test_confirming_with_complies_closes_an_observed_evidence_and_keeps_what_the_auditor_declared(self):
+        observed = build_evidence_model()
+        observed.result = "observado"
+        observed.criteria_met = ["Alineadas"]
+        service, _ = build_service(observed, PROJECT)
+
+        evidence = await service.execute(
+            "auditorium", "E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED, result=Result.COMPLIES)
+        )
+
+        assert (evidence.status, evidence.result, evidence.declared_result) == (
+            EvidenceStatus.VERIFIED,
+            Result.COMPLIES,
+            Result.OBSERVED,
+        )
+        assert evidence.criteria_met == ["Alineadas", "Cierre firme"]
+
+    @pytest.mark.unit
+    async def test_the_same_result_changes_nothing_and_declares_nothing(self):
+        service, _ = build_service(build_evidence_model(), PROJECT)
+
+        evidence = await service.execute(
+            "auditorium", "E5", ACTOR, ReviewEvidenceSchema(status=EvidenceStatus.VERIFIED, result=Result.COMPLIES)
+        )
+
+        assert (evidence.result, evidence.declared_result) == (Result.COMPLIES, None)
+
+    @pytest.mark.unit
+    async def test_a_result_is_refused_when_rejecting_and_does_not_write(self):
+        service, update_evidence_review_repository = build_service(build_evidence_model(), PROJECT)
+
+        with pytest.raises(BadRequestException):
+            await service.execute(
+                "auditorium",
+                "E5",
+                ACTOR,
+                ReviewEvidenceSchema(status=EvidenceStatus.REJECTED, rejection_reason="Foto borrosa", result=Result.OBSERVED),
+            )
 
         update_evidence_review_repository.execute.assert_not_awaited()

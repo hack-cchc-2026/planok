@@ -11,6 +11,7 @@ from src.modules.evidence.repositories.update_evidence_review_repository import 
     UpdateEvidenceReviewRepository,
 )
 from src.modules.evidence.services.review_evidence_service import ReviewEvidenceService
+from src.modules.project.repositories.find_work_item_by_id_repository import FindWorkItemByIdRepository
 from src.modules.project.repositories.find_project_repository import (
     FindProjectRepository,
 )
@@ -32,6 +33,7 @@ def build_review_evidence_service(session: AsyncSession) -> ReviewEvidenceServic
         FindEvidenceByIdRepository(session),
         FindProjectRepository(session),
         UpdateEvidenceReviewRepository(session),
+        FindWorkItemByIdRepository(session),
     )
 
 

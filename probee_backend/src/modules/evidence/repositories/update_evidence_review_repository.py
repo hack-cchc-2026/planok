@@ -14,6 +14,11 @@ class UpdateEvidenceReviewRepository:
         evidence.reviewed_by_company = review.reviewed_by_company
         evidence.reviewed_at = review.reviewed_at
         evidence.rejection_reason = review.rejection_reason
+        if review.result is not None:
+            evidence.declared_result = evidence.declared_result or evidence.result
+            evidence.result = review.result.value
+            if review.criteria_met is not None:
+                evidence.criteria_met = review.criteria_met
         if review.progress_pct is not None:
             evidence.progress_pct = review.progress_pct
         await self.session.commit()

@@ -31,6 +31,8 @@ class Evidence(BaseModel):
     # Empresa de quien registró y de quien revisó, como era en ese momento.
     auditor_company: Mapped[str | None] = mapped_column(String(120), nullable=True, default=None)
     result: Mapped[str] = mapped_column(String(20))
+    # Lo que declaró el auditor, solo si quien revisó confirmó con otro resultado.
+    declared_result: Mapped[str | None] = mapped_column(String(20), nullable=True, default=None)
     criteria_met: Mapped[list] = mapped_column(JSONB)
     comment: Mapped[str] = mapped_column(String(200), default="")
     flags: Mapped[list] = mapped_column(JSONB)

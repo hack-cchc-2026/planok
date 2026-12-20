@@ -18,6 +18,7 @@ from src.modules.evidence.services.review_evidence_service import ReviewEvidence
 from src.modules.project.repositories.find_project_repository import (
     FindProjectRepository,
 )
+from src.modules.project.repositories.find_work_item_by_id_repository import FindWorkItemByIdRepository
 from src.modules.project.repositories.list_work_items_repository import (
     ListWorkItemsRepository,
 )
@@ -27,6 +28,7 @@ from src.shared.enums.work_item_status_note_enum import WorkItemStatusNote
 from src.core.guards.tests.role_headers_support import principal_for
 from src.shared.constants.tenant_constants import DEMO_TENANT_ID
 from src.shared.schemas.dashboard_schema import DashboardSchema
+from src.shared.enums.result_enum import Result
 from src.shared.schemas.evidence_schema import EvidenceSchema
 from src.shared.schemas.review_evidence_schema import ReviewEvidenceSchema
 
@@ -43,19 +45,21 @@ async def review(
     evidence_id: str,
     status: EvidenceStatus,
     rejection_reason: str | None = None,
+    result: Result | None = None,
 ) -> EvidenceSchema:
     async with session_factory() as session:
         review_evidence_service = ReviewEvidenceService(
             FindEvidenceByIdRepository(session),
             FindProjectRepository(session),
             UpdateEvidenceReviewRepository(session),
+            FindWorkItemByIdRepository(session),
         )
 
         return await review_evidence_service.execute(
             SEED_PROJECT_ID,
             evidence_id,
             REVIEWER,
-            ReviewEvidenceSchema(status=status, rejection_reason=rejection_reason),
+            ReviewEvidenceSchema(status=status, rejection_reason=rejection_reason, result=result),
         )
 
 
@@ -192,3 +196,20 @@ class TestReviewEvidenceIntegration:
     async def test_an_unknown_evidence_is_not_found(self, seeded_session_factory):
         with pytest.raises(NotFoundException):
             await review(seeded_session_factory, "E-none", EvidenceStatus.VERIFIED)
+
+    @pytest.mark.integration
+    async def test_confirming_an_observed_evidence_as_complies_completes_the_work_item_and_keeps_the_declared_result(
+        self, seeded_session_factory
+    ):
+        await review(
+            seeded_session_factory, PENDING_OBSERVED_EVIDENCE_ID, EvidenceStatus.VERIFIED, result=Result.COMPLIES
+        )
+
+        evidence = await read_evidence(seeded_session_factory, PENDING_OBSERVED_EVIDENCE_ID)
+        statuses = await read_statuses(seeded_session_factory)
+
+        assert (evidence.result, evidence.declared_result, statuses[PENDING_OBSERVED_WORK_ITEM_ID]) == (
+            Result.COMPLIES,
+            Result.OBSERVED,
+            WorkItemStatus.COMPLETED,
+        )
