@@ -28,6 +28,8 @@ class CaptureRequest(BaseModel):
     criteria_met: Mapped[list] = mapped_column(JSONB, default=list)
     comment: Mapped[str] = mapped_column(String(200), default="")
     progress_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Videos o audios que el agente ya subió (upload_media): se adjuntan a la evidencia al usar el enlace.
+    media_file_ids: Mapped[list] = mapped_column(JSONB, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

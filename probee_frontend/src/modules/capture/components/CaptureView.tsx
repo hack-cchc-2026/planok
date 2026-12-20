@@ -176,6 +176,11 @@ export function CaptureView() {
 
       <section aria-labelledby="videos-title" className="flex flex-col gap-3">
         <h2 id="videos-title" className="text-base font-semibold text-content-strong">Video (opcional)</h2>
+        {details.preloadedMedia > 0 && (
+          <p className="text-base text-content-muted">
+            {details.preloadedMedia === 1 ? "Ya incluye 1 video que enviaste por el chat." : `Ya incluye ${details.preloadedMedia} videos que enviaste por el chat.`}
+          </p>
+        )}
         <input ref={videoInputRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={(event) => void handleVideo(event)} />
         <Button variant="secondary" disabled={videos.length >= details.maxVideos} onClick={() => videoInputRef.current?.click()}>
           <Video className="h-5 w-5" aria-hidden />

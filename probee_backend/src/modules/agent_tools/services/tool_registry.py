@@ -258,6 +258,7 @@ class RequestCaptureLinkToolInput(ProjectInput):
     criteria_met: list[str] = Field(default_factory=list, alias="criteriaMet", max_length=10, description="Criterios de la partida que se cumplen, con el texto exacto")
     comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
     progress_pct: float | None = Field(default=None, alias="progressPct", ge=0, le=100, description="Solo en proyectos pagados por avance parcial: % de la partida que se ve ejecutado")
+    media_file_ids: list[str] = Field(default_factory=list, alias="mediaFileIds", max_length=MAX_MEDIA_PER_EVIDENCE, description="fileId de videos o audios ya subidos con upload_media, para incluirlos en la evidencia")
 
 
 class CaptureIdInput(BaseModel):
@@ -281,7 +282,7 @@ class CreateEvidenceToolInput(ProjectInput):
     result: Result = Field(description="cumple, observado o no_ejecutado")
     criteria_met: list[str] = Field(default_factory=list, alias="criteriaMet", max_length=10, description="Criterios de la partida que se cumplen, con el texto exacto")
     comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
-    photos: list[PhotoToolInput] = Field(min_length=1, max_length=MAX_PHOTOS_PER_EVIDENCE)
+    photos: list[PhotoToolInput] = Field(default_factory=list, max_length=MAX_PHOTOS_PER_EVIDENCE, description="1 a 3 fotos con fileId de upload_media. Sin fotos, se crea un enlace de captura para que la persona las tome con su teléfono")
     media: list[MediaToolInput] = Field(default_factory=list, max_length=MAX_MEDIA_PER_EVIDENCE, description="Videos o audios opcionales que respaldan la evidencia")
     progress_pct: float | None = Field(default=None, alias="progressPct", ge=0, le=100, description="Solo si el proyecto paga por avance parcial (opcional): % de la partida que se ve ejecutado, de 0 a 100. Si falta y cumple, vale 100")
 
@@ -580,9 +581,66 @@ async def get_evidence(context: ToolContext, args: BaseModel) -> dict:
     return {**project_info, **_dump(evidence)}
 
 
+CAPTURE_LINK_INSTRUCTIONS = (
+    "Entrega el enlace tal cual a la persona y pídele abrirlo en su teléfono, en la obra: ahí toma la foto "
+    "(y si quiere un video) y la ubicación la entrega el GPS del teléfono. No necesita iniciar sesión. "
+    f"El enlace sirve una vez y vence en {CAPTURE_LINK_MINUTES} minutos. Cuando diga que terminó, "
+    "consulta get_capture_status con el captureId."
+)
+
+
+async def _create_capture_link(
+    context: ToolContext,
+    project,
+    project_info: dict,
+    work_item_id: str,
+    result: Result,
+    criteria_met: list[str],
+    comment: str,
+    progress_pct: float | None,
+    media_file_ids: list[str],
+) -> dict:
+    capture, token = await CaptureService(context.session, context.storage).create(
+        context.principal,
+        context.channel,
+        project.id,
+        work_item_id,
+        result,
+        criteria_met,
+        comment,
+        context.now,
+        progress_pct=progress_pct,
+        media_file_ids=media_file_ids,
+    )
+    return {
+        **project_info,
+        "captureId": capture.id,
+        "captureUrl": capture_url(token),
+        "expiresAt": capture.expires_at.isoformat(),
+        "includedMedia": len(capture.media_file_ids or []),
+        "note": CAPTURE_LINK_INSTRUCTIONS,
+    }
+
+
 async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
     assert isinstance(args, CreateEvidenceToolInput)
     project, project_info = await _resolve_project(context, args)
+    if not args.photos:
+        # Sin foto no hay evidencia: en vez de fallar, se prepara el enlace para que la persona la tome
+        # con su teléfono (con el GPS del dispositivo). Los videos ya subidos quedan incluidos.
+        media_ids = [await _media_file_id(context, item) for item in args.media]
+        link = await _create_capture_link(
+            context, project, project_info, args.work_item_id, args.result, args.criteria_met,
+            args.comment, args.progress_pct, media_ids,
+        )
+        return {
+            **link,
+            "status": "capture_link_required",
+            "message": (
+                "La evidencia necesita al menos una foto tomada en la obra. No quedó registrada todavía: "
+                "se creó un enlace de captura con estos datos. " + CAPTURE_LINK_INSTRUCTIONS
+            ),
+        }
     photos = []
     for photo in args.photos:
         file_id = await _file_id_from_input(
@@ -634,7 +692,12 @@ async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
             }
             for index, photo in enumerate(evidence.photos)
         ],
-        "note": "La evidencia queda pendiente hasta que una persona con permiso de revisión la confirme o la rechace.",
+        "note": "La evidencia queda pendiente hasta que una persona con permiso de revisión la confirme o la rechace."
+        + (
+            ""
+            if any(photo.lat is not None for photo in evidence.photos)
+            else " Las fotos no traían GPS: quedó marcada sin ubicación. Para la próxima, usa request_capture_link para que la persona la tome con su teléfono."
+        ),
     }
 
 
@@ -697,7 +760,11 @@ async def upload_media(context: ToolContext, args: BaseModel) -> dict:
     geo_note = (
         "El archivo trae ubicación GPS: se usará para georreferenciar la evidencia."
         if has_position
-        else "El archivo no trae ubicación GPS: la evidencia quedará marcada sin ubicación para quien revisa. No pidas ni inventes coordenadas."
+        else (
+            "El archivo no trae ubicación GPS. No pidas ni inventes coordenadas: para que la evidencia quede "
+            "georreferenciada, usa request_capture_link con la partida y pasa este fileId en mediaFileIds; "
+            "la persona toma la foto con su teléfono y el GPS lo entrega el dispositivo."
+        )
     )
     return {
         "fileId": stored_file.id,
@@ -706,36 +773,18 @@ async def upload_media(context: ToolContext, args: BaseModel) -> dict:
         "sizeBytes": stored_file.size_bytes,
         "metadata": {key: metadata[key] for key in ("lat", "lon", "altitude", "capturedAt", "device") if key in metadata},
         "hasGpsPosition": has_position,
-        "note": f"{next_step} {geo_note}",
+        # Sin GPS el siguiente paso es el enlace de captura, no registrar directo (quedaría sin ubicación).
+        "note": geo_note if not has_position else f"{next_step} {geo_note}",
     }
 
 
 async def request_capture_link(context: ToolContext, args: BaseModel) -> dict:
     assert isinstance(args, RequestCaptureLinkToolInput)
     project, project_info = await _resolve_project(context, args)
-    capture, token = await CaptureService(context.session, context.storage).create(
-        context.principal,
-        context.channel,
-        project.id,
-        args.work_item_id,
-        args.result,
-        args.criteria_met,
-        args.comment,
-        context.now,
-        progress_pct=args.progress_pct,
+    return await _create_capture_link(
+        context, project, project_info, args.work_item_id, args.result, args.criteria_met,
+        args.comment, args.progress_pct, args.media_file_ids,
     )
-    return {
-        **project_info,
-        "captureId": capture.id,
-        "captureUrl": capture_url(token),
-        "expiresAt": capture.expires_at.isoformat(),
-        "note": (
-            "Entrega el enlace tal cual a la persona y pídele abrirlo en su teléfono, en la obra: ahí toma la foto "
-            "(y si quiere un video) y la ubicación la entrega el GPS del teléfono. No necesita iniciar sesión. "
-            f"El enlace sirve una vez y vence en {CAPTURE_LINK_MINUTES} minutos. Cuando diga que terminó, "
-            "consulta get_capture_status con el captureId."
-        ),
-    }
 
 
 async def get_capture_status(context: ToolContext, args: BaseModel) -> dict:
@@ -1017,7 +1066,7 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("get_report", "Informe de avance", "Informe para el mandante: resumen, estado por recinto, hallazgos, partidas atrasadas y evidencias que respaldan el avance. Acepta projectId.", ProjectInput, get_report, ((Module.REPORT, PermissionAction.READ),), module="report", annotations=READ_ONLY),
     ToolDefinition("list_evidences", "Listar evidencias", "Lista evidencias de un proyecto, con filtro opcional por estado o partida. Acepta projectId.", ListEvidencesInput, list_evidences, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("get_evidence", "Ver evidencia", "Detalle de una evidencia: fotos (con enlace temporal), ubicación, banderas y revisión.", EvidenceIdInput, get_evidence, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
-    ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos y, opcionalmente, videos o audios. La ubicación y la hora salen solo de los metadatos de los archivos; no se aceptan coordenadas escritas. El servidor calcula huellas y banderas; queda pendiente de revisión.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
+    ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos (fileId de upload_media) y, opcionalmente, videos o audios. Si no hay foto, o las fotos no traen GPS, usa request_capture_link; si llamas sin fotos, se crea ese enlace automáticamente. La ubicación y la hora salen solo de los metadatos de los archivos o del teléfono; no se aceptan coordenadas escritas. Queda pendiente de revisión. Acepta projectId.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("request_capture_link", "Enlace para capturar evidencia", "Forma recomendada de registrar una evidencia: crea un enlace de un solo uso para que la persona tome la foto o el video con su teléfono y la ubicación la entregue el GPS del dispositivo. Indica la partida, el resultado, los criterios y el comentario; la persona solo captura y envía. Acepta projectId.", RequestCaptureLinkToolInput, request_capture_link, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE, meta={"openai/toolInvocation/invoking": "Creando enlace de captura", "openai/toolInvocation/invoked": "Enlace de captura listo"}),
     ToolDefinition("get_capture_status", "Estado de la captura", "Indica si la persona ya usó el enlace de captura y, si lo hizo, la evidencia registrada con sus banderas y si trae ubicación.", CaptureIdInput, get_capture_status, ((Module.EVIDENCE, PermissionAction.WRITE),), module="evidence", annotations=READ_ONLY),
     ToolDefinition("update_evidence", "Corregir evidencia", "Corrige el resultado, los criterios cumplidos o el comentario de una evidencia que sigue pendiente. No cambia fotos ni banderas. Solo quien la registró o quien puede revisar. Acepta projectId.", UpdateEvidenceToolInput, update_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),

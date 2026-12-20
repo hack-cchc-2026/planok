@@ -117,6 +117,7 @@ class CaptureService:
         comment: str,
         now: datetime,
         progress_pct: float | None = None,
+        media_file_ids: list[str] | None = None,
     ) -> tuple[CaptureRequest, str]:
         if not principal.has_permission(Module.EVIDENCE, PermissionAction.WRITE):
             raise ForbiddenException("No tienes permiso para registrar evidencias")
@@ -132,6 +133,13 @@ class CaptureService:
             raise BadRequestException("Hay criterios que no pertenecen a la partida", "criteriaMet")
         if len(comment.strip()) > MAX_COMMENT_LENGTH:
             raise BadRequestException(f"El comentario puede tener hasta {MAX_COMMENT_LENGTH} caracteres", "comment")
+        media_ids = list(dict.fromkeys(media_file_ids or []))
+        if len(media_ids) > MAX_MEDIA_PER_EVIDENCE:
+            raise BadRequestException(f"Puedes adjuntar hasta {MAX_MEDIA_PER_EVIDENCE} videos o audios", "mediaFileIds")
+        for file_id in media_ids:
+            stored = await FindStoredFileRepository(self.session).execute(principal.tenant_id, file_id)
+            if stored is None or stored.category != FileCategory.EVIDENCE_MEDIA.value:
+                raise BadRequestException(f"No se encontró el video o audio {file_id}. Usa el fileId que devuelve upload_media", "mediaFileIds")
         token = secrets.token_urlsafe(32)
         capture = await self.captures.save(
             CaptureRequest(
@@ -146,6 +154,7 @@ class CaptureService:
                 criteria_met=list(dict.fromkeys(criteria_met)),
                 comment=comment.strip(),
                 progress_pct=progress_pct,
+                media_file_ids=media_ids,
                 created_at=now,
                 expires_at=now + timedelta(minutes=CAPTURE_LINK_MINUTES),
             )
@@ -203,7 +212,8 @@ class CaptureService:
             "comment": capture.comment,
             "expiresAt": capture.expires_at.isoformat(),
             "evidenceId": capture.evidence_id,
-            "maxVideos": MAX_MEDIA_PER_EVIDENCE,
+            "maxVideos": max(MAX_MEDIA_PER_EVIDENCE - len(capture.media_file_ids or []), 0),
+            "preloadedMedia": len(capture.media_file_ids or []),
         }
 
     async def submit(
@@ -216,7 +226,8 @@ class CaptureService:
         capture, principal = await self._resolve(token, now)
         if capture.used_at is not None:
             raise BadRequestException(USED_LINK_MESSAGE, "token")
-        if len(videos) > MAX_MEDIA_PER_EVIDENCE:
+        preloaded = list(capture.media_file_ids or [])
+        if len(videos) + len(preloaded) > MAX_MEDIA_PER_EVIDENCE:
             raise BadRequestException(f"Puedes adjuntar hasta {MAX_MEDIA_PER_EVIDENCE} videos", "videos")
         for video in videos:
             kind = detect_file_kind(video.content)
@@ -252,9 +263,9 @@ class CaptureService:
             raise
         await self.captures.set_evidence(capture.id, evidence.id)
 
+        attachments = [MediaAttachment(file_id) for file_id in preloaded]
         if videos:
             store = StoreFileService(SaveStoredFileRepository(self.session), self.storage)
-            attachments = []
             for video in videos:
                 kind = detect_file_kind(video.content)
                 stored = await store.execute(
@@ -270,6 +281,7 @@ class CaptureService:
                     project_id=capture.project_id,
                 )
                 attachments.append(MediaAttachment(stored.id, video.lat, video.lon, video.captured_at))
+        if attachments:
             await AttachEvidenceMediaService(
                 FindEvidenceByIdRepository(self.session),
                 FindProjectRepository(self.session),
