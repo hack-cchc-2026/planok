@@ -1,4 +1,4 @@
-import { formatLongDate, formatShortDate } from "@/shared/lib/format";
+import { formatLongDate, formatPerson, formatShortDate } from "@/shared/lib/format";
 import { Badge, BrandMark } from "@/shared/ui";
 import type { PaymentStatement } from "@/types";
 
@@ -53,7 +53,7 @@ export function PaymentStatementHeader({ statement }: PaymentStatementHeaderProp
         ))}
         <div className="flex gap-1.5">
           <dt className="text-content-muted">Preparó:</dt>
-          <dd className="font-medium text-content-strong">{`${statement.preparedBy}, ${formatShortDate(statement.preparedAt.slice(0, 10))}`}</dd>
+          <dd className="font-medium text-content-strong">{`${formatPerson(statement.preparedBy, statement.preparedByCompany)}, ${formatShortDate(statement.preparedAt.slice(0, 10))}`}</dd>
         </div>
       </dl>
     </header>

@@ -63,10 +63,14 @@ export interface PaymentStatementSummary {
   totalsClp: PaymentStatementClpTotals | null;
   preparedAt: string;
   preparedBy: string;
+  /** Empresa de cada persona, como era en ese momento. */
+  preparedByCompany?: string | null;
   submittedAt: string | null;
   submittedBy: string | null;
+  submittedByCompany?: string | null;
   reviewedAt: string | null;
   reviewedBy: string | null;
+  reviewedByCompany?: string | null;
   /** Comentario del mandante al observar. */
   reviewComment: string | null;
 }

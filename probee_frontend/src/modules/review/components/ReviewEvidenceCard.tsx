@@ -5,7 +5,7 @@ import {
   FLAG_LABELS,
   RESULT_LABELS,
 } from "@/shared/lib/constants";
-import { formatDateTime } from "@/shared/lib/format";
+import { formatDateTime, formatPerson } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui";
 import { EvidencePhoto } from "@/shared/ui/evidence";
 import type { Evidence, WorkItem } from "@/types";
@@ -65,7 +65,7 @@ export function ReviewEvidenceCard({
         </span>
         <span className="flex items-center gap-1.5">
           <UserRound className="h-4 w-4 shrink-0" aria-hidden />
-          {evidence.auditor}
+          {formatPerson(evidence.auditor, evidence.auditorCompany)}
         </span>
         <span className="flex items-center gap-1.5">
           <CalendarClock className="h-4 w-4 shrink-0" aria-hidden />
