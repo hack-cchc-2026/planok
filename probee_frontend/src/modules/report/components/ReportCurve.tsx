@@ -21,16 +21,17 @@ export function ReportCurve({ curve, today }: ReportCurveProps) {
 
   return (
     <ReportSection
+      className="md:col-span-2"
       title="Curva de avance"
       description="Plan contra avance real, por fecha."
       action={(
         <ul className="flex shrink-0 flex-col gap-1 text-base text-content print:text-[11px] md:text-sm">
           <li className="flex items-center gap-2">
-            <span aria-hidden className="h-0 w-5 border-t-2 border-dashed border-slate-500" />
+            <span aria-hidden className="h-0 w-5 border-t-2 border-dashed border-slate-400" />
             Plan
           </li>
           <li className="flex items-center gap-2">
-            <span aria-hidden className="h-1 w-5 rounded-full bg-brand-600" />
+            <span aria-hidden className="h-1 w-5 rounded-full bg-brand-500" />
             Real
           </li>
         </ul>
@@ -40,7 +41,7 @@ export function ReportCurve({ curve, today }: ReportCurveProps) {
         <div className="flex gap-2">
           <div
             aria-hidden
-            className="tabular flex h-44 flex-col justify-between text-right text-base text-content-muted print:h-28 print:text-[11px] md:text-sm"
+            className="tabular flex h-56 flex-col justify-between text-right text-base text-content-muted print:h-28 print:text-[11px] md:text-sm"
           >
             {[...CURVE_GRID_LEVELS].reverse().map((level) => (
               <span key={level} className="leading-none">{`${level} %`}</span>
@@ -49,7 +50,7 @@ export function ReportCurve({ curve, today }: ReportCurveProps) {
           <div
             role="img"
             aria-label={describeCurve(curve, today)}
-            className="relative h-44 min-w-0 flex-1 print:h-28"
+            className="relative h-56 min-w-0 flex-1 print:h-28"
           >
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
               {CURVE_GRID_LEVELS.map((level) => (
@@ -60,7 +61,7 @@ export function ReportCurve({ curve, today }: ReportCurveProps) {
                   y1={100 - level}
                   y2={100 - level}
                   stroke="#0f172a"
-                  strokeOpacity={0.12}
+                  strokeOpacity={0.07}
                   strokeWidth={1}
                   vectorEffect="non-scaling-stroke"
                 />
@@ -71,16 +72,23 @@ export function ReportCurve({ curve, today }: ReportCurveProps) {
                   x2={geometry.todayPosition}
                   y1={0}
                   y2={100}
-                  stroke="#1e3a8a"
-                  strokeDasharray="4 4"
-                  strokeWidth={1.5}
+                  stroke="#94a3b8"
+                  strokeDasharray="3 4"
+                  strokeWidth={1.25}
                   vectorEffect="non-scaling-stroke"
                 />
               )}
+              <defs>
+                <linearGradient id="report-actual-area" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#f26b1d" stopOpacity={0.22} />
+                  <stop offset="100%" stopColor="#f26b1d" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <path d={geometry.actualAreaPath} fill="url(#report-actual-area)" stroke="none" />
               <path
                 d={geometry.plannedPath}
                 fill="none"
-                stroke="#64748b"
+                stroke="#94a3b8"
                 strokeDasharray="6 5"
                 strokeWidth={2}
                 vectorEffect="non-scaling-stroke"
@@ -88,16 +96,17 @@ export function ReportCurve({ curve, today }: ReportCurveProps) {
               <path
                 d={geometry.actualPath}
                 fill="none"
-                stroke="#2563eb"
+                stroke="#f26b1d"
+                strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeWidth={3}
+                strokeWidth={2.5}
                 vectorEffect="non-scaling-stroke"
               />
             </svg>
             {geometry.todayPosition !== null && (
               <span
                 aria-hidden
-                className="absolute top-0 -translate-x-full pr-1 text-base font-semibold text-brand-800 print:text-[11px] md:text-sm"
+                className="absolute top-0 -translate-x-full pr-1 text-base font-medium text-content-muted print:text-[11px] md:text-sm"
                 style={{ left: `${geometry.todayPosition}%` }}
               >
                 Hoy

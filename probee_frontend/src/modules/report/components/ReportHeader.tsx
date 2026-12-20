@@ -9,7 +9,7 @@ interface ReportHeaderProps {
 
 export function ReportHeader({ projectName, today, generatedBy }: ReportHeaderProps) {
   return (
-    <header className="hidden flex-col gap-3 border-b border-line/15 pb-4 print:flex print:gap-1 print:pb-2">
+    <header className="col-span-full hidden flex-col gap-3 border-b border-line/15 pb-4 print:flex print:gap-1 print:pb-2">
       <div className="flex items-center gap-2">
         <BrandMark showName={false} />
         <p className="text-base font-semibold text-content-muted print:text-xs md:text-sm">Probee · Informe de avance</p>

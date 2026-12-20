@@ -143,6 +143,12 @@ describe("buildCurveGeometry", () => {
     expect(geometry.actualPath).toBe("M0.00 100.00 L50.00 80.00 L100.00 60.00");
   });
 
+  it("closes the real area down to the baseline", () => {
+    const geometry = buildCurveGeometry(curve, "2026-12-14");
+
+    expect(geometry.actualAreaPath).toBe("M0.00 100.00 L50.00 80.00 L100.00 60.00 L100.00 100.00 L0.00 100.00 Z");
+  });
+
   it("stops the real line at the simulated today", () => {
     const geometry = buildCurveGeometry(curve, "2026-12-12");
 
@@ -187,6 +193,7 @@ describe("buildCurveGeometry", () => {
     expect(buildCurveGeometry([], "2026-12-14")).toEqual({
       plannedPath: "",
       actualPath: "",
+      actualAreaPath: "",
       todayPosition: null,
       ticks: [],
     });

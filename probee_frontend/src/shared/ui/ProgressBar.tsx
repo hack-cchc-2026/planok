@@ -9,9 +9,9 @@ interface ProgressBarProps {
 }
 
 const FILL_CLASSES = {
-  brand: "bg-brand-600",
-  success: "bg-emerald-600",
-  danger: "bg-red-600",
+  brand: "bg-brand-500",
+  success: "bg-emerald-500",
+  danger: "bg-red-500",
 };
 
 export function ProgressBar({
@@ -40,7 +40,7 @@ export function ProgressBar({
       {plannedValue !== undefined && (
         <span
           aria-hidden
-          className="absolute -top-1 h-[18px] w-0.5 rounded-full bg-content-strong"
+          className="absolute -top-1 h-[18px] w-0.5 rounded-full bg-slate-600"
           style={{ left: `${Math.min(Math.max(plannedValue, 0), 100)}%` }}
         />
       )}

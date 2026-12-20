@@ -15,7 +15,7 @@ interface ReportSummaryProps {
 export function ReportSummary({ report }: ReportSummaryProps) {
   const isBehind = report.deviationPoints < 0;
   const TrendIcon = isBehind ? TrendingDown : TrendingUp;
-  const deviationColor = isBehind ? "text-red-700" : "text-emerald-700";
+  const deviationColor = isBehind ? "text-red-600" : "text-emerald-600";
 
   return (
     <ReportSection title="Avance plan contra real">

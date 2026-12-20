@@ -17,6 +17,7 @@ export function ReportBackingEvidence({ backingEvidences }: ReportBackingEvidenc
 
   return (
     <ReportSection
+      className="md:col-span-2 xl:col-span-1"
       title="Evidencia de respaldo"
       description="Partidas cumplidas, de la verificación más reciente a la más antigua."
     >
@@ -26,7 +27,7 @@ export function ReportBackingEvidence({ backingEvidences }: ReportBackingEvidenc
           )
         : (
             <>
-              <ul className="grid grid-cols-2 gap-3 print:grid-cols-4 print:gap-2 md:grid-cols-4">
+              <ul className="grid grid-cols-2 gap-3 print:grid-cols-4 print:gap-2 md:grid-cols-4 xl:grid-cols-2">
                 {withThumbnail.map((backingEvidence) => (
                   <BackingThumbnail key={backingEvidence.evidenceId} backingEvidence={backingEvidence} />
                 ))}

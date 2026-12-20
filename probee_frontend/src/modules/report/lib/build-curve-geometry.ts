@@ -11,6 +11,7 @@ export interface CurveTick {
 export interface CurveGeometry {
   plannedPath: string;
   actualPath: string;
+  actualAreaPath: string;
   todayPosition: number | null;
   ticks: CurveTick[];
 }
@@ -28,6 +29,16 @@ function buildPath(points: Array<{ x: number; y: number }>): string {
     .join(" ");
 }
 
+function buildAreaPath(points: Array<{ x: number; y: number }>): string {
+  const firstPoint = points[0];
+  const lastPoint = points[points.length - 1];
+
+  if (!firstPoint || !lastPoint)
+    return "";
+
+  return `${buildPath(points)} L${lastPoint.x.toFixed(2)} ${FULL_SCALE.toFixed(2)} L${firstPoint.x.toFixed(2)} ${FULL_SCALE.toFixed(2)} Z`;
+}
+
 function toPosition(day: string, firstDay: number, span: number): number {
   return span === 0 ? 0 : ((toDayNumber(day) - firstDay) / span) * FULL_SCALE;
 }
@@ -37,7 +48,7 @@ export function buildCurveGeometry(curve: CurvePoint[], today: string): CurveGeo
   const lastPoint = curve[curve.length - 1];
 
   if (!firstPoint || !lastPoint)
-    return { plannedPath: "", actualPath: "", todayPosition: null, ticks: [] };
+    return { plannedPath: "", actualPath: "", actualAreaPath: "", todayPosition: null, ticks: [] };
 
   const firstDay = toDayNumber(firstPoint.day);
   const lastDay = toDayNumber(lastPoint.day);
@@ -65,6 +76,7 @@ export function buildCurveGeometry(curve: CurvePoint[], today: string): CurveGeo
   return {
     plannedPath: buildPath(planned),
     actualPath: buildPath(actual),
+    actualAreaPath: buildAreaPath(actual),
     todayPosition,
     ticks,
   };

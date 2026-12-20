@@ -41,7 +41,7 @@ export function ReportContent() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[860px] flex-col gap-6 p-4 print:max-w-none print:gap-0 print:p-0 md:p-8">
+    <div className="flex w-full flex-col gap-6 px-4 py-4 pb-24 print:gap-0 print:p-0 md:px-6 md:py-6 md:pb-24">
       <ReportToolbar />
       <ReportPage label="Página 1: resumen">
         <ReportHeader
