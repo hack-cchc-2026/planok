@@ -147,7 +147,7 @@ export function CaptureView() {
   return shell(
     <>
       <header className="flex flex-col gap-1">
-        <p className="text-sm text-content-muted">{`${details.organization} · ${details.userName}`}</p>
+        <p className="text-sm text-content-muted">{`${details.organization} · ${details.project.name} · ${details.userName}`}</p>
         <h1 className="text-xl font-semibold text-content-strong">{`${details.workItem.id} · ${details.workItem.name}`}</h1>
         <p className="text-base text-content">{`Resultado: ${RESULT_LABELS[details.result]}`}</p>
         {details.comment && <p className="text-base text-content-muted">{details.comment}</p>}

@@ -6,6 +6,7 @@ const CAPTURE_API_PATH = "/api/capture";
 export interface CaptureDetails {
   status: "pending" | "processing" | "completed" | "expired";
   organization: string;
+  project: { id: string; name: string };
   userName: string;
   workItem: { id: string; name: string };
   result: Result;

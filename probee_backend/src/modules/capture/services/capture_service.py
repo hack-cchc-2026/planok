@@ -49,6 +49,8 @@ from src.shared.enums.module_enum import Module
 from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.enums.result_enum import Result
 from src.shared.helpers.files.detect_file_kind_helper import detect_file_kind
+from src.shared.helpers.payment.resolve_evidence_progress_helper import resolve_evidence_progress
+from src.shared.helpers.project.ensure_project_accepts_evidence_helper import ensure_project_accepts_evidence
 from src.shared.helpers.tenant_user.build_tenant_principal_helper import build_tenant_principal
 from src.shared.schemas.evidence_schema import EvidenceSchema
 from src.shared.schemas.evidence_upload_schema import EvidenceUploadSchema
@@ -98,8 +100,8 @@ class CaptureService:
         self.storage = storage
         self.captures = CaptureRequestRepository(session)
 
-    async def _work_item(self, tenant_id: str, work_item_id: str) -> WorkItemSchema:
-        model = await FindWorkItemByIdRepository(self.session).execute(tenant_id, work_item_id)
+    async def _work_item(self, tenant_id: str, project_id: str, work_item_id: str) -> WorkItemSchema:
+        model = await FindWorkItemByIdRepository(self.session).execute(tenant_id, project_id, work_item_id)
         if model is None:
             raise BadRequestException(f"La partida {work_item_id} no existe", "workItemId")
         return WorkItemSchema.model_validate(model)
@@ -108,15 +110,23 @@ class CaptureService:
         self,
         principal: TenantPrincipalSchema,
         channel: str,
+        project_id: str,
         work_item_id: str,
         result: Result,
         criteria_met: list[str],
         comment: str,
         now: datetime,
+        progress_pct: float | None = None,
     ) -> tuple[CaptureRequest, str]:
         if not principal.has_permission(Module.EVIDENCE, PermissionAction.WRITE):
             raise ForbiddenException("No tienes permiso para registrar evidencias")
-        work_item = await self._work_item(principal.tenant_id, work_item_id)
+        project = await FindProjectRepository(self.session).execute(principal.tenant_id, project_id)
+        if project is None:
+            raise NotFoundException(f"No existe el proyecto {project_id}")
+        # Se valida al crear el enlace para no mandar a la obra a alguien con un enlace que no servirá.
+        ensure_project_accepts_evidence(project.status)
+        progress_pct = resolve_evidence_progress(getattr(project, "payment_mode", None), progress_pct)
+        work_item = await self._work_item(principal.tenant_id, project_id, work_item_id)
         unknown = [criterion for criterion in criteria_met if criterion not in work_item.criteria]
         if unknown:
             raise BadRequestException("Hay criterios que no pertenecen a la partida", "criteriaMet")
@@ -130,10 +140,12 @@ class CaptureService:
                 user_id=principal.user_id,
                 token_hash=hash_capture_token(token),
                 channel=channel,
+                project_id=project_id,
                 work_item_id=work_item.id,
                 result=result.value,
                 criteria_met=list(dict.fromkeys(criteria_met)),
                 comment=comment.strip(),
+                progress_pct=progress_pct,
                 created_at=now,
                 expires_at=now + timedelta(minutes=CAPTURE_LINK_MINUTES),
             )
@@ -144,9 +156,14 @@ class CaptureService:
         capture = await self.captures.find(principal.tenant_id, principal.user_id, capture_id)
         if capture is None:
             raise NotFoundException("No se encontró ese enlace de captura")
-        data: dict = {"captureId": capture.id, "workItemId": capture.work_item_id, "status": _capture_status(capture, now)}
+        data: dict = {
+            "captureId": capture.id,
+            "projectId": capture.project_id,
+            "workItemId": capture.work_item_id,
+            "status": _capture_status(capture, now),
+        }
         if capture.evidence_id:
-            evidence = await FindEvidenceByIdRepository(self.session).execute(capture.tenant_id, capture.evidence_id)
+            evidence = await FindEvidenceByIdRepository(self.session).execute(capture.tenant_id, capture.project_id, capture.evidence_id)
             if evidence is not None:
                 data["evidence"] = {
                     "id": evidence.id,
@@ -173,10 +190,12 @@ class CaptureService:
 
     async def describe(self, token: str, now: datetime) -> dict:
         capture, principal = await self._resolve(token, now)
-        work_item = await self._work_item(capture.tenant_id, capture.work_item_id)
+        work_item = await self._work_item(capture.tenant_id, capture.project_id, capture.work_item_id)
+        project = await FindProjectRepository(self.session).execute(capture.tenant_id, capture.project_id)
         return {
             "status": _capture_status(capture, now),
             "organization": principal.tenant_name,
+            "project": {"id": capture.project_id, "name": project.name if project else capture.project_id},
             "userName": principal.name,
             "workItem": {"id": work_item.id, "name": work_item.name},
             "result": capture.result,
@@ -216,12 +235,14 @@ class CaptureService:
                 SavePhotoService(self.storage),
             ).execute(
                 principal,
+                capture.project_id,
                 EvidenceUploadSchema(
                     work_item_id=capture.work_item_id,
                     result=Result(capture.result),
                     criteria_met=list(capture.criteria_met),
                     comment=capture.comment,
                     photos=photos,
+                    progress_pct=capture.progress_pct,
                 ),
             )
         except Exception:
@@ -246,13 +267,15 @@ class CaptureService:
                     MAX_VIDEO_BYTES if kind in VIDEO_KINDS else MAX_AUDIO_BYTES,
                     now,
                     unsupported_message=UNSUPPORTED_EVIDENCE_MEDIA_MESSAGE,
+                    project_id=capture.project_id,
                 )
                 attachments.append(MediaAttachment(stored.id, video.lat, video.lon, video.captured_at))
             await AttachEvidenceMediaService(
                 FindEvidenceByIdRepository(self.session),
+                FindProjectRepository(self.session),
                 FindStoredFileRepository(self.session),
                 AddEvidenceMediaRepository(self.session),
-            ).execute(principal, evidence.id, attachments, now)
+            ).execute(principal, capture.project_id, evidence.id, attachments, now)
         return capture, principal, evidence
 
 
