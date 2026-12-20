@@ -69,6 +69,7 @@ from src.modules.project_import.routes.upload_project_documents_router import (
 )
 from src.modules.payment.routes.list_payment_statements_router import router as list_payment_statements_router
 from src.modules.criteria.routes.generate_criteria_proposals_router import router as generate_criteria_proposals_router
+from src.modules.criteria.routes.generate_quality_criteria_router import router as generate_quality_criteria_router
 from src.modules.criteria.routes.list_criteria_proposals_router import router as list_criteria_proposals_router
 from src.modules.criteria.routes.review_criteria_proposals_router import router as review_criteria_proposals_router
 from src.modules.payment.routes.prepare_payment_statement_router import router as prepare_payment_statement_router
@@ -144,6 +145,7 @@ api_router.include_router(get_dashboard_router)
 api_router.include_router(get_report_router)
 api_router.include_router(list_payment_statements_router)
 api_router.include_router(generate_criteria_proposals_router)
+api_router.include_router(generate_quality_criteria_router)
 api_router.include_router(list_criteria_proposals_router)
 api_router.include_router(review_criteria_proposals_router)
 api_router.include_router(prepare_payment_statement_router)

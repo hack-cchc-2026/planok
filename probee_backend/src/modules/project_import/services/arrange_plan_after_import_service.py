@@ -7,6 +7,7 @@ from src.core.clients.storage_client import StorageClient
 from src.core.exceptions.bad_request_exception import BadRequestException
 from src.core.exceptions.conflict_exception import ConflictException
 from src.core.exceptions.not_found_exception import NotFoundException
+from src.modules.criteria.services.add_quality_criteria_with_model_service import AddQualityCriteriaWithModelService
 from src.modules.plan_sheet.repositories.list_plan_sheets_repository import ListPlanSheetsRepository
 from src.modules.plan_sheet.repositories.save_work_item_repository import SaveWorkItemRepository
 from src.modules.plan_sheet.services.create_plan_sheet_service import CreatePlanSheetService
@@ -17,7 +18,6 @@ from src.modules.project.repositories.list_work_items_repository import ListWork
 from src.modules.project.repositories.list_zones_repository import ListZonesRepository
 from src.modules.project_import.repositories.list_project_documents_repository import ListProjectDocumentsRepository
 from src.shared.constants.arrange_plan_constants import (
-    AI_CRITERIA_SOURCE,
     MAX_ARRANGE_MODEL_TOKENS,
     MODEL_BATCH_SIZE,
     MODEL_FAILED_MESSAGE,
@@ -29,11 +29,6 @@ from src.shared.constants.arrange_plan_constants import (
 from src.shared.enums.project_document_type_enum import ProjectDocumentType
 from src.shared.enums.work_item_kind_enum import WorkItemKind
 from src.shared.enums.zone_match_confidence_enum import ZoneMatchConfidence
-from src.shared.helpers.criteria.quality_criteria_model_prompt_helper import (
-    SYSTEM_PROMPT as CRITERIA_SYSTEM_PROMPT,
-    build_quality_criteria_request,
-    parse_quality_criteria_reply,
-)
 from src.shared.helpers.imports.pick_latest_documents_helper import pick_latest_documents
 from src.shared.helpers.plans.suggest_zone_assignments_helper import (
     SuggestionWorkItem,
@@ -113,7 +108,9 @@ class ArrangePlanAfterImportService:
             result.unassigned = sum(1 for item in work_items if item.zone_id is None and item.kind == WorkItemKind.PAYMENT.value)
 
         if llm is not None:
-            await self._add_criteria(project.name, work_items, llm, result, changed, warnings)
+            for work_item in await AddQualityCriteriaWithModelService(llm).execute(project.name, work_items, warnings):
+                changed[work_item.id] = work_item
+                result.work_items_with_new_criteria += 1
 
         for work_item in changed.values():
             await self.save_work_item_repository.execute(work_item)
@@ -192,20 +189,6 @@ class ArrangePlanAfterImportService:
                         result.assigned_by_model += 1
 
         result.unassigned = sum(1 for item in work_items if item.zone_id is None and item.kind == WorkItemKind.PAYMENT.value)
-
-    async def _add_criteria(self, project_name, work_items, llm, result, changed, warnings) -> None:
-        targets = [item for item in work_items if item.kind == WorkItemKind.PAYMENT.value and not item.criteria]
-        for batch in _batches(targets, MODEL_BATCH_SIZE):
-            reply = await self._ask(llm, CRITERIA_SYSTEM_PROMPT, build_quality_criteria_request(
-                project_name, [{"id": item.id, "name": item.name, "chapter": item.chapter} for item in batch]
-            ), warnings)
-            criteria = parse_quality_criteria_reply(reply or "", {item.id for item in batch}) or {}
-            for item in batch:
-                if item.id in criteria:
-                    item.criteria = criteria[item.id]
-                    item.criteria_sources = {text: AI_CRITERIA_SOURCE for text in criteria[item.id]}
-                    changed[item.id] = item
-                    result.work_items_with_new_criteria += 1
 
     async def _ask(self, llm: LlmClient, system: str, request: str, warnings: list[str]) -> str | None:
         messages = [{"role": "user", "content": [{"text": request}]}]

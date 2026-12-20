@@ -58,3 +58,11 @@ class ReviewCriteriaResultSchema(ApiSchema):
 
 class UpdateCriteriaProposalSchema(ApiSchema):
     text: str = Field(min_length=MIN_CRITERION_LENGTH, max_length=MAX_CRITERION_LENGTH)
+
+
+class QualityCriteriaResultSchema(ApiSchema):
+    """Resultado de pedirle al modelo criterios de calidad para las partidas sin criterios."""
+
+    work_items_with_new_criteria: int = 0
+    used_model: bool = False
+    warnings: list[str] = []
