@@ -31,6 +31,9 @@ export function ArrangementSummary({ result, error }: ArrangementSummaryProps) {
           {result.unassigned > 0 && ` y ${plural(result.unassigned, "quedó", "quedaron")} sin recinto (las de toda la obra o las que no se pudieron ubicar). Puedes cambiarlo desde el detalle de cada partida.`}
         </p>
       )}
+      {result.layers > 0 && (
+        <p>{`${plural(result.layers, "especialidad quedó", "especialidades quedaron")} como capa de la lámina: ya puedes usar «Proponer criterios».`}</p>
+      )}
       {result.assignedByModel > 0 && (
         <p className="flex items-start gap-2">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />

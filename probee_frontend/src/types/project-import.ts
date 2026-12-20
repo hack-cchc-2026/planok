@@ -101,6 +101,7 @@ export interface ImportProposal {
 export interface ArrangePlanResult {
   sheetId: string | null;
   zones: number;
+  layers: number;
   workItems: number;
   assigned: number;
   assignedByModel: number;

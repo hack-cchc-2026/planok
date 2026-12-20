@@ -127,6 +127,7 @@ describe("ProjectImportView", () => {
     arrangePlanAfterImport.mockResolvedValue({
       sheetId: "L-1",
       zones: 7,
+      layers: 1,
       workItems: 3,
       assigned: 2,
       assignedByModel: 1,
@@ -236,7 +237,23 @@ describe("ProjectImportView", () => {
     expect(uploadProjectDocuments).toHaveBeenCalledWith("mirador", [{ file: plan, docType: "plano" }]);
     expect(arrangePlanAfterImport).toHaveBeenCalledWith("mirador");
     expect(screen.getByText(/criterios de calidad para 2 partidas/)).toBeTruthy();
+    expect(screen.getByText(/1 especialidad quedó como capa/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Activar proyecto" })).toBeTruthy();
+  });
+
+  it("uploads one document per specialty file with the specialty type", async () => {
+    renderView();
+    const electrical = new File(["x"], "ELE-01.dxf");
+    const plumbing = new File(["x"], "SAN-01.dxf");
+
+    fireEvent.change(screen.getByLabelText("Especialidades"), { target: { files: [electrical, plumbing] } });
+    fireEvent.click(screen.getByRole("button", { name: "Subir y leer documentos" }));
+
+    await screen.findByRole("heading", { name: "2. Revisa el proyecto y el contrato" });
+    expect(uploadProjectDocuments).toHaveBeenCalledWith("mirador", [
+      { file: electrical, docType: "especialidad" },
+      { file: plumbing, docType: "especialidad" },
+    ]);
   });
 
   it("keeps the saved work items and warns when arranging them in the plan fails", async () => {
