@@ -1,12 +1,14 @@
 """Permisos por proyecto: lo efectivo es organización ∪ proyecto, y un proyecto sin permisos no existe (404)."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
+import httpx
 import pytest
 from sqlalchemy import delete
 
 from src.core.config import settings
+from src.core.database import get_session
 from src.core.exceptions.forbidden_exception import ForbiddenException
 from src.core.exceptions.not_found_exception import NotFoundException
 from src.core.guards.tests.role_headers_support import principal_for
@@ -20,9 +22,13 @@ from src.modules.tenant_user.models.tenant_user_model import TenantUser
 from src.modules.tenant_user.repositories.find_tenant_user_by_email_repository import FindTenantUserByEmailRepository
 from src.modules.tenant_user.repositories.save_tenant_user_repository import SaveTenantUserRepository
 from src.modules.tenant_user.services.bootstrap_demo_users_service import DEMO_USERS, BootstrapDemoUsersService
+from src.main import create_app
+from src.shared.constants.oauth_constants import MCP_TOKEN_TYPE, SCOPE_READ, SCOPE_WRITE
 from src.shared.constants.tenant_constants import DEMO_TENANT_ID
 from src.shared.enums.activity_channel_enum import ActivityChannel
 from src.shared.enums.result_enum import Result
+from src.shared.helpers.auth.create_access_token_helper import create_access_token
+from src.shared.helpers.oauth.oauth_helpers import mcp_resource_url
 from src.shared.helpers.tenant_user.build_tenant_principal_helper import build_tenant_principal
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 from test.e2e.project.test_projects_e2e import SECOND_PROJECT_ID, SEED_PROJECT_ID, VIEWER, call
@@ -177,15 +183,79 @@ class TestToolsIsolation:
         assert access["projectPermissions"] == {SEED_PROJECT_ID: {"evidence": ["read"]}}
 
 
-    @pytest.mark.e2e
-    async def test_creating_a_project_needs_plan_write_in_the_organization(self, two_projects):
-        carla = only_in_project({SEED_PROJECT_ID: {"plan": ["read", "write"]}})
+async def call_mcp(factory, email: str, scope: str, tool: str | None, arguments: dict | None = None) -> httpx.Response:
+    """Llama al servidor MCP de la organización demo con un token OAuth de la persona y el alcance indicado."""
+    async with factory() as session:
+        user = await FindTenantUserByEmailRepository(session).execute(DEMO_TENANT_ID, email)
+    token = create_access_token(
+        subject=user.id,
+        audience=mcp_resource_url(settings.public_base, "demo"),
+        secret=settings.jwt_secret,
+        now=datetime.now(timezone.utc),
+        expires_in=timedelta(minutes=5),
+        extra_claims={"tid": DEMO_TENANT_ID, "scope": scope, "client_id": "pruebas", "typ": MCP_TOKEN_TYPE},
+    )
+    app = create_app()
 
-        denied = await run_tool(two_projects, carla, "create_project", {"name": "Obra de Carla"}, ActivityChannel.MCP)
+    async def override_session():
+        async with factory() as session:
+            yield session
+
+    app.dependency_overrides[get_session] = override_session
+    message = (
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments or {}}}
+        if tool
+        else {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    )
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        return await client.post("/mcp/demo", json=message, headers={"Authorization": f"Bearer {token}"})
+
+
+class TestCreateProjectTool:
+    """create_project no recibe projectId: vale solo plan:write de la organización, como el botón de la web."""
+
+    @pytest.mark.e2e
+    @pytest.mark.parametrize("channel", [ActivityChannel.ASSISTANT, ActivityChannel.MCP])
+    async def test_plan_write_in_the_organization_creates_a_draft_listed_for_its_creator(self, two_projects, channel, monkeypatch):
+        logged = []
+
+        async def keep(entry):
+            logged.append(entry)
+
+        monkeypatch.setattr(execute_tool_service, "record_activity", keep)
+        admin = ADMIN.model_copy(update={"permissions": {**ADMIN.permissions, "plan": ["read", "write"]}})
+
+        created = await run_tool(two_projects, admin, "create_project", {"name": f"Prueba create_project {channel.value}"}, channel)
+        listed = await run_tool(two_projects, admin, "list_projects", {}, channel)
+
+        project = created["project"]
+        assert project["status"] == "borrador"
+        assert project["id"] in {item["id"] for item in listed["projects"]}
+        assert admin.project_permissions == {}
+        assert [(entry.action, entry.status.value, entry.channel) for entry in logged[:1]] == [("tool.create_project", "success", channel)]
+
+    @pytest.mark.e2e
+    async def test_plan_write_only_in_a_project_does_not_create_projects(self, demo_people):
+        carla = await principal_of(demo_people, CONSTRUCTORA)
+        carla = carla.model_copy(update={"project_permissions": {SEED_PROJECT_ID: {**carla.project_permissions[SEED_PROJECT_ID], "plan": ["read", "write"]}}})
+
+        denied = await run_tool(demo_people, carla, "create_project", {"name": "Obra de Carla"}, ActivityChannel.MCP)
 
         assert denied == {"error": "No tienes permiso para esta acción"}
         assert "create_project" not in {tool.name for tool in available_tools(carla, allow_write=True)}
-        assert "create_project" in {tool.name for tool in available_tools(ADMIN.model_copy(update={"permissions": {"plan": ["read", "write"]}}), allow_write=True)}
+
+    @pytest.mark.e2e
+    async def test_over_mcp_it_needs_the_write_scope(self, demo_people):
+        admin = "admin@demo.probee.cl"
+
+        read_only_list = await call_mcp(demo_people, admin, SCOPE_READ, None)
+        read_only_call = await call_mcp(demo_people, admin, SCOPE_READ, "create_project", {"name": "Sin alcance"})
+        with_write = await call_mcp(demo_people, admin, f"{SCOPE_READ} {SCOPE_WRITE}", "create_project", {"name": "Con alcance"})
+
+        assert "create_project" not in {tool["name"] for tool in read_only_list.json()["result"]["tools"]}
+        assert read_only_call.status_code == 403
+        assert "insufficient_scope" in read_only_call.headers["www-authenticate"]
+        assert with_write.json()["result"]["structuredContent"]["project"]["status"] == "borrador"
 
 
 class TestProjectMembers:
