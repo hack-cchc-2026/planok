@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, ForeignKeyConstraint, String, Text
+from sqlalchemy import DateTime, ForeignKey, ForeignKeyConstraint, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -37,6 +37,9 @@ class Evidence(BaseModel):
     reviewed_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Porcentaje de avance que registra el auditor cuando el proyecto se paga por avance parcial.
+    # Avance de la partida que se ve ejecutado (0 a 100), en proyectos que pagan por avance parcial.
+    progress_pct: Mapped[float | None] = mapped_column(Numeric(5, 2, asdecimal=False), nullable=True)
 
     photos: Mapped[list[EvidencePhoto]] = relationship(
         order_by=EvidencePhoto.position,

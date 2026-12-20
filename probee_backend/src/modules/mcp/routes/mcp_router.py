@@ -42,7 +42,7 @@ router = APIRouter(tags=["mcp"])
 SERVER_INFO = {"name": "probee", "title": "Probee", "version": settings.app_version}
 INSTRUCTIONS = (
     "Probee verifica el avance de una obra con evidencia fotográfica. Las reglas y los cálculos los hace "
-    "el servidor: no inventes avances ni estados. Antes de registrar, corregir o revisar algo, confirma con la persona. Solo puedes hacer lo que sus permisos de organización permiten. Para registrar evidencias con archivos adjuntos en el chat, sube cada uno con upload_media pasando el adjunto en el parámetro file (no lo conviertas a base64) y usa el fileId que devuelve en create_evidence. Las evidencias se georreferencian solo con el GPS que traen los archivos. No pidas, escribas ni inventes coordenadas: si un archivo no trae GPS, la evidencia queda marcada sin ubicación y lo decide quien revisa. "
+    "el servidor: no inventes avances ni estados. Antes de registrar, corregir o revisar algo, confirma con la persona. Solo puedes hacer lo que sus permisos de organización permiten. Para registrar una evidencia, la forma recomendada es request_capture_link: acuerda con la persona la partida, el resultado, los criterios y un comentario, crea el enlace y entrégalo tal cual; la persona lo abre en su teléfono, toma la foto o el video y la ubicación la entrega el GPS del dispositivo. No le pidas que suba archivos al chat para eso. Cuando diga que terminó, usa get_capture_status. Si la persona manda un video o una foto por el chat, súbelo con upload_media; si no trae GPS (casi siempre pasa en el chat), crea el enlace con request_capture_link pasando ese fileId en mediaFileIds, para que el archivo quede incluido y la foto con ubicación se tome en el teléfono. Si la persona ya adjuntó archivos en el chat, sube cada uno con upload_media pasando el adjunto en el parámetro file (no lo conviertas a base64) y usa el fileId que devuelve en create_evidence. Las evidencias se georreferencian solo con el GPS que traen los archivos. No pidas, escribas ni inventes coordenadas: si un archivo no trae GPS, la evidencia queda marcada sin ubicación y lo decide quien revisa. "
     "Todas tus acciones quedan en el registro de actividad del usuario."
 )
 
@@ -170,7 +170,7 @@ async def mcp_endpoint(tenant_slug: str, request: Request, session: AsyncSession
         if not isinstance(arguments, dict):
             return _rpc_error(message_id, -32602, "arguments debe ser un objeto")
 
-        context = ToolContext(session, principal, get_storage_client(), datetime.now(timezone.utc))
+        context = ToolContext(session, principal, get_storage_client(), datetime.now(timezone.utc), channel=ActivityChannel.MCP.value)
         result = await execute_tool(name, arguments, context, ActivityChannel.MCP, allow_write=can_write)
         return _rpc_result(
             message_id,

@@ -6,11 +6,13 @@ import { useRef, useState } from "react";
 
 import { useDataSource } from "@/shared/lib/data-source";
 import { Button, Modal, StatusChip } from "@/shared/ui";
+import { ProgressField } from "@/shared/ui/evidence";
 import type { Evidence, Result, WorkItem, WorkItemStatus, WorkItemStatusNote, Zone } from "@/types";
 
 import { useAuditPhotos } from "../hooks";
 import {
   canSubmitEvidence,
+  parseProgressPct,
   resolveCriteriaForResult,
   toggleCriterion,
 } from "../lib";
@@ -26,6 +28,8 @@ interface AuditModalContentProps {
   zone: Zone | undefined;
   status: WorkItemStatus;
   statusNotes?: readonly WorkItemStatusNote[];
+  /** El proyecto paga por avance parcial: se pide el % que se ve ejecutado. */
+  asksProgress?: boolean;
   onClose: () => void;
 }
 
@@ -33,12 +37,13 @@ interface AuditModalProps extends Omit<AuditModalContentProps, "isOpen" | "workI
   workItem: WorkItem | null;
 }
 
-function AuditModalContent({ isOpen, workItem, zone, status, statusNotes, onClose }: AuditModalContentProps) {
+function AuditModalContent({ isOpen, workItem, zone, status, statusNotes, asksProgress = false, onClose }: AuditModalContentProps) {
   const dataSource = useDataSource();
   const { photos, isPreparing, error: photoError, addFiles, removePhoto } = useAuditPhotos();
   const [result, setResult] = useState<Result | null>(null);
   const [criteriaMet, setCriteriaMet] = useState<string[]>([]);
   const [comment, setComment] = useState("");
+  const [progressPct, setProgressPct] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedEvidence, setSavedEvidence] = useState<Evidence | null>(null);
@@ -47,6 +52,7 @@ function AuditModalContent({ isOpen, workItem, zone, status, statusNotes, onClos
     photoCount: photos.length,
     result,
     isBusy: isSaving || isPreparing,
+    progressPct: asksProgress ? progressPct : null,
   });
 
   function handleResultChange(nextResult: Result) {
@@ -71,6 +77,7 @@ function AuditModalContent({ isOpen, workItem, zone, status, statusNotes, onClos
           criteriaMet,
           comment: comment.trim(),
           photos,
+          progressPct: asksProgress ? parseProgressPct(progressPct) : null,
         }),
       );
     } catch (caughtError) {
@@ -145,6 +152,9 @@ function AuditModalContent({ isOpen, workItem, zone, status, statusNotes, onClos
                 criteriaMet={criteriaMet}
                 onToggle={(criterion) => setCriteriaMet((current) => toggleCriterion(current, criterion))}
               />
+              {asksProgress && (
+                <ProgressField value={progressPct} onChange={setProgressPct} />
+              )}
               <CommentField value={comment} onChange={setComment} />
             </div>
           )}

@@ -29,6 +29,7 @@ class ImportProposalParts:
     budget: ProposalBudgetSchema | None
     work_items: list[ProposalWorkItemSchema]
     warnings: list[ProposalWarningSchema] = field(default_factory=list)
+    model_fields: list[str] = field(default_factory=list)
 
 
 def _sheet_fields(sheet: ProjectSheetSchema | None, label: str | None) -> tuple[dict, dict[str, str]]:
@@ -72,6 +73,8 @@ def build_import_proposal(
         warnings.extend(ProposalWarningSchema(origin=ORIGIN_GANTT, message=text) for text in gantt.warnings)
 
     values, sources = _sheet_fields(sheet, sheet_label)
+    # La ficha siempre la lee el modelo; el presupuesto y la Gantt solo cuando vienen en PDF.
+    model_keys = set(values)
     if budget:
         parameters = budget.parameters
         for key in ("currency", "uf_value", "overhead_pct", "profit_pct", "vat_pct"):
@@ -79,23 +82,33 @@ def build_import_proposal(
             if value is not None and key not in values:
                 values[key] = value
                 sources[key] = parameters.source or f"Presupuesto · hoja {budget.sheet_name}"
+                if budget.read_by_model:
+                    model_keys.add(key)
+    gantt_label = None
+    if gantt:
+        gantt_label = f"{gantt.filename or 'Gantt'} · modelo" if gantt.read_by_model else f"{gantt.filename or 'Gantt'} · hoja {gantt.sheet_name}"
     if gantt and gantt.cutoff_date:
         values["cutoff_date"] = gantt.cutoff_date
-        sources["cutoff_date"] = f"{gantt.filename or 'Gantt'} · hoja {gantt.sheet_name}"
+        sources["cutoff_date"] = gantt_label
+        if gantt.read_by_model:
+            model_keys.add("cutoff_date")
     if gantt and "start_date" not in values:
         starts = [activity.start for activity in gantt.activities if activity.start]
         ends = [activity.end for activity in gantt.activities if activity.end]
         if starts and ends:
             values["start_date"], values["end_date"] = min(starts), max(ends)
-            sources["start_date"] = sources["end_date"] = f"{gantt.filename or 'Gantt'} · hoja {gantt.sheet_name}"
+            sources["start_date"] = sources["end_date"] = gantt_label
+            if gantt.read_by_model:
+                model_keys.update(("start_date", "end_date"))
     values.setdefault("currency", "UF")
 
     project = ProposalProjectSchema.model_validate(values)
-    camel_sources = {ProposalProjectSchema.model_fields[key].alias or key: source for key, source in sources.items()}
+    camel_sources = {_camel(key): source for key, source in sources.items()}
+    model_fields = sorted(_camel(key) for key in model_keys)
 
     if gantt is None:
         warnings.append(ProposalWarningSchema(origin=ORIGIN_PROPOSAL, message="Falta la Gantt: sin ella no hay partidas que proponer."))
-        return ImportProposalParts(project, camel_sources, _budget_summary(budget, {}), [], warnings)
+        return ImportProposalParts(project, camel_sources, _budget_summary(budget, {}), [], warnings, model_fields)
 
     chapter_map = _map_chapters(budget, gantt)
     budget_chapters = {chapter.code: chapter for chapter in budget.chapters} if budget else {}
@@ -173,11 +186,17 @@ def build_import_proposal(
             declared_pct=activity.actual_pct if activity.actual_pct is None or 0 <= activity.actual_pct <= 100 else None,
             planned_pct=activity.planned_pct,
             source=activity.source[:200],
+            read_by_model=gantt.read_by_model,
+            page=activity.page,
         )
         for index, ((activity, planned_date, _, kind, chapter_name), weight) in enumerate(zip(rows, weights, strict=True), start=1)
     ]
 
-    return ImportProposalParts(project, camel_sources, _budget_summary(budget, payment_counts), work_items, warnings)
+    return ImportProposalParts(project, camel_sources, _budget_summary(budget, payment_counts), work_items, warnings, model_fields)
+
+
+def _camel(key: str) -> str:
+    return ProposalProjectSchema.model_fields[key].alias or key
 
 
 def _budget_summary(budget: BudgetReadSchema | None, payment_counts: dict[str, int]) -> ProposalBudgetSchema | None:
@@ -187,6 +206,7 @@ def _budget_summary(budget: BudgetReadSchema | None, payment_counts: dict[str, i
         sheet_name=budget.sheet_name,
         direct_cost=budget.direct_cost,
         item_count=len(budget.items),
+        read_by_model=budget.read_by_model,
         chapters=[
             ProposalChapterSchema(
                 code=chapter.code,
@@ -194,6 +214,8 @@ def _budget_summary(budget: BudgetReadSchema | None, payment_counts: dict[str, i
                 direct_cost=chapter.direct_cost,
                 payment_item_count=payment_counts.get(chapter.code, 0),
                 source=chapter.source,
+                read_by_model=budget.read_by_model,
+                page=chapter.page,
             )
             for chapter in budget.chapters
         ],

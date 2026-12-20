@@ -4,7 +4,7 @@ import {
   EVIDENCE_STATUS_TONES,
   RESULT_LABELS,
 } from "@/shared/lib/constants";
-import { formatDateTime } from "@/shared/lib/format";
+import { formatDateTime, formatDecimal } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui";
 import {
   EvidenceFlagList,
@@ -43,6 +43,13 @@ export function EvidenceCard({ evidence, geofence, workItemName }: EvidenceCardP
       />
 
       <EvidenceFlagList flags={evidence.flags} />
+
+      {evidence.progressPct != null && (
+        <p className="text-sm text-content">
+          <span className="text-content-muted">Avance que se ve ejecutado: </span>
+          <span className="tabular font-semibold text-content-strong">{`${formatDecimal(evidence.progressPct)} %`}</span>
+        </p>
+      )}
 
       {evidence.comment && (
         <p className="flex items-start gap-2 text-sm text-content">

@@ -1,5 +1,6 @@
 from datetime import date
 
+from src.shared.enums.payment_mode_enum import PaymentMode
 from src.shared.enums.project_status_enum import ProjectStatus
 from src.shared.schemas.api_schema import ApiSchema
 from src.shared.schemas.geofence_schema import GeofenceSchema
@@ -17,3 +18,4 @@ class ProjectSchema(ApiSchema):
     end_date: date | None = None
     geofence: GeofenceSchema
     contract: ProjectContractSchema = ProjectContractSchema()
+    payment_mode: PaymentMode = PaymentMode.MILESTONE

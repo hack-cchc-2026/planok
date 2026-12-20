@@ -1,5 +1,6 @@
 from datetime import date
 
+from src.shared.enums.payment_mode_enum import PaymentMode
 from src.shared.enums.project_status_enum import ProjectStatus
 from src.shared.schemas.api_schema import ApiSchema
 
@@ -19,3 +20,4 @@ class ProjectSummarySchema(ApiSchema):
     work_item_count: int = 0
     actual_progress: float = 0.0
     planned_progress: float = 0.0
+    payment_mode: PaymentMode = PaymentMode.MILESTONE

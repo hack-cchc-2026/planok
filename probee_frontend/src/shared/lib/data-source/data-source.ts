@@ -1,12 +1,19 @@
 import type {
   ApplyImportRequest,
+  CriteriaFilters,
+  CriteriaProposal,
   Dashboard,
   Evidence,
   EvidenceDraft,
   EvidenceFilters,
   EvidenceReviewRequest,
+  GenerateCriteriaRequest,
+  GenerateCriteriaResult,
   ImportProposal,
   LayerDraft,
+  PaymentStatement,
+  PaymentStatementReview,
+  PaymentStatementSummary,
   PlanSheet,
   ProjectCard,
   ProjectChanges,
@@ -16,6 +23,7 @@ import type {
   ProjectOverview,
   ProjectSummary,
   Report,
+  ReviewCriteriaResult,
   SheetChanges,
   SheetDraft,
   SheetLayer,
@@ -49,4 +57,22 @@ export interface DataSource {
   replaceSheetZones: (sheetId: string, zones: SheetZoneInput[]) => Promise<PlanSheet>;
   /** Ubica una partida en un recinto, o la deja sin recinto con null. */
   assignWorkItemZone: (workItemId: string, zoneId: string | null) => Promise<WorkItem>;
+  /** Estados de pago del proyecto elegido, del más reciente al más antiguo. */
+  listPaymentStatements: () => Promise<PaymentStatementSummary[]>;
+  /** Un estado de pago por su número correlativo en el proyecto. */
+  getPaymentStatement: (number: number) => Promise<PaymentStatement>;
+  /** Prepara el siguiente estado de pago; sin fecha de corte usa la fecha de trabajo del proyecto. */
+  createPaymentStatement: (cutoffDate: string | null) => Promise<PaymentStatement>;
+  recalculatePaymentStatement: (number: number) => Promise<PaymentStatement>;
+  /** Cambia el avance declarado (0 a 100) de una partida en el borrador. */
+  updateDeclaredProgress: (number: number, workItemId: string, declaredPct: number) => Promise<PaymentStatement>;
+  submitPaymentStatement: (number: number) => Promise<PaymentStatement>;
+  reviewPaymentStatement: (number: number, review: PaymentStatementReview) => Promise<PaymentStatement>;
+  /** Criterios de revisión propuestos desde las especialidades, por piso y partida. */
+  listCriteriaProposals: (filters?: CriteriaFilters) => Promise<CriteriaProposal[]>;
+  /** Propone criterios desde una lámina, o desde todo el proyecto sin sheetId. */
+  generateCriteriaProposals: (request: GenerateCriteriaRequest) => Promise<GenerateCriteriaResult>;
+  acceptCriteriaProposals: (ids: string[]) => Promise<ReviewCriteriaResult>;
+  discardCriteriaProposals: (ids: string[]) => Promise<ReviewCriteriaResult>;
+  updateCriteriaProposal: (id: string, text: string) => Promise<CriteriaProposal>;
 }

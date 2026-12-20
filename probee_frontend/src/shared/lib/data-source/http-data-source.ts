@@ -1,12 +1,19 @@
 import type {
   ApplyImportRequest,
+  CriteriaFilters,
+  CriteriaProposal,
   Dashboard,
   Evidence,
   EvidenceDraft,
   EvidenceFilters,
   EvidenceReviewRequest,
+  GenerateCriteriaRequest,
+  GenerateCriteriaResult,
   ImportProposal,
   LayerDraft,
+  PaymentStatement,
+  PaymentStatementReview,
+  PaymentStatementSummary,
   PlanSheet,
   ProjectCard,
   ProjectChanges,
@@ -16,6 +23,7 @@ import type {
   ProjectOverview,
   ProjectSummary,
   Report,
+  ReviewCriteriaResult,
   SheetChanges,
   SheetDraft,
   SheetLayer,
@@ -169,6 +177,97 @@ export class HttpDataSource implements DataSource {
     );
   }
 
+  listPaymentStatements(): Promise<PaymentStatementSummary[]> {
+    return this.request(this.projectPath("/payment-statements"));
+  }
+
+  getPaymentStatement(number: number): Promise<PaymentStatement> {
+    return this.request(this.statementPath(number));
+  }
+
+  createPaymentStatement(cutoffDate: string | null): Promise<PaymentStatement> {
+    return this.changed(
+      this.request<PaymentStatement>(this.projectPath("/payment-statements"), { method: "POST", json: { cutoffDate } }),
+    );
+  }
+
+  recalculatePaymentStatement(number: number): Promise<PaymentStatement> {
+    return this.changed(this.request<PaymentStatement>(this.statementPath(number, "/recalculate"), { method: "POST" }));
+  }
+
+  updateDeclaredProgress(number: number, workItemId: string, declaredPct: number): Promise<PaymentStatement> {
+    return this.changed(
+      this.request<PaymentStatement>(this.statementPath(number, `/lines/${encodeURIComponent(workItemId)}`), {
+        method: "PATCH",
+        json: { declaredPct },
+      }),
+    );
+  }
+
+  submitPaymentStatement(number: number): Promise<PaymentStatement> {
+    return this.changed(this.request<PaymentStatement>(this.statementPath(number, "/submit"), { method: "POST" }));
+  }
+
+  reviewPaymentStatement(number: number, review: PaymentStatementReview): Promise<PaymentStatement> {
+    const request =
+      review.decision === "aprobar"
+        ? this.request<PaymentStatement>(this.statementPath(number, "/approve"), { method: "POST" })
+        : this.request<PaymentStatement>(this.statementPath(number, "/observe"), {
+            method: "POST",
+            json: { comment: review.comment },
+          });
+    return this.changed(request);
+  }
+
+  listCriteriaProposals(filters: CriteriaFilters = {}): Promise<CriteriaProposal[]> {
+    const searchParams = new URLSearchParams();
+
+    if (filters.level !== undefined && filters.level !== null)
+      searchParams.set("level", String(filters.level));
+    if (filters.discipline)
+      searchParams.set("discipline", filters.discipline);
+    if (filters.status)
+      searchParams.set("status", filters.status);
+
+    const query = searchParams.toString();
+
+    return this.request(this.projectPath(`/criteria-proposals${query ? `?${query}` : ""}`));
+  }
+
+  generateCriteriaProposals(request: GenerateCriteriaRequest): Promise<GenerateCriteriaResult> {
+    return this.changed(
+      this.request<GenerateCriteriaResult>(this.projectPath("/criteria-proposals"), {
+        method: "POST",
+        json: { sheetId: request.sheetId ?? null, useModel: request.useModel ?? true },
+      }),
+    );
+  }
+
+  acceptCriteriaProposals(ids: string[]): Promise<ReviewCriteriaResult> {
+    return this.changed(
+      this.request<ReviewCriteriaResult>(this.projectPath("/criteria-proposals/accept"), { method: "POST", json: { ids } }),
+    );
+  }
+
+  discardCriteriaProposals(ids: string[]): Promise<ReviewCriteriaResult> {
+    return this.changed(
+      this.request<ReviewCriteriaResult>(this.projectPath("/criteria-proposals/discard"), { method: "POST", json: { ids } }),
+    );
+  }
+
+  updateCriteriaProposal(id: string, text: string): Promise<CriteriaProposal> {
+    return this.changed(
+      this.request<CriteriaProposal>(this.projectPath(`/criteria-proposals/${encodeURIComponent(id)}`), {
+        method: "PATCH",
+        json: { text },
+      }),
+    );
+  }
+
+  private statementPath(number: number, suffix = ""): string {
+    return this.projectPath(`/payment-statements/${number}${suffix}`);
+  }
+
   private sheetPath(sheetId: string, suffix = ""): string {
     return this.projectPath(`/sheets/${encodeURIComponent(sheetId)}${suffix}`);
   }
@@ -225,7 +324,7 @@ export class HttpDataSource implements DataSource {
       this.projectPath(`/evidences/${encodeURIComponent(request.evidenceId)}`),
       {
         method: "PATCH",
-        json: { status: request.status, rejectionReason: request.rejectionReason },
+        json: { status: request.status, rejectionReason: request.rejectionReason, progressPct: request.progressPct ?? undefined },
       },
     );
 

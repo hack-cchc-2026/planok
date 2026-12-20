@@ -1,6 +1,6 @@
 "use client";
 
-import { FileSpreadsheet, FileText, Loader2, Upload } from "lucide-react";
+import { FileSpreadsheet, FileText, Loader2, Sparkles, Upload } from "lucide-react";
 import { useState } from "react";
 
 import { Button, Card } from "@/shared/ui";
@@ -14,6 +14,14 @@ interface Slot {
   hint: string;
   accept: string;
   icon: typeof FileText;
+  /** Acepta PDF además de Excel: el PDF lo transcribe el asistente. */
+  readsPdfWithModel?: boolean;
+}
+
+export const PDF_MODEL_NOTICE = "Se leerá con el asistente; revisa los datos antes de aplicar.";
+
+function isPdf(file: File | undefined): boolean {
+  return !!file && (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
 }
 
 export const UPLOAD_SLOTS: Slot[] = [
@@ -27,16 +35,18 @@ export const UPLOAD_SLOTS: Slot[] = [
   {
     docType: "presupuesto",
     label: "Presupuesto",
-    hint: "Excel con las columnas Ítem, Descripción, Unidad, Cantidad, P.U. y Total.",
-    accept: ".xlsx",
+    hint: "Excel con las columnas Ítem, Descripción, Unidad, Cantidad, P.U. y Total, o el mismo presupuesto en PDF.",
+    accept: ".xlsx,.pdf,application/pdf",
     icon: FileSpreadsheet,
+    readsPdfWithModel: true,
   },
   {
     docType: "gantt",
     label: "Carta Gantt",
-    hint: "Excel con la hoja Programa: EDT, Actividad, Duración, Inicio, Fin y % al corte.",
-    accept: ".xlsx",
+    hint: "Excel con la hoja Programa: EDT, Actividad, Duración, Inicio, Fin y % al corte, o la misma Gantt en PDF.",
+    accept: ".xlsx,.pdf,application/pdf",
     icon: FileSpreadsheet,
+    readsPdfWithModel: true,
   },
 ];
 
@@ -58,13 +68,13 @@ export function UploadStep({ isBusy, onContinue }: UploadStepProps) {
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold text-content-strong">1. Sube los documentos</h2>
         <p className="text-sm text-content-muted">
-          El presupuesto y la Gantt se leen sin modelo. Si ya los subiste antes, puedes continuar sin elegir archivos:
-          se usa el último de cada tipo.
+          El presupuesto y la Gantt en Excel se leen sin modelo; si vienen en PDF, los transcribe el asistente y Probee hace
+          las mismas verificaciones. Si ya los subiste antes, puedes continuar sin elegir archivos: se usa el último de cada tipo.
         </p>
       </div>
 
       <ul className="grid gap-4 md:grid-cols-3">
-        {UPLOAD_SLOTS.map(({ docType, label, hint, accept, icon: Icon }) => (
+        {UPLOAD_SLOTS.map(({ docType, label, hint, accept, icon: Icon, readsPdfWithModel }) => (
           <li key={docType} className="flex flex-col gap-2 rounded-xl border border-line/10 bg-canvas p-4">
             <label htmlFor={`upload-${docType}`} className={`${LABEL_CLASS} flex items-center gap-2`}>
               <Icon className="h-5 w-5 text-brand-600" aria-hidden />
@@ -82,6 +92,12 @@ export function UploadStep({ isBusy, onContinue }: UploadStepProps) {
               }}
               className="text-sm"
             />
+            {readsPdfWithModel && isPdf(files[docType]) && (
+              <p role="note" className="flex gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                {PDF_MODEL_NOTICE}
+              </p>
+            )}
           </li>
         ))}
       </ul>

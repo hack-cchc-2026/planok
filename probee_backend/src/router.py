@@ -20,6 +20,7 @@ from src.modules.auth.routes.login_router import router as login_router
 from src.modules.dashboard.routes.get_dashboard_router import (
     router as get_dashboard_router,
 )
+from src.modules.capture.routes.capture_router import router as capture_router
 from src.modules.evidence.routes.create_evidence_router import (
     router as create_evidence_router,
 )
@@ -65,6 +66,12 @@ from src.modules.project_import.routes.list_project_documents_router import rout
 from src.modules.project_import.routes.upload_project_documents_router import (
     router as upload_project_documents_router,
 )
+from src.modules.payment.routes.list_payment_statements_router import router as list_payment_statements_router
+from src.modules.criteria.routes.generate_criteria_proposals_router import router as generate_criteria_proposals_router
+from src.modules.criteria.routes.list_criteria_proposals_router import router as list_criteria_proposals_router
+from src.modules.criteria.routes.review_criteria_proposals_router import router as review_criteria_proposals_router
+from src.modules.payment.routes.prepare_payment_statement_router import router as prepare_payment_statement_router
+from src.modules.payment.routes.review_payment_statement_router import router as review_payment_statement_router
 from src.modules.report.routes.get_report_router import router as get_report_router
 from src.modules.seed.routes.reset_seed_router import router as reset_seed_router
 from src.modules.tenant.routes.create_tenant_router import router as create_tenant_router
@@ -124,10 +131,17 @@ api_router.include_router(replace_sheet_zones_router)
 api_router.include_router(assign_work_item_zone_router)
 api_router.include_router(list_evidences_router)
 api_router.include_router(create_evidence_router)
+api_router.include_router(capture_router)
 api_router.include_router(read_photo_router)
 api_router.include_router(review_evidence_router)
 api_router.include_router(get_dashboard_router)
 api_router.include_router(get_report_router)
+api_router.include_router(list_payment_statements_router)
+api_router.include_router(generate_criteria_proposals_router)
+api_router.include_router(list_criteria_proposals_router)
+api_router.include_router(review_criteria_proposals_router)
+api_router.include_router(prepare_payment_statement_router)
+api_router.include_router(review_payment_statement_router)
 api_router.include_router(list_users_router)
 api_router.include_router(create_user_router)
 api_router.include_router(update_user_router)

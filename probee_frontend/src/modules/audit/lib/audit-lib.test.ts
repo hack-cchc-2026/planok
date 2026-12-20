@@ -60,6 +60,16 @@ describe("audit form rules", () => {
     expect(canSubmitEvidence({ photoCount: 1, result: "cumple", isBusy: false })).toBe(true);
   });
 
+  it("asks for the progress percentage when a partial payment evidence complies", () => {
+    const base = { photoCount: 1, isBusy: false } as const;
+
+    expect(canSubmitEvidence({ ...base, result: "cumple", progressPct: "" })).toBe(true);
+    expect(canSubmitEvidence({ ...base, result: "cumple", progressPct: "0" })).toBe(true);
+    expect(canSubmitEvidence({ ...base, result: "cumple", progressPct: "140" })).toBe(false);
+    expect(canSubmitEvidence({ ...base, result: "cumple", progressPct: "45,5" })).toBe(true);
+    expect(canSubmitEvidence({ ...base, result: "no_ejecutado", progressPct: "" })).toBe(true);
+  });
+
   it("blocks submit while busy or above the photo limit", () => {
     expect(canSubmitEvidence({ photoCount: 1, result: "cumple", isBusy: true })).toBe(false);
     expect(canSubmitEvidence({ photoCount: 4, result: "cumple", isBusy: false })).toBe(false);

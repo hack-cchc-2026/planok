@@ -13,6 +13,7 @@ from src.shared.enums.evidence_status_enum import EvidenceStatus
 from src.shared.helpers.project.build_project_schema_helper import build_project_schema
 from src.shared.helpers.project.resolve_project_today_helper import resolve_project_today
 from src.shared.helpers.evidence.get_utc_now_helper import get_utc_now
+from src.shared.helpers.payment.resolve_evidence_progress_helper import resolve_evidence_progress
 from src.shared.helpers.files.resolve_photo_urls_helper import resolve_photo_urls
 from src.shared.helpers.evidence.resolve_evidence_review_helper import (
     resolve_evidence_review,
@@ -56,6 +57,8 @@ class ReviewEvidenceService:
             resolve_project_today(build_project_schema(project_model), now),
             now,
         )
+        if evidence_review.status == EvidenceStatus.VERIFIED:
+            evidence_review.progress_pct = resolve_evidence_progress(project_model.payment_mode, review.progress_pct)
         updated_evidence = await self.update_evidence_review_repository.execute(
             evidence,
             evidence_review,

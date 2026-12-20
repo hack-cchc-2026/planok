@@ -3,6 +3,9 @@
 from src.modules.evidence.models.evidence_model import Evidence  # noqa: F401
 from src.modules.evidence.models.evidence_media_model import EvidenceMedia  # noqa: F401
 from src.modules.evidence.models.evidence_photo_model import EvidencePhoto  # noqa: F401
+from src.modules.criteria.models.criteria_proposal_model import CriteriaProposal  # noqa: F401
+from src.modules.payment.models.payment_statement_line_model import PaymentStatementLine  # noqa: F401
+from src.modules.payment.models.payment_statement_model import PaymentStatement  # noqa: F401
 from src.modules.platform_admin.models.platform_admin_model import PlatformAdmin  # noqa: F401
 from src.modules.project.models.budget_chapter_model import BudgetChapter  # noqa: F401
 from src.modules.project.models.budget_item_model import BudgetItem  # noqa: F401
@@ -28,3 +31,4 @@ from src.modules.oauth.models.oauth_authorization_code_model import (  # noqa: F
 from src.modules.oauth.models.oauth_client_model import OAuthClient  # noqa: F401
 from src.modules.oauth.models.oauth_refresh_token_model import OAuthRefreshToken  # noqa: F401
 from src.modules.stored_file.models.stored_file_model import StoredFile  # noqa: F401
+from src.modules.capture.models.capture_request_model import CaptureRequest  # noqa: F401

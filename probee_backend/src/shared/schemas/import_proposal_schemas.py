@@ -40,20 +40,28 @@ class ProposalWorkItemSchema(ApiSchema):
     declared_pct: float | None = Field(default=None, ge=0, le=100)
     planned_pct: float | None = None
     source: str | None = Field(default=None, max_length=200)
+    # Transcrita por el modelo desde un PDF: la persona la revisa antes de aplicar.
+    read_by_model: bool = False
+    page: int | None = Field(default=None, ge=1)
 
 
 class ProposalChapterSchema(ApiSchema):
     code: str
     name: str
-    direct_cost: float
+    # Vacío para quien no ve el presupuesto (sin budget:read).
+    direct_cost: float | None
     payment_item_count: int
     source: str
+    read_by_model: bool = False
+    page: int | None = None
 
 
 class ProposalBudgetSchema(ApiSchema):
     sheet_name: str
-    direct_cost: float
+    # Vacío para quien no ve el presupuesto (sin budget:read).
+    direct_cost: float | None
     item_count: int
+    read_by_model: bool = False
     chapters: list[ProposalChapterSchema]
 
 
@@ -73,6 +81,8 @@ class ImportProposalSchema(ApiSchema):
     project: ProposalProjectSchema
     # Archivo, hoja y fila de donde salió cada dato del proyecto (por nombre de campo en camelCase).
     sources: dict[str, str]
+    # Campos del proyecto (camelCase) que leyó el modelo: la ficha y lo que venga de un PDF.
+    model_fields: list[str] = Field(default_factory=list)
     budget: ProposalBudgetSchema | None = None
     work_items: list[ProposalWorkItemSchema]
     warnings: list[ProposalWarningSchema]

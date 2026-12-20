@@ -80,6 +80,9 @@ async def bootstrap_data() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logging.basicConfig(level=settings.log_level.upper())
+    # httpx registra cada URL pedida; las de archivos de ChatGPT van firmadas y no deben quedar en el log.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     logger.info("Starting %s v%s", settings.app_name, settings.app_version)
 
     # Almacenamiento común (disco o S3) para fotos de evidencia, documentos y adjuntos.

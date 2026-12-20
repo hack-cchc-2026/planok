@@ -16,6 +16,7 @@ from src.shared.enums.permission_action_enum import PermissionAction
 from src.shared.schemas.import_proposal_schemas import ApplyImportSchema
 from src.shared.schemas.project_schema import ProjectSchema
 from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
+from src.shared.helpers.project.hide_contract_amounts_helper import contract_for
 
 router = APIRouter(tags=["project-import"])
 
@@ -32,10 +33,11 @@ async def apply_import(
     principal: TenantPrincipalSchema = Depends(require_permission(Module.PLAN, PermissionAction.WRITE)),
     session: AsyncSession = Depends(get_session),
 ) -> ProjectSchema:
-    return await ApplyImportService(
+    project = await ApplyImportService(
         FindProjectRepository(session),
         CountProjectEvidencesRepository(session),
         ListProjectDocumentsRepository(session),
         ReplaceProjectPlanRepository(session),
         get_storage_client(),
     ).execute(principal, project_id, request, datetime.now(timezone.utc))
+    return contract_for(project, principal)

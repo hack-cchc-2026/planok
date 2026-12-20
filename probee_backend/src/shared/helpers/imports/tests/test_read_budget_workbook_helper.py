@@ -44,7 +44,7 @@ class TestReadBudgetWorkbook:
 
         assert any("Ítem 2.1.1" in warning and "cantidad × P.U. da 600,00" in warning for warning in budget.warnings)
         assert any("capítulo dice" in warning for warning in budget.warnings)
-        assert any("costo directo de la planilla" in warning for warning in budget.warnings)
+        assert any("costo directo del presupuesto" in warning for warning in budget.warnings)
         assert budget.chapters[1].direct_cost == 1250
 
     def test_a_workbook_without_budget_headers_is_not_a_budget(self):

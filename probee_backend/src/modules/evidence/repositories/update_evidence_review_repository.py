@@ -13,6 +13,8 @@ class UpdateEvidenceReviewRepository:
         evidence.reviewed_by = review.reviewed_by
         evidence.reviewed_at = review.reviewed_at
         evidence.rejection_reason = review.rejection_reason
+        if review.progress_pct is not None:
+            evidence.progress_pct = review.progress_pct
         await self.session.commit()
 
         return evidence

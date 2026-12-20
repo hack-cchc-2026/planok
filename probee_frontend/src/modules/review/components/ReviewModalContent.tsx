@@ -17,6 +17,8 @@ export interface ReviewModalContentProps {
   workItem: WorkItem;
   zone: Zone | undefined;
   geofence: Geofence;
+  /** El proyecto paga por avance parcial: al confirmar se puede anotar el % de la partida. */
+  asksProgress?: boolean;
   onClose: () => void;
 }
 
@@ -26,9 +28,10 @@ export function ReviewModalContent({
   workItem,
   zone,
   geofence,
+  asksProgress = false,
   onClose,
 }: ReviewModalContentProps) {
-  const decision = useReviewDecision(evidence);
+  const decision = useReviewDecision(evidence, asksProgress);
 
   return (
     <Modal

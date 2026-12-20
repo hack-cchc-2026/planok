@@ -6,7 +6,7 @@ del total, capítulos que no suman el costo directo) deja una advertencia y sigu
 
 import io
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from openpyxl import load_workbook
 
@@ -172,33 +172,41 @@ def _format(amount: float) -> str:
     return f"{amount:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
 
 
-def read_budget_workbook(data: bytes, file_label: str) -> BudgetReadSchema | None:
-    """Lee el presupuesto. Devuelve None si ninguna hoja tiene los encabezados de un presupuesto."""
-    workbook = load_workbook(io.BytesIO(data), data_only=True, read_only=True)
-    try:
-        sheets = {sheet.title: [tuple(row) for row in sheet.iter_rows(values_only=True)] for sheet in workbook.worksheets}
-    finally:
-        workbook.close()
+@dataclass
+class BudgetSourceRow:
+    """Una fila del presupuesto ya leída (de la planilla o transcrita por el modelo desde un PDF)."""
 
-    candidates = sorted(sheets, key=lambda title: 0 if "presupuesto" in normalize_text(title) else 1)
-    found = next(((title, header) for title in candidates if (header := _find_header(sheets[title]))), None)
-    if found is None:
-        return None
+    code: str
+    description: str
+    unit: str | None
+    quantity: float | None
+    unit_price: float | None
+    total: float | None
+    source: str
+    page: int | None = None
 
-    sheet_name, (header_index, columns) = found
-    reading = _read_sheet(sheets[sheet_name], header_index, columns)
-    warnings: list[str] = []
 
-    def source(row_number: int, sheet: str = sheet_name) -> str:
-        return f"{file_label} · hoja {sheet} · fila {row_number}"
+def assemble_budget(
+    rows: list[BudgetSourceRow],
+    declared_direct_cost: float | None,
+    parameters: BudgetParametersSchema,
+    sheet_name: str,
+    warnings: list[str] | None = None,
+) -> BudgetReadSchema:
+    """Capítulos, ítems, costo directo y verificaciones: lo mismo para la planilla que para el PDF.
 
-    codes = [row.code for row in reading.rows]
+    Verifica que cantidad × P.U. dé el total y que los capítulos sumen el costo directo; si algo no
+    cuadra deja una advertencia y sigue.
+    """
+    warnings = list(warnings or [])
+    rows = [replace(row, code=_normalize_code(row.code)) for row in rows]
+    codes = [row.code for row in rows]
     # Un código que tiene hijos ("2.1" con "2.1.1") es un grupo: su total ya está en los hijos.
     group_codes = {code for code in codes if any(other.startswith(f"{code}.") for other in codes)}
 
-    chapter_rows: dict[str, _Row] = {}
+    chapter_rows: dict[str, BudgetSourceRow] = {}
     items: list[BudgetItemReadSchema] = []
-    for row in reading.rows:
+    for row in rows:
         if "." not in row.code:
             chapter_rows.setdefault(row.code, row)
             continue
@@ -212,11 +220,11 @@ def read_budget_workbook(data: bytes, file_label: str) -> BudgetReadSchema | Non
                 total = product
             elif not _is_close(product, total):
                 warnings.append(
-                    f"Ítem {row.code} ({source(row.number)}): cantidad × P.U. da {_format(product)}, "
+                    f"Ítem {row.code} ({row.source}): cantidad × P.U. da {_format(product)}, "
                     f"pero el total dice {_format(total)}."
                 )
         if total is None:
-            warnings.append(f"Ítem {row.code} ({source(row.number)}) no tiene total: se toma como 0.")
+            warnings.append(f"Ítem {row.code} ({row.source}) no tiene total: se toma como 0.")
             total = 0.0
 
         items.append(
@@ -228,7 +236,8 @@ def read_budget_workbook(data: bytes, file_label: str) -> BudgetReadSchema | Non
                 quantity=row.quantity,
                 unit_price=row.unit_price,
                 total=total,
-                source=source(row.number),
+                source=row.source,
+                page=row.page,
             )
         )
 
@@ -249,34 +258,19 @@ def read_budget_workbook(data: bytes, file_label: str) -> BudgetReadSchema | Non
                 code=code,
                 name=row.description if row else f"Capítulo {code}",
                 direct_cost=direct_cost,
-                source=source(row.number) if row else chapter_items[0].source,
+                source=row.source if row else chapter_items[0].source,
+                page=row.page if row else chapter_items[0].page,
             )
         )
 
     chapters_total = sum(chapter.direct_cost for chapter in chapters)
-    declared_direct_cost = None
-    footer_lines: list[tuple[str, list[object]]] = []
-    for row_number, cells in reading.footer:
-        label, value = _label_and_value(cells)
-        if "costo directo" in normalize_text(label) and value is not None and declared_direct_cost is None:
-            declared_direct_cost = value
-        footer_lines.append((source(row_number), cells))
-
     if declared_direct_cost is not None and not _is_close(chapters_total, declared_direct_cost):
         warnings.append(
-            f"Los capítulos suman {_format(chapters_total)}, pero el costo directo de la planilla es "
+            f"Los capítulos suman {_format(chapters_total)}, pero el costo directo del presupuesto es "
             f"{_format(declared_direct_cost)}."
         )
     if declared_direct_cost is None:
         warnings.append("No encontré la fila «Costo directo»: se usa la suma de los capítulos.")
-
-    parameter_lines = []
-    for title, rows in sheets.items():
-        if title != sheet_name and "parametr" in normalize_text(title):
-            parameter_lines.extend((source(number, title), list(row)) for number, row in enumerate(rows, start=1))
-    parameters = _read_parameters([*parameter_lines, *footer_lines])
-    if parameters.currency is None and any("uf" in normalize_text(cell) for cell in sheets[sheet_name][header_index]):
-        parameters.currency = "UF"
 
     return BudgetReadSchema(
         sheet_name=sheet_name,
@@ -286,3 +280,53 @@ def read_budget_workbook(data: bytes, file_label: str) -> BudgetReadSchema | Non
         parameters=parameters,
         warnings=warnings,
     )
+
+
+def read_budget_workbook(data: bytes, file_label: str) -> BudgetReadSchema | None:
+    """Lee el presupuesto. Devuelve None si ninguna hoja tiene los encabezados de un presupuesto."""
+    workbook = load_workbook(io.BytesIO(data), data_only=True, read_only=True)
+    try:
+        sheets = {sheet.title: [tuple(row) for row in sheet.iter_rows(values_only=True)] for sheet in workbook.worksheets}
+    finally:
+        workbook.close()
+
+    candidates = sorted(sheets, key=lambda title: 0 if "presupuesto" in normalize_text(title) else 1)
+    found = next(((title, header) for title in candidates if (header := _find_header(sheets[title]))), None)
+    if found is None:
+        return None
+
+    sheet_name, (header_index, columns) = found
+    reading = _read_sheet(sheets[sheet_name], header_index, columns)
+
+    def source(row_number: int, sheet: str = sheet_name) -> str:
+        return f"{file_label} · hoja {sheet} · fila {row_number}"
+
+    declared_direct_cost = None
+    footer_lines: list[tuple[str, list[object]]] = []
+    for row_number, cells in reading.footer:
+        label, value = _label_and_value(cells)
+        if "costo directo" in normalize_text(label) and value is not None and declared_direct_cost is None:
+            declared_direct_cost = value
+        footer_lines.append((source(row_number), cells))
+
+    parameter_lines = []
+    for title, rows in sheets.items():
+        if title != sheet_name and "parametr" in normalize_text(title):
+            parameter_lines.extend((source(number, title), list(row)) for number, row in enumerate(rows, start=1))
+    parameters = _read_parameters([*parameter_lines, *footer_lines])
+    if parameters.currency is None and any("uf" in normalize_text(cell) for cell in sheets[sheet_name][header_index]):
+        parameters.currency = "UF"
+
+    rows = [
+        BudgetSourceRow(
+            code=row.code,
+            description=row.description,
+            unit=row.unit,
+            quantity=row.quantity,
+            unit_price=row.unit_price,
+            total=row.total,
+            source=source(row.number),
+        )
+        for row in reading.rows
+    ]
+    return assemble_budget(rows, declared_direct_cost, parameters, sheet_name)

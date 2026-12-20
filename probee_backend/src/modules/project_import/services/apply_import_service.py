@@ -14,14 +14,19 @@ from src.modules.project_import.repositories.list_project_documents_repository i
 from src.modules.project_import.repositories.replace_project_plan_repository import ReplaceProjectPlanRepository
 from src.shared.constants.project_constants import PROJECT_NOT_FOUND_MESSAGE
 from src.shared.constants.project_import_constants import IMPORT_WITH_EVIDENCES_MESSAGE
+from src.shared.enums.file_kind_enum import FileKind
 from src.shared.enums.project_document_type_enum import ProjectDocumentType
+from src.shared.helpers.imports.cached_transcription_helper import cached_transcription
+from src.shared.helpers.imports.pdf_transcription_prompt_helper import KIND_BUDGET
 from src.shared.helpers.imports.pick_latest_documents_helper import pick_latest_documents
 from src.shared.helpers.imports.read_budget_workbook_helper import read_budget_workbook
+from src.shared.helpers.imports.read_pdf_transcription_helper import budget_from_transcription
 from src.shared.helpers.imports.validate_import_work_items_helper import validate_import_work_items
 from src.shared.helpers.project.build_project_schema_helper import build_project_schema
 from src.shared.helpers.project.ensure_project_is_draft_helper import ensure_project_is_draft
 from src.shared.helpers.project.normalize_project_address_helper import normalize_project_address
 from src.shared.helpers.project.validate_project_dates_helper import validate_project_dates
+from src.shared.helpers.project.hide_contract_amounts_helper import can_see_amounts
 from src.shared.schemas.import_proposal_schemas import ApplyImportSchema
 from src.shared.schemas.import_read_schemas import BudgetReadSchema
 from src.shared.schemas.project_schema import ProjectSchema
@@ -119,6 +124,7 @@ class ApplyImportService:
         project.start_date = data.start_date
         project.end_date = data.end_date
         project.cutoff_date = data.cutoff_date
+        previous_uf_value = project.uf_value
         for field in CONTRACT_FIELDS:
             setattr(project, field, getattr(data, field))
 
@@ -128,11 +134,23 @@ class ApplyImportService:
         budget_file = pick_latest_documents([(document.doc_type, stored_file) for document, stored_file in rows]).get(
             ProjectDocumentType.BUDGET
         )
-        if budget_file is not None:
+        budget = None
+        if budget_file is not None and budget_file.kind == FileKind.PDF.value:
+            # Un presupuesto en PDF se toma de lo que el modelo transcribió al armar la propuesta.
+            transcription = cached_transcription(budget_file.summary, KIND_BUDGET)
+            budget = budget_from_transcription(transcription, budget_file.filename) if transcription else None
+            if budget is not None:
+                chapters, items = _budget_models(tenant_id, project_id, budget)
+        elif budget_file is not None:
             budget_data = await self.storage.load(budget_file.storage_key)
             budget = await asyncio.to_thread(read_budget_workbook, budget_data, budget_file.filename)
             if budget is not None:
                 chapters, items = _budget_models(tenant_id, project_id, budget)
+        if not can_see_amounts(principal):
+            # Quien no ve montos recibió la propuesta sin el valor de la UF: se toma del presupuesto
+            # (o se mantiene el que había), no se borra.
+            parameters_uf = budget.parameters.uf_value if budget is not None else None
+            project.uf_value = parameters_uf if parameters_uf is not None else previous_uf_value
 
         work_items = [
             WorkItem(

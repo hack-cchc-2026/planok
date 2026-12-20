@@ -50,20 +50,30 @@ export interface ImportWorkItem {
   declaredPct: number | null;
   plannedPct: number | null;
   source: string | null;
+  /** Transcrita por el asistente desde un PDF: hay que revisarla antes de aplicar. */
+  readByModel?: boolean;
+  /** Página del PDF de donde salió. */
+  page?: number | null;
 }
 
 export interface ImportBudgetChapter {
   code: string;
   name: string;
-  directCost: number;
+  /** Vacío para quien no ve el presupuesto (sin el permiso «Presupuesto y pagos: ver»). */
+  directCost: number | null;
   paymentItemCount: number;
   source: string;
+  readByModel?: boolean;
+  page?: number | null;
 }
 
 export interface ImportBudget {
   sheetName: string;
-  directCost: number;
+  /** Vacío para quien no ve el presupuesto (sin el permiso «Presupuesto y pagos: ver»). */
+  directCost: number | null;
   itemCount: number;
+  /** Presupuesto en PDF transcrito por el asistente. */
+  readByModel?: boolean;
   chapters: ImportBudgetChapter[];
 }
 
@@ -76,6 +86,8 @@ export interface ImportProposal {
   project: ImportProject;
   /** Archivo, hoja y fila de donde salió cada dato del proyecto. */
   sources: Record<string, string>;
+  /** Campos del proyecto que leyó el asistente: la ficha y lo que venga de un PDF. */
+  modelFields?: string[];
   budget: ImportBudget | null;
   workItems: ImportWorkItem[];
   warnings: ImportWarning[];

@@ -38,3 +38,6 @@ os.environ.update(
         "MCP_ALLOWED_ORIGINS": "",
     }
 )
+
+# Como en la aplicación: todos los modelos registrados, para que SQLAlchemy resuelva sus relaciones.
+import src.core.model_registry  # noqa: E402, F401

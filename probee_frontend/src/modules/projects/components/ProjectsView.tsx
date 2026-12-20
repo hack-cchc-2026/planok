@@ -132,6 +132,7 @@ export function ProjectsView() {
       <ProjectFormModal
         isOpen={editingProject !== null}
         project={editingProject}
+        canChoosePaymentMode={selection.canChoosePaymentMode ?? false}
         onClose={() => setEditingProject(null)}
         onSubmit={async (values) => {
           if (!editingProject)

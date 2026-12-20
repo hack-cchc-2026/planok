@@ -1,14 +1,19 @@
 import type {
+  CriteriaProposal,
   Dashboard,
   Evidence,
   EvidenceFilters,
   ImportProposal,
+  PaymentStatement,
+  PaymentStatementSummary,
   PlanSheet,
   ProjectCard,
   ProjectDocument,
   ProjectOverview,
   ProjectSummary,
+  GenerateCriteriaResult,
   Report,
+  ReviewCriteriaResult,
   SheetLayer,
   WorkItem,
 } from "@/types";
@@ -16,8 +21,10 @@ import type {
 import type { DataSource } from "./data-source";
 import {
   MEMORY_CREATE_EVIDENCE_MESSAGE,
+  MEMORY_CRITERIA_MESSAGE,
   MEMORY_CREATE_PROJECT_MESSAGE,
   MEMORY_IMPORT_MESSAGE,
+  MEMORY_PAYMENT_MESSAGE,
   MEMORY_PLAN_SHEET_MESSAGE,
   MEMORY_UPDATE_PROJECT_MESSAGE,
   MEMORY_REVIEW_EVIDENCE_MESSAGE,
@@ -132,5 +139,54 @@ export class MemoryDataSource implements DataSource {
 
   async reviewEvidence(): Promise<Evidence> {
     throw new Error(MEMORY_REVIEW_EVIDENCE_MESSAGE);
+  }
+
+  async listPaymentStatements(): Promise<PaymentStatementSummary[]> {
+    return [];
+  }
+
+  async getPaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async createPaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async recalculatePaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async updateDeclaredProgress(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async submitPaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  async reviewPaymentStatement(): Promise<PaymentStatement> {
+    throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  /** El auditorio de ejemplo no tiene especialidades: no hay criterios propuestos. */
+  async listCriteriaProposals(): Promise<CriteriaProposal[]> {
+    return [];
+  }
+
+  async generateCriteriaProposals(): Promise<GenerateCriteriaResult> {
+    throw new Error(MEMORY_CRITERIA_MESSAGE);
+  }
+
+  async acceptCriteriaProposals(): Promise<ReviewCriteriaResult> {
+    throw new Error(MEMORY_CRITERIA_MESSAGE);
+  }
+
+  async discardCriteriaProposals(): Promise<ReviewCriteriaResult> {
+    throw new Error(MEMORY_CRITERIA_MESSAGE);
+  }
+
+  async updateCriteriaProposal(): Promise<CriteriaProposal> {
+    throw new Error(MEMORY_CRITERIA_MESSAGE);
   }
 }

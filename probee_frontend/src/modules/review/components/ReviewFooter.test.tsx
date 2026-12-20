@@ -30,6 +30,9 @@ function buildDecision(overrides: Partial<ReviewDecision> = {}): ReviewDecision 
     reason: "",
     isSaving: false,
     error: null,
+    asksProgress: false,
+    progressPct: "",
+    setProgressPct: vi.fn(),
     setReason: vi.fn(),
     requestConfirm: vi.fn(),
     requestReject: vi.fn(),
@@ -42,6 +45,22 @@ function buildDecision(overrides: Partial<ReviewDecision> = {}): ReviewDecision 
 }
 
 describe("ReviewFooter", () => {
+  it("asks for the activity progress before confirming in a partial payment project", () => {
+    const decision = buildDecision({ asksProgress: true, progressPct: "50" });
+
+    render(<ReviewFooter decision={decision} />);
+    fireEvent.change(screen.getByLabelText(/Avance de la partida/), { target: { value: "60" } });
+
+    expect(screen.getByLabelText(/Avance de la partida/)).toHaveValue("50");
+    expect(decision.setProgressPct).toHaveBeenCalledWith("60");
+  });
+
+  it("does not ask for the progress in a milestone project", () => {
+    render(<ReviewFooter decision={buildDecision()} />);
+
+    expect(screen.queryByLabelText(/Avance de la partida/)).not.toBeInTheDocument();
+  });
+
   it("offers confirm and reject for a pending evidence", () => {
     const decision = buildDecision();
 

@@ -9,6 +9,7 @@ from test.e2e.project.test_projects_e2e import call, plan_manager
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 WRITER = plan_manager("write")
 APPROVER = plan_manager("write", "approve")
+BUDGET_READER = WRITER.model_copy(update={"permissions": {**WRITER.permissions, "budget": ["read"]}})
 
 
 async def create_draft(factory) -> str:
@@ -49,7 +50,7 @@ class TestProjectImport:
         project_id = await create_draft(two_projects)
         await upload_workbooks(two_projects, project_id)
 
-        proposal = (await call(two_projects, "GET", f"/projects/{project_id}/imports/proposal", WRITER)).json()
+        proposal = (await call(two_projects, "GET", f"/projects/{project_id}/imports/proposal", BUDGET_READER)).json()
 
         assert proposal["weightSumBp"] == 10_000
         assert (proposal["paymentItemCount"], proposal["controlItemCount"]) == (7, 2)
@@ -84,6 +85,18 @@ class TestProjectImport:
         assert (first["edtCode"], first["zoneId"], first["kind"], first["chapter"]) == ("1.1", None, "pago", "OBRAS PRELIMINARES")
         # A la fecha de corte terminaron 1.1, 1.2, 2.1, 2.2, 2.3 y 3.1: 750 + 750 + 2000 × 3 + 625 puntos base.
         assert dashboard["plannedProgress"] == 81.25
+
+    @pytest.mark.e2e
+    async def test_hides_the_amounts_from_who_does_not_see_the_budget(self, two_projects):
+        project_id = await create_draft(two_projects)
+        await upload_workbooks(two_projects, project_id)
+
+        proposal = (await call(two_projects, "GET", f"/projects/{project_id}/imports/proposal", WRITER)).json()
+
+        assert proposal["budget"]["directCost"] is None
+        assert {chapter["directCost"] for chapter in proposal["budget"]["chapters"]} == {None}
+        assert [chapter["name"] for chapter in proposal["budget"]["chapters"]][0] == "OBRAS PRELIMINARES"
+        assert proposal["weightSumBp"] == 10_000
 
     @pytest.mark.e2e
     async def test_rejects_weights_that_do_not_sum_100(self, two_projects):

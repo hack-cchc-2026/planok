@@ -38,4 +38,11 @@ describe("buildProjectChanges", () => {
 
     expect(changes).toEqual({ name: "Teatro Sur", address: null, cutoffDate: "2027-02-01" });
   });
+
+  it("sends the payment mode only when it changes", () => {
+    const values = { name: "Teatro Norte", address: "Av. Matta 123", startDate: "2027-01-05", endDate: "", cutoffDate: "" };
+
+    expect(buildProjectChanges(PROJECT, { ...values, paymentMode: "hito" })).toEqual({});
+    expect(buildProjectChanges(PROJECT, { ...values, paymentMode: "parcial" })).toEqual({ paymentMode: "parcial" });
+  });
 });

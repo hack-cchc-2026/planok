@@ -9,13 +9,15 @@ import base64
 import binascii
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.clients.remote_file_client import RemoteFileError, download_remote_file
 from src.core.clients.storage_client import StorageClient
+from src.modules.capture.services.capture_service import CAPTURE_LINK_MINUTES, CaptureService, capture_url
 from src.core.exceptions.bad_request_exception import BadRequestException
 from src.core.exceptions.conflict_exception import ConflictException
 from src.core.exceptions.forbidden_exception import ForbiddenException
@@ -52,7 +54,31 @@ from src.modules.project.repositories.find_work_item_by_id_repository import Fin
 from src.modules.project.repositories.list_projects_repository import ListProjectsRepository
 from src.modules.project.repositories.list_work_items_repository import ListWorkItemsRepository
 from src.modules.project.repositories.list_zones_repository import ListZonesRepository
+from src.modules.payment.repositories.find_payment_statement_repository import FindPaymentStatementRepository
+from src.modules.payment.repositories.list_payment_statements_repository import ListPaymentStatementsRepository
+from src.modules.payment.services.find_payment_project_service import FindPaymentProjectService
+from src.modules.payment.services.get_payment_statement_service import GetPaymentStatementService
+from src.modules.payment.services.list_payment_statements_service import ListPaymentStatementsService
+from src.modules.criteria.repositories.list_criteria_proposals_repository import ListCriteriaProposalsRepository
+from src.modules.criteria.services.list_criteria_proposals_service import ListCriteriaProposalsService
+from src.shared.enums.criteria_proposal_status_enum import CriteriaProposalStatus
+from src.shared.enums.criterion_discipline_enum import CriterionDiscipline
+from src.modules.payment.repositories.list_budget_chapters_repository import ListBudgetChaptersRepository
+from src.modules.payment.repositories.save_payment_statement_repository import SavePaymentStatementRepository
+from src.modules.payment.services.calculate_payment_statement_service import CalculatePaymentStatementService
+from src.modules.payment.services.create_payment_statement_service import CreatePaymentStatementService
+from src.modules.payment.services.payment_statement_context import LoadPaymentStatementService
+from src.modules.payment.services.recalculate_payment_statement_service import RecalculatePaymentStatementService
+from src.modules.payment.services.review_payment_statement_service import ReviewPaymentStatementService
+from src.modules.payment.services.submit_payment_statement_service import SubmitPaymentStatementService
+from src.modules.payment.services.update_declared_progress_service import UpdateDeclaredProgressService
+from src.shared.schemas.payment_statement_schemas import (
+    CreatePaymentStatementSchema,
+    PaymentStatementSchema,
+    UpdateDeclaredProgressSchema,
+)
 from src.modules.project.services.get_project_overview_service import GetProjectOverviewService
+from src.shared.helpers.project.hide_contract_amounts_helper import can_see_amounts
 from src.modules.project.services.resolve_default_project_service import ResolveDefaultProjectService
 from src.modules.report.services.get_report_service import GetReportService
 from src.modules.stored_file.repositories.find_stored_file_repository import (
@@ -131,6 +157,7 @@ class ToolContext:
     principal: TenantPrincipalSchema
     storage: StorageClient
     now: datetime
+    channel: str = "mcp"
 
 
 OPENAI_FILE_SCHEMA = {
@@ -229,6 +256,19 @@ class OpenAIFileInput(BaseModel):
     file_name: str | None = None
 
 
+class RequestCaptureLinkToolInput(ProjectInput):
+    work_item_id: str = Field(alias="workItemId", min_length=1, max_length=50, description="Partida, por ejemplo P11")
+    result: Result = Field(description="cumple, observado o no_ejecutado")
+    criteria_met: list[str] = Field(default_factory=list, alias="criteriaMet", max_length=10, description="Criterios de la partida que se cumplen, con el texto exacto")
+    comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
+    progress_pct: float | None = Field(default=None, alias="progressPct", ge=0, le=100, description="Solo en proyectos pagados por avance parcial: % de la partida que se ve ejecutado")
+    media_file_ids: list[str] = Field(default_factory=list, alias="mediaFileIds", max_length=MAX_MEDIA_PER_EVIDENCE, description="fileId de videos o audios ya subidos con upload_media, para incluirlos en la evidencia")
+
+
+class CaptureIdInput(BaseModel):
+    capture_id: str = Field(alias="captureId", min_length=1, max_length=36)
+
+
 class UploadMediaToolInput(BaseModel):
     file: OpenAIFileInput | None = Field(default=None, description="Archivo adjunto en el chat (ChatGPT lo completa solo). Úsalo siempre que el archivo esté adjunto")
     data_base64: str | None = Field(default=None, alias="dataBase64", description="Solo si no puedes pasar el archivo en file: foto (JPG, PNG, WEBP), video (MP4, MOV, WEBM) o audio (M4A, MP3, WAV, OGG) en base64")
@@ -246,8 +286,9 @@ class CreateEvidenceToolInput(ProjectInput):
     result: Result = Field(description="cumple, observado o no_ejecutado")
     criteria_met: list[str] = Field(default_factory=list, alias="criteriaMet", max_length=10, description="Criterios de la partida que se cumplen, con el texto exacto")
     comment: str = Field(default="", max_length=MAX_COMMENT_LENGTH)
-    photos: list[PhotoToolInput] = Field(min_length=1, max_length=MAX_PHOTOS_PER_EVIDENCE)
+    photos: list[PhotoToolInput] = Field(default_factory=list, max_length=MAX_PHOTOS_PER_EVIDENCE, description="1 a 3 fotos con fileId de upload_media. Sin fotos, se crea un enlace de captura para que la persona las tome con su teléfono")
     media: list[MediaToolInput] = Field(default_factory=list, max_length=MAX_MEDIA_PER_EVIDENCE, description="Videos o audios opcionales que respaldan la evidencia")
+    progress_pct: float | None = Field(default=None, alias="progressPct", ge=0, le=100, description="Solo si el proyecto paga por avance parcial (opcional): % de la partida que se ve ejecutado, de 0 a 100. Si falta y cumple, vale 100")
 
 
 class UpdateEvidenceToolInput(ProjectInput):
@@ -267,6 +308,34 @@ class ReviewEvidenceToolInput(ProjectInput):
     evidence_id: str = Field(alias="evidenceId", min_length=1, max_length=50)
     decision: str = Field(pattern="^(confirmar|rechazar)$", description="confirmar o rechazar")
     rejection_reason: str | None = Field(default=None, alias="rejectionReason", max_length=500, description="Obligatorio al rechazar")
+    progress_pct: float | None = Field(default=None, alias="progressPct", ge=0, le=100, description="Opcional al confirmar, solo si el proyecto paga por avance parcial: % de la partida que se ve ejecutado")
+
+
+class PaymentStatementInput(ProjectInput):
+    number: int = Field(ge=1, description="Número del estado de pago en el proyecto (1, 2, 3…)")
+
+
+class CriteriaProposalsInput(ProjectInput):
+    level: int | None = Field(default=None, description="Piso (negativo en subterráneos)")
+    discipline: CriterionDiscipline | None = Field(default=None, description="electrica, sanitaria, estructura, arquitectura u otra")
+    status: CriteriaProposalStatus | None = Field(default=None, description="propuesto, aceptado o descartado")
+
+
+class PreparePaymentStatementInput(ProjectInput):
+    cutoff_date: date | None = Field(
+        default=None,
+        alias="cutoffDate",
+        description="Fecha de corte (AAAA-MM-DD). Si falta, se usa la fecha de trabajo del proyecto.",
+    )
+
+
+class UpdateDeclaredProgressInput(PaymentStatementInput):
+    work_item_id: str = Field(alias="workItemId", min_length=1, max_length=50, description="Id de la partida (ver get_payment_statement)")
+    declared_pct: float = Field(alias="declaredPct", ge=0, le=100, description="Avance declarado por la constructora, de 0 a 100")
+
+
+class ObservePaymentStatementInput(PaymentStatementInput):
+    comment: str = Field(min_length=1, max_length=1000, description="Qué debe corregir la constructora")
 
 
 class DocumentIdInput(BaseModel):
@@ -441,7 +510,7 @@ async def get_project_overview(context: ToolContext, args: BaseModel) -> dict:
         FindProjectRepository(context.session),
         ListZonesRepository(context.session),
         ListWorkItemsRepository(context.session),
-    ).execute(tenant_id, project.id, context.now)
+    ).execute(tenant_id, project.id, context.now, show_amounts=can_see_amounts(context.principal))
     dashboard = await GetDashboardService(
         FindProjectRepository(context.session),
         ListWorkItemsRepository(context.session),
@@ -522,9 +591,66 @@ async def get_evidence(context: ToolContext, args: BaseModel) -> dict:
     return {**project_info, **_dump(evidence)}
 
 
+CAPTURE_LINK_INSTRUCTIONS = (
+    "Entrega el enlace tal cual a la persona y pídele abrirlo en su teléfono, en la obra: ahí toma la foto "
+    "(y si quiere un video) y la ubicación la entrega el GPS del teléfono. No necesita iniciar sesión. "
+    f"El enlace sirve una vez y vence en {CAPTURE_LINK_MINUTES} minutos. Cuando diga que terminó, "
+    "consulta get_capture_status con el captureId."
+)
+
+
+async def _create_capture_link(
+    context: ToolContext,
+    project,
+    project_info: dict,
+    work_item_id: str,
+    result: Result,
+    criteria_met: list[str],
+    comment: str,
+    progress_pct: float | None,
+    media_file_ids: list[str],
+) -> dict:
+    capture, token = await CaptureService(context.session, context.storage).create(
+        context.principal,
+        context.channel,
+        project.id,
+        work_item_id,
+        result,
+        criteria_met,
+        comment,
+        context.now,
+        progress_pct=progress_pct,
+        media_file_ids=media_file_ids,
+    )
+    return {
+        **project_info,
+        "captureId": capture.id,
+        "captureUrl": capture_url(token),
+        "expiresAt": capture.expires_at.isoformat(),
+        "includedMedia": len(capture.media_file_ids or []),
+        "note": CAPTURE_LINK_INSTRUCTIONS,
+    }
+
+
 async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
     assert isinstance(args, CreateEvidenceToolInput)
     project, project_info = await _resolve_project(context, args)
+    if not args.photos:
+        # Sin foto no hay evidencia: en vez de fallar, se prepara el enlace para que la persona la tome
+        # con su teléfono (con el GPS del dispositivo). Los videos ya subidos quedan incluidos.
+        media_ids = [await _media_file_id(context, item) for item in args.media]
+        link = await _create_capture_link(
+            context, project, project_info, args.work_item_id, args.result, args.criteria_met,
+            args.comment, args.progress_pct, media_ids,
+        )
+        return {
+            **link,
+            "status": "capture_link_required",
+            "message": (
+                "La evidencia necesita al menos una foto tomada en la obra. No quedó registrada todavía: "
+                "se creó un enlace de captura con estos datos. " + CAPTURE_LINK_INSTRUCTIONS
+            ),
+        }
     photos = []
     for photo in args.photos:
         file_id = await _file_id_from_input(
@@ -547,6 +673,7 @@ async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
             "criteriaMet": args.criteria_met,
             "comment": args.comment,
             "photos": photos,
+            "progressPct": args.progress_pct,
         }
     )
     evidence = await CreateEvidenceFromFilesService(
@@ -575,7 +702,12 @@ async def create_evidence(context: ToolContext, args: BaseModel) -> dict:
             }
             for index, photo in enumerate(evidence.photos)
         ],
-        "note": "La evidencia queda pendiente hasta que una persona con permiso de revisión la confirme o la rechace.",
+        "note": "La evidencia queda pendiente hasta que una persona con permiso de revisión la confirme o la rechace."
+        + (
+            ""
+            if any(photo.lat is not None for photo in evidence.photos)
+            else " Las fotos no traían GPS: quedó marcada sin ubicación. Para la próxima, usa request_capture_link para que la persona la tome con su teléfono."
+        ),
     }
 
 
@@ -638,7 +770,11 @@ async def upload_media(context: ToolContext, args: BaseModel) -> dict:
     geo_note = (
         "El archivo trae ubicación GPS: se usará para georreferenciar la evidencia."
         if has_position
-        else "El archivo no trae ubicación GPS: la evidencia quedará marcada sin ubicación para quien revisa. No pidas ni inventes coordenadas."
+        else (
+            "El archivo no trae ubicación GPS. No pidas ni inventes coordenadas: para que la evidencia quede "
+            "georreferenciada, usa request_capture_link con la partida y pasa este fileId en mediaFileIds; "
+            "la persona toma la foto con su teléfono y el GPS lo entrega el dispositivo."
+        )
     )
     return {
         "fileId": stored_file.id,
@@ -647,8 +783,23 @@ async def upload_media(context: ToolContext, args: BaseModel) -> dict:
         "sizeBytes": stored_file.size_bytes,
         "metadata": {key: metadata[key] for key in ("lat", "lon", "altitude", "capturedAt", "device") if key in metadata},
         "hasGpsPosition": has_position,
-        "note": f"{next_step} {geo_note}",
+        # Sin GPS el siguiente paso es el enlace de captura, no registrar directo (quedaría sin ubicación).
+        "note": geo_note if not has_position else f"{next_step} {geo_note}",
     }
+
+
+async def request_capture_link(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, RequestCaptureLinkToolInput)
+    project, project_info = await _resolve_project(context, args)
+    return await _create_capture_link(
+        context, project, project_info, args.work_item_id, args.result, args.criteria_met,
+        args.comment, args.progress_pct, args.media_file_ids,
+    )
+
+
+async def get_capture_status(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, CaptureIdInput)
+    return await CaptureService(context.session, context.storage).status(context.principal, args.capture_id, context.now)
 
 
 async def review_evidence(context: ToolContext, args: BaseModel) -> dict:
@@ -663,7 +814,7 @@ async def review_evidence(context: ToolContext, args: BaseModel) -> dict:
         project.id,
         args.evidence_id,
         context.principal,
-        ReviewEvidenceSchema(status=decision, rejection_reason=args.rejection_reason),
+        ReviewEvidenceSchema(status=decision, rejection_reason=args.rejection_reason, progress_pct=args.progress_pct),
     )
     return {**project_info, "id": evidence.id, "status": evidence.status.value, "reviewedBy": evidence.reviewed_by}
 
@@ -685,6 +836,128 @@ async def update_evidence(context: ToolContext, args: BaseModel) -> dict:
         "comment": evidence.comment,
         "status": evidence.status,
     }
+
+
+async def list_payment_statements(context: ToolContext, args: BaseModel) -> dict:
+    project, project_info = await _resolve_project(context, args)
+    statements = await ListPaymentStatementsService(
+        FindPaymentProjectService(FindProjectRepository(context.session)),
+        ListPaymentStatementsRepository(context.session),
+    ).execute(context.principal.tenant_id, project.id)
+    return {**project_info, "paymentStatements": [_dump(statement) for statement in statements]}
+
+
+async def list_criteria_proposals(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, CriteriaProposalsInput)
+    project, project_info = await _resolve_project(context, args)
+    proposals = await ListCriteriaProposalsService(
+        FindProjectRepository(context.session), ListCriteriaProposalsRepository(context.session)
+    ).execute(context.principal.tenant_id, project.id, args.level, args.discipline, args.status)
+    return {**project_info, "criteriaProposals": [_dump(proposal) for proposal in proposals]}
+
+
+async def get_payment_statement(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, PaymentStatementInput)
+    project, project_info = await _resolve_project(context, args)
+    statement = await GetPaymentStatementService(
+        FindPaymentProjectService(FindProjectRepository(context.session)),
+        FindPaymentStatementRepository(context.session),
+    ).execute(context.principal.tenant_id, project.id, args.number)
+    return {**project_info, **_dump(statement)}
+
+
+def _statement_result(project_info: dict, statement: PaymentStatementSchema) -> dict:
+    """Resumen del estado de pago para el modelo, sin las líneas (están en get_payment_statement)."""
+    data = _dump(statement)
+    data.pop("lines", None)
+    return {**project_info, **data}
+
+
+def _statement_loader(context: ToolContext) -> LoadPaymentStatementService:
+    return LoadPaymentStatementService(
+        FindPaymentProjectService(FindProjectRepository(context.session)),
+        FindPaymentStatementRepository(context.session),
+    )
+
+
+def _statement_calculator(context: ToolContext) -> CalculatePaymentStatementService:
+    return CalculatePaymentStatementService(
+        ListBudgetChaptersRepository(context.session),
+        ListWorkItemsRepository(context.session),
+        ListEvidencesRepository(context.session),
+    )
+
+
+async def prepare_payment_statement(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, PreparePaymentStatementInput)
+    project, project_info = await _resolve_project(context, args)
+    statement = await CreatePaymentStatementService(
+        FindPaymentProjectService(FindProjectRepository(context.session)),
+        ListPaymentStatementsRepository(context.session),
+        _statement_calculator(context),
+        SavePaymentStatementRepository(context.session),
+    ).execute(context.principal, project.id, CreatePaymentStatementSchema(cutoff_date=args.cutoff_date), context.now)
+    return _statement_result(project_info, statement)
+
+
+async def recalculate_payment_statement(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, PaymentStatementInput)
+    project, project_info = await _resolve_project(context, args)
+    statement = await RecalculatePaymentStatementService(
+        _statement_loader(context),
+        ListPaymentStatementsRepository(context.session),
+        _statement_calculator(context),
+        SavePaymentStatementRepository(context.session),
+    ).execute(context.principal, project.id, args.number, context.now)
+    return _statement_result(project_info, statement)
+
+
+async def update_declared_progress(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, UpdateDeclaredProgressInput)
+    project, project_info = await _resolve_project(context, args)
+    statement = await UpdateDeclaredProgressService(
+        _statement_loader(context),
+        SavePaymentStatementRepository(context.session),
+    ).execute(
+        context.principal,
+        project.id,
+        args.number,
+        args.work_item_id,
+        UpdateDeclaredProgressSchema(declared_pct=Decimal(str(args.declared_pct))),
+        context.now,
+    )
+    line = next((line for line in statement.lines if line.work_item_id == args.work_item_id), None)
+    return {**_statement_result(project_info, statement), "line": _dump(line) if line else None}
+
+
+async def submit_payment_statement(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, PaymentStatementInput)
+    project, project_info = await _resolve_project(context, args)
+    statement = await SubmitPaymentStatementService(
+        _statement_loader(context),
+        SavePaymentStatementRepository(context.session),
+    ).execute(context.principal, project.id, args.number, context.now)
+    return _statement_result(project_info, statement)
+
+
+def _review_service(context: ToolContext) -> ReviewPaymentStatementService:
+    return ReviewPaymentStatementService(_statement_loader(context), SavePaymentStatementRepository(context.session))
+
+
+async def approve_payment_statement(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, PaymentStatementInput)
+    project, project_info = await _resolve_project(context, args)
+    statement = await _review_service(context).approve(context.principal, project.id, args.number, context.now)
+    return _statement_result(project_info, statement)
+
+
+async def observe_payment_statement(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, ObservePaymentStatementInput)
+    project, project_info = await _resolve_project(context, args)
+    statement = await _review_service(context).observe(
+        context.principal, project.id, args.number, args.comment, context.now
+    )
+    return _statement_result(project_info, statement)
 
 
 async def list_documents(context: ToolContext, _: BaseModel) -> dict:
@@ -812,11 +1085,22 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("get_report", "Informe de avance", "Informe para el mandante: resumen, estado por recinto, hallazgos, partidas atrasadas y evidencias que respaldan el avance. Acepta projectId.", ProjectInput, get_report, ((Module.REPORT, PermissionAction.READ),), module="report", annotations=READ_ONLY),
     ToolDefinition("list_evidences", "Listar evidencias", "Lista evidencias de un proyecto, con filtro opcional por estado o partida. Acepta projectId.", ListEvidencesInput, list_evidences, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
     ToolDefinition("get_evidence", "Ver evidencia", "Detalle de una evidencia: fotos (con enlace temporal), ubicación, banderas y revisión.", EvidenceIdInput, get_evidence, ((Module.EVIDENCE, PermissionAction.READ), (Module.REVIEW, PermissionAction.READ)), module="evidence", annotations=READ_ONLY),
-    ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos y, opcionalmente, videos o audios. La ubicación y la hora salen solo de los metadatos de los archivos; no se aceptan coordenadas escritas. El servidor calcula huellas y banderas; queda pendiente de revisión.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
+    ToolDefinition("create_evidence", "Registrar evidencia", "Registra una evidencia con 1 a 3 fotos (fileId de upload_media) y, opcionalmente, videos o audios. Si no hay foto, o las fotos no traen GPS, usa request_capture_link; si llamas sin fotos, se crea ese enlace automáticamente. La ubicación y la hora salen solo de los metadatos de los archivos o del teléfono; no se aceptan coordenadas escritas. Queda pendiente de revisión. Acepta projectId.", CreateEvidenceToolInput, create_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
+    ToolDefinition("request_capture_link", "Enlace para capturar evidencia", "Forma recomendada de registrar una evidencia: crea un enlace de un solo uso para que la persona tome la foto o el video con su teléfono y la ubicación la entregue el GPS del dispositivo. Indica la partida, el resultado, los criterios y el comentario; la persona solo captura y envía. Acepta projectId.", RequestCaptureLinkToolInput, request_capture_link, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE, meta={"openai/toolInvocation/invoking": "Creando enlace de captura", "openai/toolInvocation/invoked": "Enlace de captura listo"}),
+    ToolDefinition("get_capture_status", "Estado de la captura", "Indica si la persona ya usó el enlace de captura y, si lo hizo, la evidencia registrada con sus banderas y si trae ubicación.", CaptureIdInput, get_capture_status, ((Module.EVIDENCE, PermissionAction.WRITE),), module="evidence", annotations=READ_ONLY),
     ToolDefinition("update_evidence", "Corregir evidencia", "Corrige el resultado, los criterios cumplidos o el comentario de una evidencia que sigue pendiente. No cambia fotos ni banderas. Solo quien la registró o quien puede revisar. Acepta projectId.", UpdateEvidenceToolInput, update_evidence, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("upload_media", "Subir foto, video o audio", "Guarda una foto, un video (MP4, MOV, WEBM) o un audio (M4A, MP3, WAV, OGG) adjunto en el chat (parámetro file) y devuelve su fileId y los metadatos que traiga (ubicación GPS y fecha de captura) para georreferenciar la evidencia. Máximo 10 MB por foto, 40 MB por video y 15 MB por audio.", UploadMediaToolInput, upload_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE, meta={"openai/fileParams": ["file"]}),
     ToolDefinition("attach_evidence_media", "Adjuntar video o audio", "Agrega hasta 5 videos o audios a una evidencia pendiente. Solo quien la registró o quien puede revisar. Acepta projectId.", AttachEvidenceMediaToolInput, attach_evidence_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Hazlo solo si la persona lo pidió explícitamente. Para revisar, abre la evidencia con get_evidence y revisa fotos, banderas, videos y audios.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
+    ToolDefinition("list_criteria_proposals", "Listar criterios propuestos", "Criterios de revisión propuestos desde las especialidades (eléctrica, sanitaria, estructura), los planos de referencia y la memoria, para partidas existentes: texto, partida, piso, disciplina, origen (por ejemplo ELE-01 · EL-TABL), método (reglas o modelo) y estado (propuesto, aceptado o descartado). Filtra por piso, disciplina y estado. Proponer, aceptar, editar o descartar se hace en la web. Acepta projectId.", CriteriaProposalsInput, list_criteria_proposals, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
+    ToolDefinition("list_payment_statements", "Listar estados de pago", "Estados de pago del proyecto con número, fecha de corte, estado (borrador, enviado, aprobado, observado) y totales en UF y en pesos. Se paga lo verificado con evidencias aprobadas. Acepta projectId.", ProjectInput, list_payment_statements, ((Module.BUDGET, PermissionAction.READ),), module="budget", annotations=READ_ONLY),
+    ToolDefinition("get_payment_statement", "Ver estado de pago", "Detalle de un estado de pago por número: por partida, monto contratado, avance declarado y verificado, monto por verificar, acumulado, anterior y del período, con las evidencias aprobadas que lo respaldan; y el resumen con gastos generales, utilidades, neto, retención, IVA y total a pagar. Acepta projectId.", PaymentStatementInput, get_payment_statement, ((Module.BUDGET, PermissionAction.READ),), module="budget", annotations=READ_ONLY),
+    ToolDefinition("prepare_payment_statement", "Preparar estado de pago", "Prepara en borrador el siguiente estado de pago del proyecto (activo) a una fecha de corte. Se paga lo verificado con evidencias aprobadas hasta esa fecha; lo declarado que falta verificar queda por verificar. Hay uno sin aprobar a la vez. Devuelve el resumen; el detalle por partida está en get_payment_statement. Acepta projectId.", PreparePaymentStatementInput, prepare_payment_statement, ((Module.BUDGET, PermissionAction.WRITE),), is_write=True, module="budget", annotations=WRITE),
+    ToolDefinition("recalculate_payment_statement", "Recalcular estado de pago", "Vuelve a calcular un estado de pago en borrador u observado con las evidencias aprobadas y el contrato actuales. Mantiene su número, su fecha de corte y el avance declarado que se editó. Acepta projectId.", PaymentStatementInput, recalculate_payment_statement, ((Module.BUDGET, PermissionAction.WRITE),), is_write=True, module="budget", annotations=WRITE),
+    ToolDefinition("update_declared_progress", "Cambiar avance declarado", "Cambia el avance que declara la constructora (0 a 100) en una partida de un estado de pago en borrador u observado. No cambia lo que se paga, que sale de lo verificado: cambia lo declarado y lo que queda por verificar. Acepta projectId.", UpdateDeclaredProgressInput, update_declared_progress, ((Module.BUDGET, PermissionAction.WRITE),), is_write=True, module="budget", annotations=WRITE),
+    ToolDefinition("submit_payment_statement", "Enviar estado de pago", "Envía al mandante un estado de pago en borrador u observado. Hazlo solo si la persona lo pidió explícitamente. Acepta projectId.", PaymentStatementInput, submit_payment_statement, ((Module.BUDGET, PermissionAction.WRITE),), is_write=True, module="budget", annotations=WRITE),
+    ToolDefinition("approve_payment_statement", "Aprobar estado de pago", "El mandante aprueba un estado de pago enviado; después ya no se puede modificar. Hazlo solo si la persona lo pidió explícitamente y después de revisarlo con get_payment_statement. Acepta projectId.", PaymentStatementInput, approve_payment_statement, ((Module.BUDGET, PermissionAction.APPROVE),), is_write=True, module="budget", annotations=WRITE),
+    ToolDefinition("observe_payment_statement", "Observar estado de pago", "El mandante devuelve a la constructora un estado de pago enviado, con un comentario de qué corregir. Hazlo solo si la persona lo pidió explícitamente. Acepta projectId.", ObservePaymentStatementInput, observe_payment_statement, ((Module.BUDGET, PermissionAction.APPROVE),), is_write=True, module="budget", annotations=WRITE),
     ToolDefinition("list_documents", "Listar documentos", "Lista planos y documentos de la obra (PDF, DWG, DXF e imágenes).", NoInput, list_documents, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
     ToolDefinition("get_document", "Ver documento", "Datos de un documento: tipo, tamaño, enlace temporal y resumen (capas y entidades de DXF, versión de DWG, páginas de PDF).", DocumentIdInput, get_document, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
     ToolDefinition("upload_document", "Subir documento", "Guarda un plano o documento (PDF, DWG, DXF o imagen) en la obra, desde un adjunto o en base64.", UploadDocumentToolInput, upload_document, ((Module.PLAN, PermissionAction.WRITE),), is_write=True, module="plan", annotations=WRITE),
