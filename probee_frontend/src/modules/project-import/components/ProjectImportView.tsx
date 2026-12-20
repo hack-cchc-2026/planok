@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useDataSource } from "@/shared/lib/data-source";
 import { useProjectSelectionContext } from "@/shared/lib/project-selection";
 import { cn } from "@/shared/lib/utils";
-import { Button, Card, EmptyState, PageHeader, PageSkeleton } from "@/shared/ui";
+import { Button, Card, EmptyState, PageSkeleton } from "@/shared/ui";
 import type { ImportProposal, ImportWorkItem, ProjectDocumentUpload } from "@/types";
 
 import { findWorkItemProblems, readsPdfWithModel, updateWorkItem } from "../lib/import-work-items";
@@ -126,11 +126,6 @@ export function ProjectImportView() {
 
   return (
     <div className="flex flex-col gap-6 p-4 md:p-8">
-      <PageHeader
-        title={`Cargar documentos: ${project.name}`}
-        description="Sube la ficha, el presupuesto y la Carta Gantt. Probee propone las partidas con su peso y sus fechas; las revisas y las guardas en el borrador."
-      />
-
       <ol className="flex flex-wrap gap-2" aria-label="Pasos">
         {IMPORT_STEPS.map((label, index) => (
           <li
