@@ -24,6 +24,8 @@ from src.shared.helpers.imports.read_pdf_transcription_helper import budget_from
 from src.shared.helpers.imports.validate_import_work_items_helper import validate_import_work_items
 from src.shared.helpers.project.build_project_schema_helper import build_project_schema
 from src.shared.helpers.project.ensure_project_is_draft_helper import ensure_project_is_draft
+from src.core.clients.geocoding_client import get_geocoding_client
+from src.shared.helpers.project.locate_project_helper import is_geofence_set, locate_project_from_address
 from src.shared.helpers.project.normalize_project_address_helper import normalize_project_address
 from src.shared.helpers.project.validate_project_dates_helper import validate_project_dates
 from src.shared.helpers.project.hide_contract_amounts_helper import can_see_amounts
@@ -120,7 +122,10 @@ class ApplyImportService:
             if not name:
                 raise BadRequestException("Escribe el nombre del proyecto", "project.name")
             project.name = name
-        project.address = normalize_project_address(data.address)
+        if project.address != normalize_project_address(data.address) or not is_geofence_set(project.geofence_lat, project.geofence_lon):
+            project.address = normalize_project_address(data.address)
+            # La obra se ubica desde la dirección de la ficha; si no se encuentra, queda sin ubicar (borrador).
+            await locate_project_from_address(project, get_geocoding_client())
         project.start_date = data.start_date
         project.end_date = data.end_date
         project.cutoff_date = data.cutoff_date

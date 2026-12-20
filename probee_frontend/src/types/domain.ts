@@ -9,7 +9,8 @@ export type Flag =
   | "foto_repetida"
   | "fuera_de_zona"
   | "foto_antigua"
-  | "sin_ubicacion";
+  | "sin_ubicacion"
+  | "sin_geocerca";
 
 export type WorkItemStatus =
   | "cumplida"
@@ -81,6 +82,12 @@ export interface ProjectSummary {
   endDate?: string | null;
   /** Cómo se pagan las partidas en los estados de pago. */
   paymentMode?: PaymentMode;
+  /** La obra está ubicada (geocerca con centro real). */
+  hasGeofence?: boolean;
+  /** "address": ubicada desde su dirección; "manual": a mano. */
+  geofenceSource?: string | null;
+  /** Lugar del mapa al que corresponde la dirección. */
+  geofenceLabel?: string | null;
 }
 
 /** Proyecto en la lista de la organización, con lo que muestra su tarjeta. */

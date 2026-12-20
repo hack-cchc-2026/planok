@@ -1,6 +1,7 @@
 from src.modules.project.models.project_model import Project
 from src.shared.enums.payment_mode_enum import PaymentMode
 from src.shared.enums.project_status_enum import ProjectStatus
+from src.shared.helpers.project.locate_project_helper import is_geofence_set
 from src.shared.schemas.geofence_schema import GeofenceSchema
 from src.shared.schemas.project_contract_schema import ProjectContractSchema
 from src.shared.schemas.project_schema import ProjectSchema
@@ -32,4 +33,7 @@ def build_project_schema(project: Project) -> ProjectSchema:
             profit_pct=project.profit_pct,
         ),
         payment_mode=PaymentMode(getattr(project, "payment_mode", None) or PaymentMode.MILESTONE.value),
+        has_geofence=is_geofence_set(project.geofence_lat, project.geofence_lon),
+        geofence_source=getattr(project, "geofence_source", None),
+        geofence_label=getattr(project, "geofence_label", None),
     )

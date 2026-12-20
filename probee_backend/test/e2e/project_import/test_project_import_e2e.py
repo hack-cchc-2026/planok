@@ -70,7 +70,8 @@ class TestProjectImport:
             "POST",
             f"/projects/{project_id}/imports/apply",
             WRITER,
-            json={"project": proposal["project"], "workItems": proposal["workItems"]},
+            # Sin ficha no hay dirección: se escribe, como en el portal, para ubicar la obra y poder activarla.
+            json={"project": {**proposal["project"], "address": "Av. Apoquindo 3000, Las Condes"}, "workItems": proposal["workItems"]},
         )
         activated = await call(two_projects, "PATCH", f"/projects/{project_id}", APPROVER, json={"status": "activo"})
         overview = (await call(two_projects, "GET", f"/projects/{project_id}")).json()

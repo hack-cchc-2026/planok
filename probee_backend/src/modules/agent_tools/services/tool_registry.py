@@ -288,7 +288,7 @@ class RequestCaptureLinkToolInput(ProjectInput):
 
 class CreateProjectToolInput(BaseModel):
     name: str = Field(min_length=1, max_length=MAX_PROJECT_NAME_LENGTH, description="Nombre del proyecto u obra")
-    address: str | None = Field(default=None, max_length=MAX_PROJECT_ADDRESS_LENGTH, description="Dirección de la obra (opcional)")
+    address: str | None = Field(default=None, max_length=MAX_PROJECT_ADDRESS_LENGTH, description="Dirección de la obra con calle, número y comuna. Con ella se ubica la obra (geocerca) y es necesaria para activarla")
     start_date: date | None = Field(default=None, alias="startDate", description="Inicio planificado, AAAA-MM-DD (opcional)")
     end_date: date | None = Field(default=None, alias="endDate", description="Término planificado, AAAA-MM-DD (opcional)")
 
@@ -536,12 +536,19 @@ async def create_project(context: ToolContext, args: BaseModel) -> dict:
             "address": project.address,
             "startDate": project.start_date.isoformat() if project.start_date else None,
             "endDate": project.end_date.isoformat() if project.end_date else None,
+            "located": project.has_geofence,
+            "locatedAt": project.geofence_label,
         },
         "note": (
-            "El proyecto quedó en borrador. Para usarlo falta, en el portal (Proyectos): cargar las partidas "
-            "(importando el presupuesto y la carta Gantt), ubicar la obra en el mapa (geocerca) y activarlo; "
-            "activarlo requiere permiso para aprobar el plan. Mientras esté en borrador no acepta evidencias. "
-            "Usa este projectId en las demás herramientas."
+            "El proyecto quedó en borrador. "
+            + (
+                f"La obra quedó ubicada según su dirección ({project.geofence_label}); confirma con la persona que sea el lugar correcto. "
+                if project.has_geofence
+                else "La obra no quedó ubicada: falta la dirección o no se encontró. Pide a la persona la dirección con calle, número y comuna y corrígela en el portal; sin ubicar no se puede activar. "
+            )
+            + "Para usarlo falta, en el portal (Proyectos): cargar las partidas (importando el presupuesto y la "
+            "carta Gantt) y activarlo; activarlo requiere permiso para aprobar el plan. Mientras esté en borrador "
+            "no acepta evidencias. Usa este projectId en las demás herramientas."
         ),
     }
 
