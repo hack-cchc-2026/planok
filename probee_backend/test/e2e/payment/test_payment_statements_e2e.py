@@ -30,7 +30,8 @@ async def imported_project(factory) -> tuple[str, dict[str, str]]:
         "POST",
         f"/projects/{project_id}/imports/apply",
         WRITER,
-        json={"project": proposal["project"], "workItems": proposal["workItems"]},
+        # Sin ficha no hay dirección: se escribe, como en el portal, para ubicar la obra y poder activarla.
+        json={"project": {**proposal["project"], "address": "Av. Apoquindo 3000, Las Condes"}, "workItems": proposal["workItems"]},
     )
     await call(factory, "PATCH", f"/projects/{project_id}", APPROVER, json={"status": "activo"})
     overview = (await call(factory, "GET", f"/projects/{project_id}")).json()

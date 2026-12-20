@@ -65,6 +65,9 @@ class ListProjectsService:
                     actual_progress=basis_points_to_percent(actual_bp),
                     planned_progress=basis_points_to_percent(planned_bp),
                     payment_mode=PaymentMode(getattr(project, "payment_mode", None) or PaymentMode.MILESTONE.value),
+                    has_geofence=project.has_geofence,
+                    geofence_source=project.geofence_source,
+                    geofence_label=project.geofence_label,
                 )
             )
 

@@ -21,3 +21,7 @@ class ProjectSummarySchema(ApiSchema):
     actual_progress: float = 0.0
     planned_progress: float = 0.0
     payment_mode: PaymentMode = PaymentMode.MILESTONE
+    # La obra está ubicada (geocerca con centro real) y desde dónde: "address" (su dirección) o "manual".
+    has_geofence: bool = False
+    geofence_source: str | None = None
+    geofence_label: str | None = None

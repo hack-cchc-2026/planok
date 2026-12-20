@@ -1,4 +1,4 @@
-import { Archive, CalendarDays, CheckCircle2, FileUp, MapPin, Pencil, Users } from "lucide-react";
+import { Archive, CalendarDays, CheckCircle2, FileUp, MapPin, MapPinOff, Pencil, Users } from "lucide-react";
 
 import { formatDecimal, formatLongDate } from "@/shared/lib/format";
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_TONES } from "@/shared/lib/project-selection";
@@ -42,6 +42,8 @@ export function ProjectCard({
   onPeople,
 }: ProjectCardProps) {
   const hasWorkItems = project.workItemCount > 0;
+  // Sin el dato (respuestas antiguas) se asume ubicada, para no bloquear de más.
+  const isLocated = project.hasGeofence ?? true;
   const isBehind = project.actualProgress < project.plannedProgress;
 
   return (
@@ -59,6 +61,22 @@ export function ProjectCard({
               <span className="truncate">{project.address}</span>
             </p>
           )}
+          {isLocated
+            ? project.geofenceLabel && (
+              <p className="text-xs text-content-muted" title={project.geofenceLabel}>
+                <span className="line-clamp-2">{`Ubicada en el mapa: ${project.geofenceLabel}`}</span>
+              </p>
+            )
+            : (
+                <p role="status" className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2 py-1 text-sm text-amber-800">
+                  <MapPinOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  <span>
+                    {project.address
+                      ? "No encontramos la dirección en el mapa. Edítala con calle, número y comuna."
+                      : "Obra sin ubicar: agrega su dirección (calle, número y comuna)."}
+                  </span>
+                </p>
+              )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {isSelected && <Badge tone="brand">Abierto</Badge>}
@@ -140,7 +158,8 @@ export function ProjectCard({
           <Button
             size="sm"
             variant="secondary"
-            disabled={isBusy}
+            disabled={isBusy || !isLocated}
+            title={isLocated ? undefined : "Ubica la obra con su dirección para activarla"}
             onClick={() => onChangeStatus("activo")}
             aria-label={`Activar ${project.name}`}
           >

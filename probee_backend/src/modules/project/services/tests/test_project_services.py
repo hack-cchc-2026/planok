@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from src.core.clients.geocoding_client import GeocodedAddress
 from src.core.exceptions.bad_request_exception import BadRequestException
 from src.core.exceptions.conflict_exception import ConflictException
 from src.core.exceptions.forbidden_exception import ForbiddenException
@@ -40,14 +41,25 @@ def returning_saved() -> AsyncMock:
     return repository
 
 
-def build_update_service(project) -> tuple[UpdateProjectService, AsyncMock]:
+class FakeGeocoder:
+    """Ubica cualquier dirección en un punto fijo, salvo las que dicen «no existe»."""
+
+    async def geocode(self, address: str):
+        if "no existe" in address.lower():
+            return None
+        return GeocodedAddress(lat=-33.4172, lon=-70.6064, label=f"{address}, Santiago, Chile")
+
+
+def build_update_service(project, geocoder=None) -> tuple[UpdateProjectService, AsyncMock]:
     find_project_repository = AsyncMock()
     find_project_repository.execute.return_value = project
     save_project_repository = returning_saved()
     list_payment_statements_repository = AsyncMock()
     list_payment_statements_repository.execute.return_value = []
     return (
-        UpdateProjectService(find_project_repository, save_project_repository, list_payment_statements_repository),
+        UpdateProjectService(
+            find_project_repository, save_project_repository, list_payment_statements_repository, geocoder=geocoder or FakeGeocoder()
+        ),
         save_project_repository,
     )
 
@@ -252,11 +264,13 @@ class TestListAndDefaultProject:
                 "id": "auditorium", "name": "Auditorio (obra simulada)", "status": "activo", "cutoffDate": "2026-12-18",
                 "address": None, "startDate": None, "endDate": None, "today": "2026-12-18",
                 "workItemCount": 15, "actualProgress": 27.0, "plannedProgress": 59.0, "paymentMode": "hito",
+                "hasGeofence": True, "geofenceSource": None, "geofenceLabel": None,
             },
             {
                 "id": "p2", "name": "Bodega", "status": "borrador", "cutoffDate": None,
                 "address": "Ruta 5", "startDate": None, "endDate": None, "today": "2026-12-19",
                 "workItemCount": 0, "actualProgress": 0.0, "plannedProgress": 0.0, "paymentMode": "hito",
+                "hasGeofence": True, "geofenceSource": None, "geofenceLabel": None,
             },
         ]
 

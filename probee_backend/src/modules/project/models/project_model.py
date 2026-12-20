@@ -38,5 +38,8 @@ class Project(BaseModel):
     geofence_lat: Mapped[float] = mapped_column(Float)
     geofence_lon: Mapped[float] = mapped_column(Float)
     geofence_radius_m: Mapped[float] = mapped_column(Float)
+    # "address": ubicada desde la dirección; "manual": a mano. Sin valor, la obra no está ubicada (centro 0, 0).
+    geofence_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    geofence_label: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
