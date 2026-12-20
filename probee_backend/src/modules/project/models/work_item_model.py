@@ -41,3 +41,5 @@ class WorkItem(BaseModel):
     # pago: suma al avance con su peso; control: hito o actividad sin presupuesto, peso 0.
     kind: Mapped[str] = mapped_column(String(10), default="pago", server_default="pago")
     source: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # Origen de cada criterio aceptado desde una propuesta: {texto del criterio: "ELE-01 · EL-TABL"}.
+    criteria_sources: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")

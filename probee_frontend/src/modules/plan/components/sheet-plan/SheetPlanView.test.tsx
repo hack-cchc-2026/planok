@@ -9,9 +9,10 @@ import { SheetPlanView } from "./SheetPlanView";
 const createSheet = vi.fn();
 const replaceSheetZones = vi.fn();
 const deleteSheet = vi.fn();
+const generateCriteriaProposals = vi.fn();
 
 vi.mock("@/shared/lib/data-source", () => ({
-  useDataSource: () => ({ createSheet, replaceSheetZones, deleteSheet }),
+  useDataSource: () => ({ createSheet, replaceSheetZones, deleteSheet, generateCriteriaProposals }),
 }));
 
 beforeAll(() => {
@@ -90,6 +91,32 @@ describe("SheetPlanView", () => {
 
     fireEvent.click(screen.getByText("Tabiques P2"));
     expect(onOpenWorkItem).toHaveBeenCalledWith("P2");
+  });
+
+  it("proposes criteria from the specialty layers of the sheet and says how", async () => {
+    generateCriteriaProposals.mockResolvedValue({
+      created: 24,
+      byRules: 24,
+      byModel: 0,
+      repeated: 0,
+      usedModel: false,
+      warnings: ["El asistente no está configurado en la organización: se propusieron criterios solo con reglas."],
+      proposals: [],
+    });
+    renderView();
+
+    fireEvent.click(screen.getByRole("button", { name: "Proponer criterios" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(generateCriteriaProposals).toHaveBeenCalledWith({ sheetId: "L-1", useModel: true });
+    expect(within(dialog).getByText("Se propusieron 24 criterios: todos con reglas.")).toBeInTheDocument();
+    expect(within(dialog).getByText(/solo con reglas/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Revisar criterios" })).toHaveAttribute("href", "/criteria");
+  });
+
+  it("without layers or without plan write there is nothing to propose", () => {
+    renderView({ sheets: [{ ...SHEET, layers: [] }] });
+    expect(screen.queryByRole("button", { name: "Proponer criterios" })).not.toBeInTheDocument();
   });
 
   it("selects a zone and turns specialty layers on", () => {

@@ -141,6 +141,8 @@ export interface WorkItem {
   declaredPct?: number | null;
   kind?: WorkItemKind;
   source?: string | null;
+  /** Origen de los criterios aceptados desde una propuesta: texto → "ELE-01 · EL-TABL". */
+  criteriaSources?: Record<string, string>;
 }
 
 export interface ProjectOverview {

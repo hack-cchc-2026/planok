@@ -18,3 +18,6 @@ export const MEMORY_PLAN_SHEET_MESSAGE
 
 export const MEMORY_PAYMENT_MESSAGE
   = "Preparar estados de pago requiere conexión con el servidor.";
+
+export const MEMORY_CRITERIA_MESSAGE
+  = "Proponer y revisar criterios requiere conexión con el servidor.";

@@ -7,6 +7,7 @@ import { useAuditPhotos } from "@/modules/audit/hooks";
 import { readPosition, resolveCapturedAt } from "@/modules/audit/lib";
 import { FLAG_LABELS, RESULT_LABELS } from "@/shared/lib/constants";
 import { BrandMark, Button, Card } from "@/shared/ui";
+import { CriteriaList } from "@/shared/ui/evidence";
 import type { Flag } from "@/types";
 import {
   CaptureError,
@@ -24,6 +25,11 @@ interface CapturedVideo {
   id: string;
   file: File;
   meta: CapturedMediaMeta;
+}
+
+/** Los criterios de la partida; si el servidor no los manda, al menos los marcados como cumplidos. */
+function captureCriteria(details: CaptureDetails): string[] {
+  return details.workItem.criteria?.length ? details.workItem.criteria : details.criteriaMet;
 }
 
 type LocationState = "checking" | "ready" | "unavailable";
@@ -152,6 +158,13 @@ export function CaptureView() {
         <p className="text-base text-content">{`Resultado: ${RESULT_LABELS[details.result]}`}</p>
         {details.comment && <p className="text-base text-content-muted">{details.comment}</p>}
       </header>
+
+      {captureCriteria(details).length > 0 && (
+        <section aria-label="Criterios de calidad" className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold text-content-strong">Criterios de calidad</h2>
+          <CriteriaList criteria={captureCriteria(details)} criteriaMet={details.criteriaMet} sources={details.workItem.criteriaSources} />
+        </section>
+      )}
 
       <Card className="flex items-start gap-3 p-4">
         {location === "ready"

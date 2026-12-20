@@ -1,10 +1,14 @@
 import type {
   ApplyImportRequest,
+  CriteriaFilters,
+  CriteriaProposal,
   Dashboard,
   Evidence,
   EvidenceDraft,
   EvidenceFilters,
   EvidenceReviewRequest,
+  GenerateCriteriaRequest,
+  GenerateCriteriaResult,
   ImportProposal,
   LayerDraft,
   PaymentStatement,
@@ -19,6 +23,7 @@ import type {
   ProjectOverview,
   ProjectSummary,
   Report,
+  ReviewCriteriaResult,
   SheetChanges,
   SheetDraft,
   SheetLayer,
@@ -212,6 +217,51 @@ export class HttpDataSource implements DataSource {
             json: { comment: review.comment },
           });
     return this.changed(request);
+  }
+
+  listCriteriaProposals(filters: CriteriaFilters = {}): Promise<CriteriaProposal[]> {
+    const searchParams = new URLSearchParams();
+
+    if (filters.level !== undefined && filters.level !== null)
+      searchParams.set("level", String(filters.level));
+    if (filters.discipline)
+      searchParams.set("discipline", filters.discipline);
+    if (filters.status)
+      searchParams.set("status", filters.status);
+
+    const query = searchParams.toString();
+
+    return this.request(this.projectPath(`/criteria-proposals${query ? `?${query}` : ""}`));
+  }
+
+  generateCriteriaProposals(request: GenerateCriteriaRequest): Promise<GenerateCriteriaResult> {
+    return this.changed(
+      this.request<GenerateCriteriaResult>(this.projectPath("/criteria-proposals"), {
+        method: "POST",
+        json: { sheetId: request.sheetId ?? null, useModel: request.useModel ?? true },
+      }),
+    );
+  }
+
+  acceptCriteriaProposals(ids: string[]): Promise<ReviewCriteriaResult> {
+    return this.changed(
+      this.request<ReviewCriteriaResult>(this.projectPath("/criteria-proposals/accept"), { method: "POST", json: { ids } }),
+    );
+  }
+
+  discardCriteriaProposals(ids: string[]): Promise<ReviewCriteriaResult> {
+    return this.changed(
+      this.request<ReviewCriteriaResult>(this.projectPath("/criteria-proposals/discard"), { method: "POST", json: { ids } }),
+    );
+  }
+
+  updateCriteriaProposal(id: string, text: string): Promise<CriteriaProposal> {
+    return this.changed(
+      this.request<CriteriaProposal>(this.projectPath(`/criteria-proposals/${encodeURIComponent(id)}`), {
+        method: "PATCH",
+        json: { text },
+      }),
+    );
   }
 
   private statementPath(number: number, suffix = ""): string {

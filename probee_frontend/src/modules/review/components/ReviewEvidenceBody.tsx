@@ -65,7 +65,7 @@ export function ReviewEvidenceBody({ evidence, workItem, geofence }: ReviewEvide
         <h3 id="review-criteria-title" className="text-base font-semibold text-content-strong md:text-sm">
           Criterios cumplidos
         </h3>
-        <CriteriaList criteria={workItem.criteria} criteriaMet={evidence.criteriaMet} />
+        <CriteriaList criteria={workItem.criteria} criteriaMet={evidence.criteriaMet} sources={workItem.criteriaSources} />
       </section>
 
       {evidence.progressPct != null && (

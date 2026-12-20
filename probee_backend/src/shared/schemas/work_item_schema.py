@@ -1,5 +1,7 @@
 from datetime import date
 
+from pydantic import Field, field_validator
+
 from src.shared.enums.work_item_kind_enum import WorkItemKind
 from src.shared.schemas.api_schema import ApiSchema
 
@@ -19,3 +21,10 @@ class WorkItemSchema(ApiSchema):
     declared_pct: float | None = None
     kind: WorkItemKind = WorkItemKind.PAYMENT
     source: str | None = None
+    # Origen de los criterios aceptados desde una propuesta (texto → "ELE-01 · EL-TABL").
+    criteria_sources: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("criteria_sources", mode="before")
+    @classmethod
+    def _no_sources(cls, value: dict | None) -> dict:
+        return value or {}

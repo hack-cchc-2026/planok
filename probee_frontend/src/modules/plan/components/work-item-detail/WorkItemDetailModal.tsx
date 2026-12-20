@@ -158,6 +158,7 @@ function WorkItemDetailContent({
           <CriteriaList
             criteria={workItem.criteria}
             criteriaMet={latestEvidence ? latestEvidence.criteriaMet : null}
+            sources={workItem.criteriaSources}
           />
         </section>
 

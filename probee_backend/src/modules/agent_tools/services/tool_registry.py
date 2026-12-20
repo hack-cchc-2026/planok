@@ -59,6 +59,10 @@ from src.modules.payment.repositories.list_payment_statements_repository import 
 from src.modules.payment.services.find_payment_project_service import FindPaymentProjectService
 from src.modules.payment.services.get_payment_statement_service import GetPaymentStatementService
 from src.modules.payment.services.list_payment_statements_service import ListPaymentStatementsService
+from src.modules.criteria.repositories.list_criteria_proposals_repository import ListCriteriaProposalsRepository
+from src.modules.criteria.services.list_criteria_proposals_service import ListCriteriaProposalsService
+from src.shared.enums.criteria_proposal_status_enum import CriteriaProposalStatus
+from src.shared.enums.criterion_discipline_enum import CriterionDiscipline
 from src.modules.payment.repositories.list_budget_chapters_repository import ListBudgetChaptersRepository
 from src.modules.payment.repositories.save_payment_statement_repository import SavePaymentStatementRepository
 from src.modules.payment.services.calculate_payment_statement_service import CalculatePaymentStatementService
@@ -309,6 +313,12 @@ class ReviewEvidenceToolInput(ProjectInput):
 
 class PaymentStatementInput(ProjectInput):
     number: int = Field(ge=1, description="Número del estado de pago en el proyecto (1, 2, 3…)")
+
+
+class CriteriaProposalsInput(ProjectInput):
+    level: int | None = Field(default=None, description="Piso (negativo en subterráneos)")
+    discipline: CriterionDiscipline | None = Field(default=None, description="electrica, sanitaria, estructura, arquitectura u otra")
+    status: CriteriaProposalStatus | None = Field(default=None, description="propuesto, aceptado o descartado")
 
 
 class PreparePaymentStatementInput(ProjectInput):
@@ -837,6 +847,15 @@ async def list_payment_statements(context: ToolContext, args: BaseModel) -> dict
     return {**project_info, "paymentStatements": [_dump(statement) for statement in statements]}
 
 
+async def list_criteria_proposals(context: ToolContext, args: BaseModel) -> dict:
+    assert isinstance(args, CriteriaProposalsInput)
+    project, project_info = await _resolve_project(context, args)
+    proposals = await ListCriteriaProposalsService(
+        FindProjectRepository(context.session), ListCriteriaProposalsRepository(context.session)
+    ).execute(context.principal.tenant_id, project.id, args.level, args.discipline, args.status)
+    return {**project_info, "criteriaProposals": [_dump(proposal) for proposal in proposals]}
+
+
 async def get_payment_statement(context: ToolContext, args: BaseModel) -> dict:
     assert isinstance(args, PaymentStatementInput)
     project, project_info = await _resolve_project(context, args)
@@ -1073,6 +1092,7 @@ TOOLS: list[ToolDefinition] = [
     ToolDefinition("upload_media", "Subir foto, video o audio", "Guarda una foto, un video (MP4, MOV, WEBM) o un audio (M4A, MP3, WAV, OGG) adjunto en el chat (parámetro file) y devuelve su fileId y los metadatos que traiga (ubicación GPS y fecha de captura) para georreferenciar la evidencia. Máximo 10 MB por foto, 40 MB por video y 15 MB por audio.", UploadMediaToolInput, upload_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE, meta={"openai/fileParams": ["file"]}),
     ToolDefinition("attach_evidence_media", "Adjuntar video o audio", "Agrega hasta 5 videos o audios a una evidencia pendiente. Solo quien la registró o quien puede revisar. Acepta projectId.", AttachEvidenceMediaToolInput, attach_evidence_media, ((Module.EVIDENCE, PermissionAction.WRITE),), is_write=True, module="evidence", annotations=WRITE),
     ToolDefinition("review_evidence", "Revisar evidencia", "Confirma o rechaza una evidencia pendiente. Rechazar exige motivo. Hazlo solo si la persona lo pidió explícitamente. Para revisar, abre la evidencia con get_evidence y revisa fotos, banderas, videos y audios.", ReviewEvidenceToolInput, review_evidence, ((Module.REVIEW, PermissionAction.APPROVE),), is_write=True, module="review", annotations=WRITE),
+    ToolDefinition("list_criteria_proposals", "Listar criterios propuestos", "Criterios de revisión propuestos desde las especialidades (eléctrica, sanitaria, estructura), los planos de referencia y la memoria, para partidas existentes: texto, partida, piso, disciplina, origen (por ejemplo ELE-01 · EL-TABL), método (reglas o modelo) y estado (propuesto, aceptado o descartado). Filtra por piso, disciplina y estado. Proponer, aceptar, editar o descartar se hace en la web. Acepta projectId.", CriteriaProposalsInput, list_criteria_proposals, ((Module.PLAN, PermissionAction.READ),), module="plan", annotations=READ_ONLY),
     ToolDefinition("list_payment_statements", "Listar estados de pago", "Estados de pago del proyecto con número, fecha de corte, estado (borrador, enviado, aprobado, observado) y totales en UF y en pesos. Se paga lo verificado con evidencias aprobadas. Acepta projectId.", ProjectInput, list_payment_statements, ((Module.BUDGET, PermissionAction.READ),), module="budget", annotations=READ_ONLY),
     ToolDefinition("get_payment_statement", "Ver estado de pago", "Detalle de un estado de pago por número: por partida, monto contratado, avance declarado y verificado, monto por verificar, acumulado, anterior y del período, con las evidencias aprobadas que lo respaldan; y el resumen con gastos generales, utilidades, neto, retención, IVA y total a pagar. Acepta projectId.", PaymentStatementInput, get_payment_statement, ((Module.BUDGET, PermissionAction.READ),), module="budget", annotations=READ_ONLY),
     ToolDefinition("prepare_payment_statement", "Preparar estado de pago", "Prepara en borrador el siguiente estado de pago del proyecto (activo) a una fecha de corte. Se paga lo verificado con evidencias aprobadas hasta esa fecha; lo declarado que falta verificar queda por verificar. Hay uno sin aprobar a la vez. Devuelve el resumen; el detalle por partida está en get_payment_statement. Acepta projectId.", PreparePaymentStatementInput, prepare_payment_statement, ((Module.BUDGET, PermissionAction.WRITE),), is_write=True, module="budget", annotations=WRITE),

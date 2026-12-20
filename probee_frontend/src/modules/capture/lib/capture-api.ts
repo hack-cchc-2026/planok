@@ -8,7 +8,7 @@ export interface CaptureDetails {
   organization: string;
   project: { id: string; name: string };
   userName: string;
-  workItem: { id: string; name: string };
+  workItem: { id: string; name: string; criteria?: string[]; criteriaSources?: Record<string, string> };
   result: Result;
   criteriaMet: string[];
   comment: string;

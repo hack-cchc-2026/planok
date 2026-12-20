@@ -3,6 +3,7 @@
 from src.modules.evidence.models.evidence_model import Evidence  # noqa: F401
 from src.modules.evidence.models.evidence_media_model import EvidenceMedia  # noqa: F401
 from src.modules.evidence.models.evidence_photo_model import EvidencePhoto  # noqa: F401
+from src.modules.criteria.models.criteria_proposal_model import CriteriaProposal  # noqa: F401
 from src.modules.payment.models.payment_statement_line_model import PaymentStatementLine  # noqa: F401
 from src.modules.payment.models.payment_statement_model import PaymentStatement  # noqa: F401
 from src.modules.platform_admin.models.platform_admin_model import PlatformAdmin  # noqa: F401

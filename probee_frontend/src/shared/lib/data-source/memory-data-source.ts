@@ -1,4 +1,5 @@
 import type {
+  CriteriaProposal,
   Dashboard,
   Evidence,
   EvidenceFilters,
@@ -10,7 +11,9 @@ import type {
   ProjectDocument,
   ProjectOverview,
   ProjectSummary,
+  GenerateCriteriaResult,
   Report,
+  ReviewCriteriaResult,
   SheetLayer,
   WorkItem,
 } from "@/types";
@@ -18,6 +21,7 @@ import type {
 import type { DataSource } from "./data-source";
 import {
   MEMORY_CREATE_EVIDENCE_MESSAGE,
+  MEMORY_CRITERIA_MESSAGE,
   MEMORY_CREATE_PROJECT_MESSAGE,
   MEMORY_IMPORT_MESSAGE,
   MEMORY_PAYMENT_MESSAGE,
@@ -163,5 +167,26 @@ export class MemoryDataSource implements DataSource {
 
   async reviewPaymentStatement(): Promise<PaymentStatement> {
     throw new Error(MEMORY_PAYMENT_MESSAGE);
+  }
+
+  /** El auditorio de ejemplo no tiene especialidades: no hay criterios propuestos. */
+  async listCriteriaProposals(): Promise<CriteriaProposal[]> {
+    return [];
+  }
+
+  async generateCriteriaProposals(): Promise<GenerateCriteriaResult> {
+    throw new Error(MEMORY_CRITERIA_MESSAGE);
+  }
+
+  async acceptCriteriaProposals(): Promise<ReviewCriteriaResult> {
+    throw new Error(MEMORY_CRITERIA_MESSAGE);
+  }
+
+  async discardCriteriaProposals(): Promise<ReviewCriteriaResult> {
+    throw new Error(MEMORY_CRITERIA_MESSAGE);
+  }
+
+  async updateCriteriaProposal(): Promise<CriteriaProposal> {
+    throw new Error(MEMORY_CRITERIA_MESSAGE);
   }
 }

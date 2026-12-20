@@ -1,10 +1,14 @@
 import type {
   ApplyImportRequest,
+  CriteriaFilters,
+  CriteriaProposal,
   Dashboard,
   Evidence,
   EvidenceDraft,
   EvidenceFilters,
   EvidenceReviewRequest,
+  GenerateCriteriaRequest,
+  GenerateCriteriaResult,
   ImportProposal,
   LayerDraft,
   PaymentStatement,
@@ -19,6 +23,7 @@ import type {
   ProjectOverview,
   ProjectSummary,
   Report,
+  ReviewCriteriaResult,
   SheetChanges,
   SheetDraft,
   SheetLayer,
@@ -63,4 +68,11 @@ export interface DataSource {
   updateDeclaredProgress: (number: number, workItemId: string, declaredPct: number) => Promise<PaymentStatement>;
   submitPaymentStatement: (number: number) => Promise<PaymentStatement>;
   reviewPaymentStatement: (number: number, review: PaymentStatementReview) => Promise<PaymentStatement>;
+  /** Criterios de revisión propuestos desde las especialidades, por piso y partida. */
+  listCriteriaProposals: (filters?: CriteriaFilters) => Promise<CriteriaProposal[]>;
+  /** Propone criterios desde una lámina, o desde todo el proyecto sin sheetId. */
+  generateCriteriaProposals: (request: GenerateCriteriaRequest) => Promise<GenerateCriteriaResult>;
+  acceptCriteriaProposals: (ids: string[]) => Promise<ReviewCriteriaResult>;
+  discardCriteriaProposals: (ids: string[]) => Promise<ReviewCriteriaResult>;
+  updateCriteriaProposal: (id: string, text: string) => Promise<CriteriaProposal>;
 }
