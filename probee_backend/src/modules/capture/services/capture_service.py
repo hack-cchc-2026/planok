@@ -206,7 +206,14 @@ class CaptureService:
             "organization": principal.tenant_name,
             "project": {"id": capture.project_id, "name": project.name if project else capture.project_id},
             "userName": principal.name,
-            "workItem": {"id": work_item.id, "name": work_item.name},
+            # Todos los criterios de la partida, con el origen de los que vienen de una especialidad, para mostrar
+            # en el teléfono cuáles se marcaron como cumplidos.
+            "workItem": {
+                "id": work_item.id,
+                "name": work_item.name,
+                "criteria": work_item.criteria,
+                "criteriaSources": work_item.criteria_sources,
+            },
             "result": capture.result,
             "criteriaMet": capture.criteria_met,
             "comment": capture.comment,

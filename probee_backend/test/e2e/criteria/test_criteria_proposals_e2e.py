@@ -2,12 +2,19 @@
 
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
+from uuid import uuid4
 
 import pytest
+from sqlalchemy import select
 
 from src.core.guards.tests.role_headers_support import principal_for
 from src.modules.agent_tools.services.tool_registry import TOOLS_BY_NAME, ToolContext, parse_tool_input
 from src.modules.criteria.routes import generate_criteria_proposals_router
+from src.modules.tenant_user.models.tenant_user_model import TenantUser
+from src.modules.tenant_user.models.tenant_user_permission_model import TenantUserPermission
+from src.shared.constants.tenant_constants import DEMO_TENANT_ID
+from src.shared.helpers.tenant_user.build_tenant_principal_helper import build_tenant_principal
+from src.shared.schemas.tenant_principal_schema import TenantPrincipalSchema
 from src.shared.helpers.criteria.tests.mirador_drawings_support import (
     build_electrical,
     build_floor_gantt,
@@ -69,6 +76,26 @@ async def work_items(factory, project_id: str) -> dict[str, dict]:
 
 def path(project_id: str, suffix: str = "") -> str:
     return f"/projects/{project_id}/criteria-proposals{suffix}"
+
+
+async def field_auditor(factory) -> TenantPrincipalSchema:
+    """El enlace de captura vuelve a leer a la persona en la base: se crea una de verdad con permiso de evidencias."""
+    async with factory() as session:
+        session.add(
+            TenantUser(
+                id=str(uuid4()),
+                tenant_id=DEMO_TENANT_ID,
+                email="terreno@demo.probee.cl",
+                name="Tomás Terreno",
+                password_hash="-",
+                is_active=True,
+                created_at=datetime.now(timezone.utc),
+                permissions=[TenantUserPermission(module="plan", action="read"), TenantUserPermission(module="evidence", action="write")],
+            )
+        )
+        await session.commit()
+        user = (await session.execute(select(TenantUser).where(TenantUser.email == "terreno@demo.probee.cl"))).unique().scalar_one()
+        return build_tenant_principal(user)
 
 
 class FakeLlm:
@@ -256,3 +283,26 @@ class TestCriteriaTool:
             "Acero de refuerzo A630-420H según EST-01",
         ]
         assert (tool.is_write, {name for name in TOOLS_BY_NAME if "criteria" in name}) == (False, {"list_criteria_proposals"})
+
+    @pytest.mark.e2e
+    async def test_a_capture_link_accepts_an_accepted_criterion_and_shows_its_origin(self, two_projects):
+        project_id, _ = await mirador_project(two_projects, references=False)
+        await call(two_projects, "POST", path(project_id), WRITER, json={"useModel": False})
+        boards = (await call(two_projects, "GET", path(project_id), params={"level": 2, "discipline": "electrica"})).json()[0]
+        await call(two_projects, "POST", path(project_id, "/accept"), WRITER, json={"ids": [boards["id"]]})
+        tool = TOOLS_BY_NAME["request_capture_link"]
+        auditor = await field_auditor(two_projects)
+
+        async with two_projects() as session:
+            context = ToolContext(session=session, principal=auditor, storage=MagicMock(), now=datetime.now(timezone.utc))
+            arguments = {"projectId": project_id, "workItemId": boards["workItemId"], "result": "cumple", "criteriaMet": [boards["text"]]}
+            link = await tool.handler(context, parse_tool_input(tool, arguments))
+            with pytest.raises(Exception, match="no pertenecen a la partida"):
+                await tool.handler(context, parse_tool_input(tool, {**arguments, "criteriaMet": ["10 enchufes instalados según ELE-01"]}))
+        token = link["captureUrl"].split("#t=")[1]
+        described = await call(two_projects, "GET", "/capture", headers={"Authorization": f"capture {token}"})
+
+        assert described.status_code == 200
+        assert described.json()["criteriaMet"] == ["8 tableros TD-01 a TD-08 instalados y rotulados según ELE-01"]
+        assert described.json()["workItem"]["criteria"] == ["8 tableros TD-01 a TD-08 instalados y rotulados según ELE-01"]
+        assert described.json()["workItem"]["criteriaSources"] == {"8 tableros TD-01 a TD-08 instalados y rotulados según ELE-01": "ELE-01 · EL-TABL"}
